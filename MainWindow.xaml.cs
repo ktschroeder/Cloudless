@@ -127,6 +127,7 @@ namespace Cloudless
         private bool _cursorIsHidden = false;
         public const int CursorHideDelayMs = 1500;
         private DispatcherTimer? _memoryTimer;
+        private System.ComponentModel.DependencyPropertyDescriptor? _videoHostContentDescriptor;
 
         public ScaleTransform? imageScaleTransform = new ScaleTransform();
         public TranslateTransform? imageTranslateTransform = new TranslateTransform();
@@ -354,6 +355,11 @@ namespace Cloudless
             this.GotKeyboardFocus += MainWindow_Activated;
             // Auto video controls: initialize timer and subscribe to enter/leave
             InitializeAutoVideoControls();
+            _videoHostContentDescriptor = System.ComponentModel.DependencyPropertyDescriptor.FromProperty(
+                ContentControl.ContentProperty,
+                typeof(ContentControl));
+            _videoHostContentDescriptor?.AddValueChanged(VideoHost, VideoHost_ContentChanged);
+            VideoHost_ContentChanged(VideoHost, EventArgs.Empty);
             this.MouseEnter += (s, e) => 
             { 
                 if (!Cloudless.Properties.Settings.Default.UseManualVideoControls) 
@@ -369,22 +375,7 @@ namespace Cloudless
             this.MouseLeave += (s, e) =>
             {
                 _videoControlsIdleTimer?.Stop();
-                // If controls window exists and pointer is over it, keep visible via timer
-                if (_videoControlsWindow != null)
-                {
-                    if (_videoControlsWindow.IsMouseOver)
-                    {
-                        _videoControlsIdleTimer?.Start();
-                    }
-                    else
-                    {
-                        HideVideoControlsAuto();
-                    }
-                }
-                else
-                {
-                    HideVideoControlsAuto();
-                }
+                _videoControlsIdleTimer?.Start();
             };
             
             RenderOptions.SetBitmapScalingMode(ImageDisplay, BitmapScalingMode.HighQuality);  // Without this, lines can appear jagged, especially for larger images that are scaled down
