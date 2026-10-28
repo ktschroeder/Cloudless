@@ -106,7 +106,18 @@ namespace Cloudless
             settings.ResumeVideosFromPreviousPosition = configurationWindow.ResumeVideosFromPreviousPosition;
             settings.UseManualVideoControls = configurationWindow.UseManualVideoControls;
             settings.ToggleVideoPlaybackOnClick = configurationWindow.ToggleVideoPlaybackOnClick;
+            settings.MaxVideoVolume = configurationWindow.MaxVideoVolume;
             settings["Theme"] = configurationWindow.SelectedTheme ?? "Light";
+
+            if (Application.Current != null)
+            {
+                foreach (Window window in Application.Current.Windows)
+                {
+                    if (window is MainWindow mainWindow)
+                        mainWindow.EnforceConfiguredVideoVolumeLimit();
+                }
+            }
+
             settings.Save();
             SecondaryWindowOpacity.ApplyToOpenWindows();
         }

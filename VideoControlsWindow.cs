@@ -40,6 +40,8 @@ namespace Cloudless
         {
             InitializeComponent();
             SecondaryWindowOpacity.Apply(this);
+            VolumeSlider.SizeChanged += VolumeSlider_SizeChanged;
+            Loaded += (_, _) => UpdateVolumeLimit();
 
             // Set initial dimensions
             Width = 832;
@@ -315,10 +317,14 @@ namespace Cloudless
         {
             try
             {
+                double rawVolume = videoPlayer.GetVolume();
+                double vol = MainWindow.ClampVideoVolume(rawVolume);
+                if (rawVolume != vol)
+                    _ownerWindow?.SetVideoVolume(videoPlayer, vol);
+
                 // If user is actively dragging the volume control, do not override their input
                 if (_isUserAdjustingVolume) return;
 
-                double vol = videoPlayer.GetVolume();
                 bool muted = videoPlayer.IsMuted();
 
                 // Update UI on dispatcher (should already be on UI thread for timer but ensure safety)
@@ -326,7 +332,8 @@ namespace Cloudless
                 {
                     try
                     {
-                        VolumeSlider.Value = Math.Max(0, Math.Min(100, vol));
+                        UpdateVolumeLimit();
+                        VolumeSlider.Value = MainWindow.ClampVideoVolume(vol);
                         VolumePercentText.Text = $"{(int)Math.Round(VolumeSlider.Value)}%";
                         // Show action label: when currently muted, button should offer to "Unmute" and vice versa
                         // Update button label text to reflect the action it will perform
@@ -537,6 +544,7 @@ namespace Cloudless
         public void AttachToOwner(MainWindow owner)
         {
             _ownerWindow = owner;
+            UpdateVolumeLimit();
             // NOTE: Deliberately NOT setting this.Owner = owner to avoid WPF automatically bringing
             // the owner window to the foreground when this window is shown. Instead, we manage the
             // z-order relationship ourselves using SetWindowPos.
@@ -549,6 +557,41 @@ namespace Cloudless
             AlignToOwner();
             // Handle keyboard input so space toggles playback when focus is within this control
             this.PreviewKeyDown += VideoControlsWindow_PreviewKeyDown;
+        }
+
+        public void UpdateVolumeLimit()
+        {
+            if (VolumeSlider == null)
+                return;
+
+            int maximumVolume = MainWindow.ConfiguredMaxVideoVolume;
+            VolumeSlider.Maximum = maximumVolume;
+            if (!_isUserAdjustingVolume)
+            {
+                VolumeSlider.Value = MainWindow.ClampVideoVolume(VolumeSlider.Value);
+                VolumePercentText.Text = $"{(int)Math.Round(VolumeSlider.Value)}%";
+            }
+
+            Volume100PercentTick.Visibility = maximumVolume > 100 ? Visibility.Visible : Visibility.Collapsed;
+            UpdateVolume100PercentTickPosition();
+        }
+
+        private void VolumeSlider_SizeChanged(object sender, SizeChangedEventArgs e) =>
+            UpdateVolume100PercentTickPosition();
+
+        private void UpdateVolume100PercentTickPosition()
+        {
+            if (VolumeSlider == null || Volume100PercentTick == null || VolumeSlider.Maximum <= 100)
+                return;
+
+            Track? track = FindVisualChild<Track>(VolumeSlider);
+            Thumb? thumb = FindVisualChild<Thumb>(VolumeSlider);
+            double thumbWidth = thumb?.ActualWidth ?? 0;
+            double trackWidth = track?.ActualWidth ?? VolumeSlider.ActualWidth;
+            double usableWidth = Math.Max(0, trackWidth - thumbWidth);
+            double tickX = thumbWidth / 2 + usableWidth * (100 / VolumeSlider.Maximum);
+            Canvas.SetLeft(Volume100PercentTick, tickX - Volume100PercentTick.Width / 2);
+            Canvas.SetTop(Volume100PercentTick, (VolumeSlider.ActualHeight - Volume100PercentTick.Height) / 2 + 2);
         }
 
         public void DetachFromOwner()
@@ -959,6 +1002,7 @@ namespace Cloudless
                 bool isMuted = videoPlayer.IsMuted();
                 if (isMuted)
                 {
+                    _ownerWindow?.EnforceConfiguredVideoVolumeLimit();
                     videoPlayer.Unmute();
                 }
                 else
@@ -1073,8 +1117,9 @@ namespace Cloudless
             var videoPlayer = _ownerWindow?.VideoHost.Content as IVideoPlayer;
             if (videoPlayer != null)
             {
-                int vol = (int)Math.Round(VolumeSlider.Value);
-                videoPlayer.SetVolume(vol);
+                int vol = (int)Math.Round(MainWindow.ClampVideoVolume(VolumeSlider.Value));
+                _ownerWindow?.SetVideoVolume(videoPlayer, vol);
+                VolumeSlider.Value = vol;
                 VolumePercentText.Text = $"{vol}%";
             }
 
@@ -1088,6 +1133,7 @@ namespace Cloudless
                 var videoPlayer = _ownerWindow?.VideoHost.Content as IVideoPlayer;
                 if (videoPlayer == null) return;
 
+                _ownerWindow?.EnforceConfiguredVideoVolumeLimit();
                 // Toggle pause/play
                 videoPlayer.TogglePause();
 

@@ -173,10 +173,12 @@ namespace Cloudless
                         if (win.VideoLoopStart.HasValue)
                         {
                             otherVp.SeekTo(win.VideoLoopStart.Value);
+                            win.EnforceConfiguredVideoVolumeLimit();
                             otherVp.TogglePause(false);
                         }
                         else
                         {
+                            win.EnforceConfiguredVideoVolumeLimit();
                             otherVp.Restart();
                             otherVp.TogglePause(false);
                         }
@@ -328,6 +330,7 @@ namespace Cloudless
                     // restart the video to avoid repeated triggers
                     try
                     {
+                        EnforceConfiguredVideoVolumeLimit();
                         if (_videoLoopStart.HasValue)
                             vp.SeekTo(_videoLoopStart.Value);
                         else
@@ -1977,29 +1980,33 @@ namespace Cloudless
                     ToggleMute(setTo: false);
                     return true;
                 case "video-volume-query":
-                    if (VideoHost.Content is IVideoPlayer volumePlayer)
-                        Message($"Current volume: {(int)Math.Round(volumePlayer.GetVolume())}/100");
-                    return true;
-                case "video-volume-set":
-                    if (!double.TryParse(parsed.GetArgument("number"), out double requestedVolume))
+                    if (VideoHost.Content is not IVideoPlayer volumePlayer)
                     {
-                        Message("Invalid volume value. Provide a number between 0 and 100.");
+                        Message("No video is loaded");
                         return true;
                     }
-                    int volume = (int)Math.Round(requestedVolume);
-                    if (volume < 0 || volume > 100)
+
+                    EnforceConfiguredVideoVolumeLimit();
+                    Message($"Current volume: {(int)Math.Round(ClampVideoVolume(volumePlayer.GetVolume()))}/{ConfiguredMaxVideoVolume}");
+                    return true;
+                case "video-volume-set":
+                    if (!double.TryParse(parsed.GetArgument("number"), out double requestedVolume) ||
+                        !double.IsFinite(requestedVolume) || requestedVolume < 0 || requestedVolume > 200)
                     {
-                        Message("Volume must be from 0 to 100.");
+                        Message("Invalid volume value. Provide a number between 0 and 200.");
                         return true;
                     }
                     if (VideoHost.Content is not IVideoPlayer volumeTarget)
                     {
-                        Message("Command not recognized");
-                        return false;
+                        Message("No video is loaded");
+                        return true;
                     }
-                    volumeTarget.SetVolume(volume);
-                    _windowVideoVolume = volume;
-                    Message($"Set volume to: {volume}/100");
+                    int maxVolume = ConfiguredMaxVideoVolume;
+                    SetVideoVolume(volumeTarget, requestedVolume);
+                    string clampNote = requestedVolume > maxVolume
+                        ? $" (volume clamped to configured max of {maxVolume})"
+                        : string.Empty;
+                    Message($"Set volume to: {_windowVideoVolume}/{maxVolume}{clampNote}");
                     return true;
                 case "video-speed-query":
                 case "video-speed-set":
@@ -2084,6 +2091,7 @@ namespace Cloudless
                 }
                 else if (!pause && isPaused)
                 {
+                    EnforceConfiguredVideoVolumeLimit();
                     videoPlayer.TogglePause();
                     Message("Resumed video playback");
                 }

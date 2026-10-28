@@ -114,18 +114,26 @@
                 </Button>
 
                 <!-- Volume slider gauge -->
-                <Slider x:Name="VolumeSlider"
-                        Style="{StaticResource VolumeSliderStyle}"
-                        Minimum="0"
-                        Maximum="100"
-                        Value="100"
-                        Width="160"
-                        Height="22"
-                        VerticalAlignment="Center"
-                        Margin="0,2,6,2"
-                        PreviewMouseDown="VolumeSlider_PreviewMouseDown"
-                        PreviewMouseMove="VolumeSlider_PreviewMouseMove"
-                        PreviewMouseUp="VolumeSlider_PreviewMouseUp"/>
+                <Grid Width="160" Height="22" Margin="0,2,6,2">
+                    <Slider x:Name="VolumeSlider"
+                            Style="{StaticResource VolumeSliderStyle}"
+                            Minimum="0"
+                            Maximum="100"
+                            Value="100"
+                            VerticalAlignment="Center"
+                            PreviewMouseDown="VolumeSlider_PreviewMouseDown"
+                            PreviewMouseMove="VolumeSlider_PreviewMouseMove"
+                            PreviewMouseUp="VolumeSlider_PreviewMouseUp"
+                            SizeChanged="VolumeSlider_SizeChanged"/>
+                    <Canvas IsHitTestVisible="False">
+                        <Rectangle x:Name="Volume100PercentTick"
+                                   Width="2"
+                                   Height="12"
+                                   Fill="{DynamicResource PrimaryForeground}"
+                                   ToolTip="100% reference"
+                                   Visibility="Collapsed"/>
+                    </Canvas>
+                </Grid>
 
                 <!-- Percentage text (read-only) with fixed width to avoid layout shifts -->
                 <TextBlock x:Name="VolumePercentText" Text="100%" Foreground="{DynamicResource PrimaryForeground}" FontSize="12" VerticalAlignment="Center" Width="40" TextAlignment="Center"/>

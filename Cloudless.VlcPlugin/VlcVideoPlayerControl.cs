@@ -36,7 +36,7 @@ namespace Cloudless.VlcPlugin
         private DateTime _lastLoopSeek = DateTime.MinValue;
         // Desired mute state when _mediaPlayer is not yet available.
         private bool? _desiredMute = null;
-        // Desired volume when _mediaPlayer is not yet available. Range 0..100
+        // Desired volume when _mediaPlayer is not yet available. Range 0..200
         private int? _desiredVolume = null;
 
         TaskCompletionSource<bool> _loadSignal;
@@ -1097,7 +1097,7 @@ namespace Cloudless.VlcPlugin
         public void SetVolume(double volume)
         {
             // Persist desired volume and apply if media player exists
-            int volInt = (int)Math.Round(Math.Max(0, Math.Min(100, volume)));
+            int volInt = double.IsFinite(volume) ? (int)Math.Round(Math.Clamp(volume, 0, 200)) : 0;
             _desiredVolume = volInt;
             try
             {

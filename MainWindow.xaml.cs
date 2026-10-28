@@ -23,8 +23,11 @@ namespace Cloudless
         public static bool LayoutLocked = false;
 
         public const string CURRENT_VERSION = "0.15.0.400";
-        // RemoveBeforeFlight
-        public const bool LOCAL_DEV = false;
+#if DEBUG
+        public const bool LOCAL_DEV = true;  // never gets hit TODO
+#else
+        public const bool LOCAL_DEV = true;
+#endif
 
 
 
@@ -758,6 +761,8 @@ namespace Cloudless
             {
                 if (VideoHost.Content is Cloudless.PluginBase.IVideoPlayer player)
                 {
+                    if (player.IsPaused())
+                        EnforceConfiguredVideoVolumeLimit();
                     player.TogglePause();
                     if (!player.IsPaused())
                         this.NotifySyncWaiting(false);
@@ -800,6 +805,31 @@ namespace Cloudless
             double minimumVerticalDistance) =>
             Math.Abs(current.X - start.X) >= minimumHorizontalDistance ||
             Math.Abs(current.Y - start.Y) >= minimumVerticalDistance;
+
+        internal static int ConfiguredMaxVideoVolume =>
+            Properties.Settings.Default.MaxVideoVolume is 125 or 150 or 200
+                ? Properties.Settings.Default.MaxVideoVolume
+                : 100;
+
+        internal static double ClampVideoVolume(double volume) =>
+            double.IsFinite(volume) ? Math.Clamp(volume, 0, ConfiguredMaxVideoVolume) : 0;
+
+        internal void SetVideoVolume(Cloudless.PluginBase.IVideoPlayer player, double volume)
+        {
+            int safeVolume = (int)Math.Round(ClampVideoVolume(volume));
+            _windowVideoVolume = safeVolume;
+            player.SetVolume(safeVolume);
+        }
+
+        internal void EnforceConfiguredVideoVolumeLimit()
+        {
+            if (VideoHost.Content is Cloudless.PluginBase.IVideoPlayer player)
+                SetVideoVolume(player, player.GetVolume());
+            else
+                _windowVideoVolume = (int)Math.Round(ClampVideoVolume(_windowVideoVolume));
+
+            _videoControlsWindow?.UpdateVolumeLimit();
+        }
 
         internal void ApplyGlobalMouseModeCursor(CloudlessMouseMode mode)
         {

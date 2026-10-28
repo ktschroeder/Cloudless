@@ -35,11 +35,37 @@ public sealed class VlcPluginDiscoveryTests : IClassFixture<VlcPluginFixture>
         {
             var view = await _fixture.Plugin.CreateView();
             var videoPlayer = Assert.IsAssignableFrom<Cloudless.PluginBase.IVideoPlayer>(view);
+            var hostWindow = new System.Windows.Window
+            {
+                Width = 320,
+                Height = 240,
+                Content = view
+            };
             try
             {
+                if (MainWindow.LOCAL_DEV)
+                    hostWindow.Show();
+
                 Assert.Equal(TimeSpan.Zero, videoPlayer.GetDuration());
                 videoPlayer.SetVolume(37);
                 Assert.Equal(37, videoPlayer.GetVolume());
+
+                if (MainWindow.LOCAL_DEV)
+                {
+                    var mediaPlayerField = view!.GetType().GetField(
+                        "_mediaPlayer",
+                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    Assert.NotNull(mediaPlayerField);
+                    for (int attempt = 0; attempt < 100 && mediaPlayerField!.GetValue(view) == null; attempt++)
+                        await Task.Delay(50);
+                    Assert.NotNull(mediaPlayerField!.GetValue(view));
+
+                    videoPlayer.SetVolume(150);
+                    Assert.Equal(150, videoPlayer.GetVolume());
+                    videoPlayer.SetVolume(250);
+                    Assert.Equal(200, videoPlayer.GetVolume());
+                }
+
                 videoPlayer.Mute();
                 Assert.True(videoPlayer.IsMuted());
                 videoPlayer.Unmute();
@@ -47,6 +73,8 @@ public sealed class VlcPluginDiscoveryTests : IClassFixture<VlcPluginFixture>
             }
             finally
             {
+                if (hostWindow.IsVisible)
+                    hostWindow.Close();
                 videoPlayer.Dispose();
             }
         });

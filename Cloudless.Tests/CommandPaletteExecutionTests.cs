@@ -27,6 +27,7 @@ public class CommandPaletteExecutionTests
             var originalDisplayMode = Cloudless.Properties.Settings.Default.DisplayMode;
             var originalSortOrder = Cloudless.Properties.Settings.Default.ImageDirectorySortOrder;
             var originalDisableSmartZoom = Cloudless.Properties.Settings.Default.DisableSmartZoom;
+            var originalMaxVideoVolume = Cloudless.Properties.Settings.Default.MaxVideoVolume;
             var originalCurrentPage = Cloudless.Properties.Settings.Default.CurrentPage;
             var originalRecentWorkspaces = Cloudless.Properties.Settings.Default.RecentWorkspaces?.Cast<string>().ToArray() ?? Array.Empty<string>();
             var originalUserCommands = Cloudless.Properties.Settings.Default.UserCommands?.Cast<string>().ToArray() ?? Array.Empty<string>();
@@ -50,6 +51,7 @@ public class CommandPaletteExecutionTests
 
             try
             {
+                Cloudless.Properties.Settings.Default.MaxVideoVolume = 100;
                 window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
                 int galleryCountBeforeInvalidPreview = Application.Current.Windows.OfType<GalleryWindow>().Count();
                 window.ExecuteCommand("fs p").GetAwaiter().GetResult();
@@ -315,6 +317,13 @@ public class CommandPaletteExecutionTests
                 videoHost!.Content = player;
                 imagePathField!.SetValue(window, @"C:\palette-test.mp4");
 
+                videoHost.Content = null;
+                window.ExecuteCommand("volume").GetAwaiter().GetResult();
+                Assert.Equal("No video is loaded", window.LastMessage);
+                window.ExecuteCommand("volume 120").GetAwaiter().GetResult();
+                Assert.Equal("No video is loaded", window.LastMessage);
+                videoHost.Content = player;
+
                 var resumePath = Path.Combine(Path.GetTempPath(), "cloudless-resume-test.mp4");
                 var savedResumePosition = TimeSpan.FromSeconds(23);
                 VideoPlaybackPositionStore.SavePosition(resumePath, savedResumePosition);
@@ -450,7 +459,8 @@ public class CommandPaletteExecutionTests
                 window.ExecuteCommand("dm invalid").GetAwaiter().GetResult();
                 Assert.Equal("Usage: dm stretch|zoom|best|bestnozoom (or dm 1-4)", window.LastMessage);
                 window.ExecuteCommand("volume 101").GetAwaiter().GetResult();
-                Assert.Equal("Volume must be from 0 to 100.", window.LastMessage);
+                Assert.Equal(100, player.Volume);
+                Assert.Equal("Set volume to: 100/100 (volume clamped to configured max of 100)", window.LastMessage);
                 window.ExecuteCommand("speed 0").GetAwaiter().GetResult();
                 Assert.Equal("Invalid playback speed. Provide a positive multiplier, e.g. 'speed 2.5'.", window.LastMessage);
                 window.ExecuteCommand("set trigger 0").GetAwaiter().GetResult();
@@ -462,6 +472,22 @@ public class CommandPaletteExecutionTests
                 Assert.Equal(
                     new[] { "hotkey ctrl definitely-not-a-key", "hotkey ctrl", "dm invalid", "volume 101", "speed 0", "set trigger 0", "seek not-a-time" },
                     window.CommandHistory.TakeLast(7));
+
+                Cloudless.Properties.Settings.Default.MaxVideoVolume = 125;
+                window.ExecuteCommand("volume 150").GetAwaiter().GetResult();
+                Assert.Equal(125, player.Volume);
+                Assert.Equal("Set volume to: 125/125 (volume clamped to configured max of 125)", window.LastMessage);
+
+                Cloudless.Properties.Settings.Default.MaxVideoVolume = 200;
+                window.ExecuteCommand("volume 200").GetAwaiter().GetResult();
+                Assert.Equal(200, player.Volume);
+                Cloudless.Properties.Settings.Default.MaxVideoVolume = 100;
+                window.ExecuteCommand("play").GetAwaiter().GetResult();
+                Assert.Equal(100, player.Volume);
+                Assert.False(player.Paused);
+
+                window.ExecuteCommand("volume 201").GetAwaiter().GetResult();
+                Assert.Equal("Volume must be from 0 to 200.", window.LastMessage);
 
                 var imageDisplay = (System.Windows.Controls.Image?)typeof(MainWindow)
                     .GetField("ImageDisplay", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)
@@ -623,6 +649,7 @@ public class CommandPaletteExecutionTests
                 Cloudless.Properties.Settings.Default.DisplayMode = originalDisplayMode;
                 Cloudless.Properties.Settings.Default.ImageDirectorySortOrder = originalSortOrder;
                 Cloudless.Properties.Settings.Default.DisableSmartZoom = originalDisableSmartZoom;
+                Cloudless.Properties.Settings.Default.MaxVideoVolume = originalMaxVideoVolume;
                 Cloudless.Properties.Settings.Default.CurrentPage = originalCurrentPage;
                 var recentWorkspaces = new StringCollection();
                 recentWorkspaces.AddRange(originalRecentWorkspaces);
@@ -655,6 +682,34 @@ public class CommandPaletteExecutionTests
                 RestoreFile(videoPositionsPath, originalVideoPositions);
             }
         });
+    }
+
+    [Fact]
+    public void VideoVolumeClampHonorsConfiguredMaximumAndRejectsNonFiniteValues()
+    {
+        var settings = Cloudless.Properties.Settings.Default;
+        int originalMaximum = settings.MaxVideoVolume;
+        try
+        {
+            foreach (int maximum in new[] { 100, 125, 150, 200 })
+            {
+                settings.MaxVideoVolume = maximum;
+                Assert.Equal(maximum, MainWindow.ConfiguredMaxVideoVolume);
+                Assert.Equal(maximum, MainWindow.ClampVideoVolume(250));
+                Assert.Equal(0, MainWindow.ClampVideoVolume(-1));
+                Assert.Equal(75, MainWindow.ClampVideoVolume(75));
+                Assert.Equal(0, MainWindow.ClampVideoVolume(double.NaN));
+                Assert.Equal(0, MainWindow.ClampVideoVolume(double.PositiveInfinity));
+            }
+
+            settings.MaxVideoVolume = 175;
+            Assert.Equal(100, MainWindow.ConfiguredMaxVideoVolume);
+            Assert.Equal(100, MainWindow.ClampVideoVolume(175));
+        }
+        finally
+        {
+            settings.MaxVideoVolume = originalMaximum;
+        }
     }
 
     private static void RunOnStaThread(Action action)

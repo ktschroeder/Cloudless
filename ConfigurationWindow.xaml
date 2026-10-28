@@ -59,6 +59,16 @@ Margin="0,2"/>
                                 <CheckBox x:Name="ToggleVideoPlaybackOnClickCheckbox" Content="Click video to toggle play/pause (Standard and Exploration Control modes)" Margin="0,2"/>
 
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,6">
+                                    <TextBlock Text="Maximum video volume:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
+                                    <ComboBox x:Name="MaxVideoVolumeDropdown" Width="90" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <ComboBoxItem Content="100%" Tag="100" />
+                                        <ComboBoxItem Content="125%" Tag="125" />
+                                        <ComboBoxItem Content="150%" Tag="150" />
+                                        <ComboBoxItem Content="200%" Tag="200" />
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,6">
                                     <TextBlock Text="Max size (MBs) when compressed copying image (CTRL ALT C):" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
                                     <TextBox x:Name="MaxCompressedCopySizeMBTextBox" Width="50" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>

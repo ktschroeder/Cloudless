@@ -75,11 +75,12 @@ public sealed class HotkeyActionUiTests
                 GetField<ContentControl>(window, "VideoHost").Content = player;
                 SetField(window, "currentlyDisplayedImagePath", @"C:\test-video.mp4");
 
+                string volumeMaximum = MainWindow.ConfiguredMaxVideoVolume.ToString();
                 window.ExecuteCommand("volume").GetAwaiter().GetResult();
-                Assert.Equal("Current volume: 100/100", window.LastMessage);
+                Assert.Equal($"Current volume: 100/{volumeMaximum}", window.LastMessage);
                 player.SetVolume(55);
                 window.ExecuteCommand("volume").GetAwaiter().GetResult();
-                Assert.Equal("Current volume: 55/100", window.LastMessage);
+                Assert.Equal($"Current volume: 55/{volumeMaximum}", window.LastMessage);
 
                 window.ExecuteCommand("speed").GetAwaiter().GetResult();
                 Assert.Equal("Current playback speed: 1×", window.LastMessage);

@@ -17,7 +17,7 @@ public sealed class ConfigurationWindowSettingsTests
         "Background", "ImageDirectorySortOrder", "CommandPaletteValidCommandIndicator", "DisableSmartZoom", "DisableZenMode", "ImgBBKey",
         "StartOnWindowsStart", "MouseLongPressMS", "PreloadImages", "ComicModeMouseControlScroll",
         "FilmStripCloseAfterward", "FilmStripOpenImageInNewWindow", "StartVideosMuted",
-        "ResumeVideosFromPreviousPosition", "UseManualVideoControls", "ToggleVideoPlaybackOnClick", "Theme"
+        "ResumeVideosFromPreviousPosition", "UseManualVideoControls", "ToggleVideoPlaybackOnClick", "MaxVideoVolume", "Theme"
     };
 
     [Fact]
@@ -67,6 +67,52 @@ public sealed class ConfigurationWindowSettingsTests
         });
     }
 
+    [Fact]
+    public void VolumeSliderTracksConfiguredMaximumAnd100PercentReference()
+    {
+        RunOnStaThread(() =>
+        {
+            ResetWpfApplicationSingletonForTestIsolation();
+            App.SuppressStartupForUiTests = true;
+            var app = new App();
+            app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+            var settings = Cloudless.Properties.Settings.Default;
+            int originalMaximum = settings.MaxVideoVolume;
+            MainWindow? mainWindow = null;
+            VideoControlsWindow? controlsWindow = null;
+            try
+            {
+                settings.MaxVideoVolume = 200;
+                mainWindow = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                controlsWindow = new VideoControlsWindow();
+                controlsWindow.AttachToOwner(mainWindow);
+
+                var slider = Assert.IsType<Slider>(controlsWindow.FindName("VolumeSlider"));
+                var referenceTick = Assert.IsType<System.Windows.Shapes.Rectangle>(controlsWindow.FindName("Volume100PercentTick"));
+                Assert.Equal(200, slider.Maximum);
+                Assert.Equal(Visibility.Visible, referenceTick.Visibility);
+
+                settings.MaxVideoVolume = 100;
+                controlsWindow.UpdateVolumeLimit();
+                Assert.Equal(100, slider.Maximum);
+                Assert.Equal(Visibility.Collapsed, referenceTick.Visibility);
+            }
+            finally
+            {
+                controlsWindow?.DetachFromOwner();
+                foreach (Window window in app.Windows.OfType<Window>().ToArray())
+                    window.Close();
+                settings.MaxVideoVolume = originalMaximum;
+                settings.Save();
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
+            }
+        });
+    }
+
     private static void SetInitialSettings(Cloudless.Properties.Settings settings)
     {
         settings.DisplayMode = "ZoomToFill";
@@ -96,6 +142,7 @@ public sealed class ConfigurationWindowSettingsTests
         settings.ResumeVideosFromPreviousPosition = true;
         settings.UseManualVideoControls = false;
         settings.ToggleVideoPlaybackOnClick = false;
+        settings.MaxVideoVolume = 150;
         settings["Theme"] = "Light";
     }
 
@@ -105,6 +152,7 @@ public sealed class ConfigurationWindowSettingsTests
         Assert.Equal(1, Get<ComboBox>(window, "BackgroundDropdown").SelectedIndex);
         Assert.Equal(2, Get<ComboBox>(window, "SortDropdown").SelectedIndex);
         Assert.Equal(0, Get<ComboBox>(window, "CommandPaletteValidCommandIndicatorDropdown").SelectedIndex);
+        Assert.Equal(2, Get<ComboBox>(window, "MaxVideoVolumeDropdown").SelectedIndex);
         Assert.Equal("Light", window.SelectedTheme);
         Assert.Equal("17", Get<TextBox>(window, "SpaceAroundBoundsTextBox").Text);
         Assert.Equal("11.5", Get<TextBox>(window, "MaxCompressedCopySizeMBTextBox").Text);
@@ -138,6 +186,7 @@ public sealed class ConfigurationWindowSettingsTests
         Get<ComboBox>(window, "BackgroundDropdown").SelectedIndex = 2;
         Get<ComboBox>(window, "SortDropdown").SelectedIndex = 3;
         Get<ComboBox>(window, "CommandPaletteValidCommandIndicatorDropdown").SelectedIndex = 2;
+        Get<ComboBox>(window, "MaxVideoVolumeDropdown").SelectedIndex = 3;
         Get<ComboBox>(window, "ThemeDropdown").SelectedIndex = 1;
         Get<TextBox>(window, "SpaceAroundBoundsTextBox").Text = "42";
         Get<TextBox>(window, "MaxCompressedCopySizeMBTextBox").Text = "23.5";
@@ -195,6 +244,7 @@ public sealed class ConfigurationWindowSettingsTests
         Assert.False(window.ResumeVideosFromPreviousPosition);
         Assert.True(window.UseManualVideoControls);
         Assert.True(window.ToggleVideoPlaybackOnClick);
+        Assert.Equal(200, window.MaxVideoVolume);
     }
 
     private static void AssertPersistedSettings(Cloudless.Properties.Settings settings)
@@ -226,6 +276,7 @@ public sealed class ConfigurationWindowSettingsTests
         Assert.False(settings.ResumeVideosFromPreviousPosition);
         Assert.True(settings.UseManualVideoControls);
         Assert.True(settings.ToggleVideoPlaybackOnClick);
+        Assert.Equal(200, settings.MaxVideoVolume);
         Assert.Equal("Dark", settings["Theme"]);
     }
 

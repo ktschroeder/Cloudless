@@ -566,7 +566,7 @@ internal static class CommandSyntaxCatalog
 
     private static bool IsValidVolume(string token) =>
         double.TryParse(token, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out double value) &&
-        double.IsFinite(value) && value is >= 0 and <= 100;
+        double.IsFinite(value) && value is >= 0 and <= 200;
 
     private static bool IsValidPlaybackSpeed(string token) =>
         double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) &&
@@ -612,8 +612,8 @@ internal static class CommandSyntaxCatalog
             return "Invalid playback speed. Provide a positive multiplier, e.g. 'speed 2.5'.";
         if (root == "volume" && tokens.Length > 1)
             return double.TryParse(string.Join(' ', tokens.Skip(1)), NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out _)
-                ? "Volume must be from 0 to 100."
-                : "Invalid volume value. Provide a number between 0 and 100.";
+                ? "Volume must be from 0 to 200."
+                : "Invalid volume value. Provide a number between 0 and 200.";
         if (root is "audio" or "subtitle" && tokens.Length >= 3)
         {
             string trackType = root;
@@ -761,7 +761,7 @@ internal static class CommandSyntaxCatalog
             new CommandForm("video-mute", "Mute the window's audio.", MuteRoot),
             new CommandForm("video-unmute", "Unmute the window's audio.", UnmuteRoot),
             new CommandForm("video-volume-query", "Show the current volume level.", VolumeRoot),
-            new CommandForm("video-volume-set", "Set the volume from 0 to 100.", VolumeRoot, VolumeValue),
+            new CommandForm("video-volume-set", "Set the volume up to the configured maximum (200% absolute limit).", VolumeRoot, VolumeValue),
             new CommandForm("video-speed-query", "Show the current playback speed.", SpeedRoot),
             new CommandForm("video-speed-set", "Set the playback speed multiplier.", SpeedRoot, SpeedValue),
             new CommandForm("video-audio-sync-query", "Show the audio/video timing offset.", AudioRoot, AudioSync),

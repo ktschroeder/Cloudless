@@ -234,6 +234,8 @@ namespace Cloudless
                 }
 
                 bool wasPaused = videoPlayer.IsPaused();
+                if (wasPaused)
+                    EnforceConfiguredVideoVolumeLimit();
                 videoPlayer.TogglePause();
                 if (wasPaused)
                     NotifySyncWaiting(false);
@@ -1585,12 +1587,15 @@ namespace Cloudless
                     {
                         //player.SetMedia(new Uri(currentlyDisplayedImagePath));
                         //await player.Play(new Uri(currentlyDisplayedImagePath));
+                        EnforceConfiguredVideoVolumeLimit();
                         player.Restart();
                     }
                     else
                     {
                         //if (player.GetDimensions() != null)  // crude check for whether media is loaded and can be played
                         //{
+                            if (player.IsPaused())
+                                EnforceConfiguredVideoVolumeLimit();
                             player.TogglePause();
                         //}
                     }

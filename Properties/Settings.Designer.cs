@@ -436,5 +436,17 @@ namespace Cloudless.Properties {
                 this["ToggleVideoPlaybackOnClick"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("100")]
+        public int MaxVideoVolume {
+            get {
+                return ((int)(this["MaxVideoVolume"]));
+            }
+            set {
+                this["MaxVideoVolume"] = value;
+            }
+        }
     }
 }

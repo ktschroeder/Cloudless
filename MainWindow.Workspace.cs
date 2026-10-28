@@ -813,7 +813,7 @@ namespace Cloudless
                     if (state.IsMuted.HasValue)
                         this._windowVideoIsMuted = state.IsMuted.Value;
                     if (state.Volume.HasValue)
-                        this._windowVideoVolume = state.Volume.Value;
+                        this._windowVideoVolume = ClampVideoVolume(state.Volume.Value);
 
                     // If video player is already loaded, apply state immediately
                     if (VideoHost.Content is Cloudless.PluginBase.IVideoPlayer vp2)
@@ -826,7 +826,7 @@ namespace Cloudless
                                 vp2.Unmute();
                         }
                         if (state.Volume.HasValue)
-                            vp2.SetVolume(state.Volume.Value);
+                            SetVideoVolume(vp2, state.Volume.Value);
                     }
                 }
             }
@@ -912,7 +912,7 @@ namespace Cloudless
                         if (state.IsMuted.HasValue)
                             this._windowVideoIsMuted = state.IsMuted.Value;
                         if (state.Volume.HasValue)
-                            this._windowVideoVolume = state.Volume.Value;
+                            this._windowVideoVolume = ClampVideoVolume(state.Volume.Value);
 
                         // If video player is already loaded, apply state immediately
                         if (VideoHost.Content is Cloudless.PluginBase.IVideoPlayer vp2)
@@ -925,7 +925,7 @@ namespace Cloudless
                                     vp2.Unmute();
                             }
                             if (state.Volume.HasValue)
-                                vp2.SetVolume(state.Volume.Value);
+                                SetVideoVolume(vp2, state.Volume.Value);
                         }
                     }
                 }
@@ -1203,6 +1203,7 @@ namespace Cloudless
 
                 if (player.IsPaused())
                 {
+                    EnforceConfiguredVideoVolumeLimit();
                     player.TogglePause();
                 }
             }

@@ -84,8 +84,8 @@ namespace Cloudless.ReferenceData
                 {
                     new ReferenceItem("mute", "Mute the window's audio"),
                     new ReferenceItem("unmute", "Unmute the window's audio"),
-                    new ReferenceItem("volume", "Show a message with the window's current volume level (0-100)"),
-                    new ReferenceItem("volume [number]", "Set the window's voilume to [number] (0-100)"),
+                    new ReferenceItem("volume", "Show a message with the window's current volume level (0-200; capped by the configured maximum)"),
+                    new ReferenceItem("volume [number]", "Set the window's volume to [number] (0-200; capped by the configured maximum)"),
                     new ReferenceItem("audio sync [offset]", "Show or set the audio track's timing offset relative to video. Use seconds or milliseconds (e.g. 'audio sync -0.25' or 'audiosync 120ms'); positive delays audio, negative advances it."),
                     new ReferenceItem("subtitle sync [offset]", "Show or set the subtitle track's timing offset relative to video. Use seconds or milliseconds (e.g. 'subtitle sync 0.5' or 'subsync -250ms'); positive delays subtitles, negative advances them."),
                     new ReferenceItem("audio / subtitle sync", "Reveal the current values for audio or subtitle sync offsets"),

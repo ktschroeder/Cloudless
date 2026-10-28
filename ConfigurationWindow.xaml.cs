@@ -54,6 +54,7 @@ namespace Cloudless
         public bool ResumeVideosFromPreviousPosition { get; private set; }
         public bool UseManualVideoControls { get; private set; }
         public bool ToggleVideoPlaybackOnClick { get; private set; }
+        public int MaxVideoVolume { get; private set; }
 
         private MainWindow _mw;
 
@@ -155,6 +156,15 @@ namespace Cloudless
             var currentToggleVideoPlaybackOnClick = Cloudless.Properties.Settings.Default.ToggleVideoPlaybackOnClick;
             ToggleVideoPlaybackOnClickCheckbox.IsChecked = currentToggleVideoPlaybackOnClick;
             ToggleVideoPlaybackOnClick = currentToggleVideoPlaybackOnClick;
+
+            MaxVideoVolume = MainWindow.ConfiguredMaxVideoVolume;
+            MaxVideoVolumeDropdown.SelectedIndex = MaxVideoVolume switch
+            {
+                125 => 1,
+                150 => 2,
+                200 => 3,
+                _ => 0
+            };
 
             var currentBackground = Cloudless.Properties.Settings.Default.Background;
             // Set the current selection
@@ -430,6 +440,15 @@ namespace Cloudless
             ResumeVideosFromPreviousPosition = ResumeVideosFromPreviousPositionCheckbox.IsChecked ?? false;
             UseManualVideoControls = UseManualVideoControlsCheckbox.IsChecked ?? false;
             ToggleVideoPlaybackOnClick = ToggleVideoPlaybackOnClickCheckbox.IsChecked ?? false;
+
+            int selectedMaxVideoVolume = 100;
+            if (MaxVideoVolumeDropdown.SelectedItem is ComboBoxItem maxVideoVolumeItem &&
+                int.TryParse(maxVideoVolumeItem.Tag?.ToString(), out int parsedMaxVideoVolume) &&
+                parsedMaxVideoVolume is 100 or 125 or 150 or 200)
+            {
+                selectedMaxVideoVolume = parsedMaxVideoVolume;
+            }
+            MaxVideoVolume = selectedMaxVideoVolume;
 
             var parsedSize = double.TryParse(MaxCompressedCopySizeMBTextBox.Text.Trim(), out double size);
             MaxCompressedCopySizeMB = parsedSize ? size : 10.0;

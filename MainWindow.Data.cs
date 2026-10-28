@@ -465,6 +465,9 @@ namespace Cloudless
                             // 2. Otherwise, retained window state applies (for navigating between videos in same window)
                             bool shouldMute = Cloudless.Properties.Settings.Default.StartVideosMuted || this._windowVideoIsMuted;
 
+                            // Set and clamp volume before unmuting or starting playback.
+                            SetVideoVolume(player, this._windowVideoVolume);
+
                             if (shouldMute)
                             {
                                 player.Mute();
@@ -473,9 +476,6 @@ namespace Cloudless
                             {
                                 player.Unmute();
                             }
-
-                            // Apply retained volume level
-                            player.SetVolume(this._windowVideoVolume);
 
                             // Only perform the post-play resize/center flow when not loading a workspace.
                             // Workspace loading manages window sizing itself and using the new post-play
@@ -1645,6 +1645,7 @@ namespace Cloudless
 
                         if (isMuted)
                         {
+                            EnforceConfiguredVideoVolumeLimit();
                             videoPlayer.Unmute();
                             Message("Audio unmuted");
                             this._windowVideoIsMuted = false;
