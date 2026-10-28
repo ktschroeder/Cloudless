@@ -46,7 +46,7 @@ namespace Cloudless
             // Set initial dimensions
             Width = 832;
             // Increase height to ensure controls (button and slider thumb) are not clipped at the bottom
-            Height = 96;
+            Height = 120;
             ShowInTaskbar = false;
 
             SourceInitialized += VideoControlsWindow_SourceInitialized;
@@ -937,6 +937,36 @@ namespace Cloudless
                 UpdateSeekingBar(videoPlayer);
             }
             SeekingSlider.ReleaseMouseCapture();
+        }
+
+        private void SeekRelativeButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button button ||
+                !int.TryParse(button.Tag?.ToString(), out int offsetSeconds) ||
+                _ownerWindow?.VideoHost.Content is not IVideoPlayer videoPlayer)
+            {
+                return;
+            }
+
+            TimeSpan duration = videoPlayer.GetDuration();
+            if (duration <= TimeSpan.Zero)
+                return;
+
+            double targetMilliseconds = Math.Clamp(
+                videoPlayer.GetPosition().TotalMilliseconds + offsetSeconds * 1000.0,
+                0,
+                duration.TotalMilliseconds);
+
+            try
+            {
+                videoPlayer.SeekTo(TimeSpan.FromMilliseconds(targetMilliseconds));
+                _ownerWindow.NotifySyncWaiting(false);
+                UpdateSeekingBar(videoPlayer);
+            }
+            catch (Exception ex)
+            {
+                _ownerWindow.Message($"Failed to seek video: {ex.Message}");
+            }
         }
 
         private void SeekingSlider_PreviewMouseMove(object? sender, System.Windows.Input.MouseEventArgs e)

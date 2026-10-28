@@ -55,6 +55,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -84,9 +85,19 @@
                 </Canvas>
             </Grid>
 
+            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3"
+                        Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Button x:Name="SeekBack5MinutesButton" Content="5m &lt;&lt;&lt;" Tag="-300" ToolTip="Seek backward 5 minutes" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
+                <Button x:Name="SeekBack30SecondsButton" Content="30s &lt;&lt;" Tag="-30" ToolTip="Seek backward 30 seconds" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
+                <Button x:Name="SeekBack5SecondsButton" Content="5s &lt;" Tag="-5" ToolTip="Seek backward 5 seconds" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
+                <Button x:Name="SeekForward5SecondsButton" Content="&gt; 5s" Tag="5" ToolTip="Seek forward 5 seconds" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
+                <Button x:Name="SeekForward30SecondsButton" Content="&gt;&gt; 30s" Tag="30" ToolTip="Seek forward 30 seconds" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
+                <Button x:Name="SeekForward5MinutesButton" Content="&gt;&gt;&gt; 5m" Tag="300" ToolTip="Seek forward 5 minutes" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
+            </StackPanel>
+
             <!-- Current Time -->
             <TextBlock x:Name="CurrentTimeText" 
-                       Grid.Row="1" 
+                       Grid.Row="2" 
                        Grid.Column="0"
                        Text="0:00"
                        Foreground="{DynamicResource PrimaryForeground}"
@@ -96,7 +107,7 @@
 
             <!-- Duration -->
             <TextBlock x:Name="DurationText" 
-                       Grid.Row="1" 
+                       Grid.Row="2" 
                        Grid.Column="2"
                        Text="0:00"
                        Foreground="{DynamicResource PrimaryForeground}"
@@ -105,7 +116,7 @@
                        Margin="8,0,0,0"/>
 
             <!-- Volume controls (center area) -->
-            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0,8,0">
+            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0,8,0">
                 <!-- Play/Pause button -->
                 <Button x:Name="PlayPauseButton" Width="65" Height="22" Padding="0" Margin="0,0,6,0" Click="PlayPauseButton_Click" ToolTip="Play/Pause" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">Pause</Button>
                 <!-- Mute/Unmute button -->

@@ -61,6 +61,58 @@ public sealed class HotkeyActionUiTests
     }
 
     [Fact]
+    public void RelativeSeekButtonsSeekByTheirLabelsAndClampToVideoBounds()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            MainWindow? owner = null;
+            VideoControlsWindow? controls = null;
+            try
+            {
+                owner = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                owner.Show();
+                var player = new FakeVideoPlayer
+                {
+                    Position = TimeSpan.FromSeconds(60),
+                    Duration = TimeSpan.FromMinutes(6)
+                };
+                player.TogglePause(false);
+                GetField<ContentControl>(owner, "VideoHost").Content = player;
+
+                controls = new VideoControlsWindow();
+                controls.AttachToOwner(owner);
+
+                ClickSeekButton(controls, "SeekBack30SecondsButton");
+                Assert.Equal(TimeSpan.FromSeconds(30), player.Position);
+                Assert.False(player.Paused);
+
+                ClickSeekButton(controls, "SeekForward5MinutesButton");
+                Assert.Equal(TimeSpan.FromSeconds(330), player.Position);
+                ClickSeekButton(controls, "SeekBack5MinutesButton");
+                Assert.Equal(TimeSpan.FromSeconds(30), player.Position);
+                ClickSeekButton(controls, "SeekBack5SecondsButton");
+                Assert.Equal(TimeSpan.FromSeconds(25), player.Position);
+                ClickSeekButton(controls, "SeekForward5SecondsButton");
+                Assert.Equal(TimeSpan.FromSeconds(30), player.Position);
+                ClickSeekButton(controls, "SeekForward30SecondsButton");
+                Assert.Equal(TimeSpan.FromSeconds(60), player.Position);
+
+                ClickSeekButton(controls, "SeekBack5MinutesButton");
+                Assert.Equal(TimeSpan.Zero, player.Position);
+            }
+            finally
+            {
+                controls?.DetachFromOwner();
+                CloseTestWindows();
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
+            }
+        });
+    }
+
+    [Fact]
     public void VideoStatusCommandsReportPlayerValuesAndClearConfiguredLoopBounds()
     {
         RunOnStaThread(() =>
@@ -282,6 +334,12 @@ public sealed class HotkeyActionUiTests
         var field = instance.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
             ?? throw new InvalidOperationException($"Field '{name}' was not found.");
         field.SetValue(instance, value);
+    }
+
+    private static void ClickSeekButton(VideoControlsWindow controls, string name)
+    {
+        var button = Assert.IsType<Button>(controls.FindName(name));
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 
     private static StringCollection ToStringCollection(IEnumerable<string> values)
