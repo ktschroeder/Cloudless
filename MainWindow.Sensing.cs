@@ -1286,7 +1286,7 @@ namespace Cloudless
 
             if (key == Key.Z)
             {
-                if (control)
+                if (control && alt)
                     ZenOrUnzenAllWindows();
                 else
                 {
