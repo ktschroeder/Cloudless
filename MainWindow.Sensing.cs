@@ -247,8 +247,10 @@ namespace Cloudless
                 if (wasPaused)
                     EnforceConfiguredVideoVolumeLimit();
                 videoPlayer.TogglePause();
+                ShowVideoPlaybackToast(wasPaused);
                 if (wasPaused)
                     NotifySyncWaiting(false);
+                ShowVideoPlaybackToast(wasPaused);
             }
             catch (Exception ex)
             {
@@ -257,6 +259,20 @@ namespace Cloudless
             finally
             {
                 _videoWindowMovePending = false;
+            }
+        }
+
+        private void ShowVideoPlaybackToast(bool isPlaying)
+        {
+            try
+            {
+                _videoPlaybackToastOverlay?.Close();
+                _videoPlaybackToastOverlay = new VideoPlaybackToastOverlay(this);
+                _videoPlaybackToastOverlay.ShowPlaybackState(isPlaying);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to display video playback toast: {ex.Message}");
             }
         }
 

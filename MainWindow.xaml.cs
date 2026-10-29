@@ -94,6 +94,7 @@ namespace Cloudless
 
         private OverlayMessageManager? overlayManager;
         private OverlayMessageWindow? overlayWindow;
+        private VideoPlaybackToastOverlay? _videoPlaybackToastOverlay;
         private DebugInfoWindow? _debugInfoWindow;
         private AnnotationOverlayWindow? _annotationOverlayWindow;
         private AnnotationControlWindow? _annotationControlWindow;
@@ -227,6 +228,8 @@ namespace Cloudless
             _filmStripWindow?.Close();
             _commandPaletteWindow?.Close();
             _debugInfoWindow?.Close();
+            _videoPlaybackToastOverlay?.Close();
+            _videoPlaybackToastOverlay = null;
             _annotationControlWindow?.Close();
             _annotationOverlayWindow?.Close();
             overlayWindow?.Close();
