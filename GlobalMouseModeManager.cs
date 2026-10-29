@@ -30,6 +30,7 @@ internal static class GlobalMouseModeManager
     private const uint SwpNoActivate = 0x0010;
 
     internal static CloudlessMouseMode CurrentMode { get; private set; }
+    private static CloudlessMouseMode? _previousMode;
     internal static int SelectedWindowCount => SelectedWindows.Count;
     internal static bool IsSelected(MainWindow window) => SelectedWindows.Contains(window);
     internal static MainWindow[] GetSelectedWindows() => SelectedWindows.ToArray();
@@ -84,11 +85,22 @@ internal static class GlobalMouseModeManager
     internal static void SetMode(CloudlessMouseMode mode)
     {
         ResetOverlapWindowCycle();
+        if (mode != CurrentMode)
+            _previousMode = CurrentMode;
         CurrentMode = mode;
         foreach (MainWindow window in Windows)
             window.ApplyGlobalMouseModeCursor(mode);
         SpotlightOverlayWindow.SetActive(mode == CloudlessMouseMode.Spotlight);
         MagnifierOverlayWindow.SetActive(mode == CloudlessMouseMode.Magnifier);
+    }
+
+    internal static bool SwapToPreviousMode()
+    {
+        if (!_previousMode.HasValue)
+            return false;
+
+        SetMode(_previousMode.Value);
+        return true;
     }
 
     internal static bool CycleOverlappingWindows(MainWindow source, Point screenPosition, int wheelDelta)

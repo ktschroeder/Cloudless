@@ -13,6 +13,7 @@ namespace Cloudless.ReferenceData
                     new ReferenceItem("Double middle-click", "Toggle crop mode."),
                     new ReferenceItem("Long-hold middle-click", "Open the mouse mode selector. Angle of release determines choice of mode."),
                     new ReferenceItem("Double left-click", "Toggle maximized state."),
+                    new ReferenceItem("Double right-click", "Swap mouse mode to previous mouse mode."),
                     new ReferenceItem("(modes that support dragging window): Shift + drag", "Constrain the window movement to a horizontal or vertical line.")
                 }, "These inputs work as described across all mouse modes."),
                 new ReferenceTab("Standard", new List<ReferenceItem>

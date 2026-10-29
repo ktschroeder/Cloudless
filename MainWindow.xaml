@@ -79,7 +79,9 @@ VerticalAlignment="Center">
 
             <!-- Context Menu -->
             <Grid.ContextMenu>
-                <ContextMenu x:Name="ImageContextMenu">
+                <ContextMenu x:Name="ImageContextMenu"
+                             PreviewMouseDown="ImageContextMenu_PreviewMouseDown"
+                             PreviewMouseUp="ImageContextMenu_PreviewMouseUp">
                     <!-- Unclickable Title -->
                     <MenuItem Header="Cloudless" IsEnabled="False" FontWeight="Bold" Foreground="{DynamicResource SecondaryForeground}" />
                     <!-- Separator -->

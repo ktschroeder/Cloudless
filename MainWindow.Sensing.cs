@@ -32,6 +32,8 @@ namespace Cloudless
         private bool _arrangementCtrlGesturePending;
         private bool _arrangementCtrlDragActive;
         private bool _rightClickFineZoomed;
+        private bool _rightDoubleClickModeSwapPending;
+        private long _lastRightClickUpTimestamp = -1;
         private Point _arrangementCtrlDragStartScreenPosition;
         private Point _arrangementCtrlDragInitialWindowPosition;
         private Point pageControlDragStartScreenPosition;
@@ -97,7 +99,15 @@ namespace Cloudless
             }
 
             if (e.ChangedButton == MouseButton.Right)
+            {
                 _rightClickFineZoomed = false;
+
+                if (e.ClickCount == 2)
+                {
+                    HandleRightDoubleClick(e);
+                    return;
+                }
+            }
 
             if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Arrangement &&
                 e.ChangedButton == MouseButton.Left &&
@@ -2039,6 +2049,23 @@ namespace Cloudless
         }
         private async void Window_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
+            if (_rightDoubleClickModeSwapPending)
+            {
+                _rightDoubleClickModeSwapPending = false;
+                e.Handled = true;
+                return;
+            }
+
+            long now = Environment.TickCount64;
+            bool isQuickDoubleClick = _lastRightClickUpTimestamp >= 0 &&
+                now - _lastRightClickUpTimestamp <= GetDoubleClickTime();
+            _lastRightClickUpTimestamp = isQuickDoubleClick ? -1 : now;
+            if (isQuickDoubleClick)
+            {
+                HandleRightDoubleClick(e, suppressNextMouseUp: false);
+                return;
+            }
+
             if (_rightClickFineZoomed)
             {
                 _rightClickFineZoomed = false;
@@ -2053,15 +2080,54 @@ namespace Cloudless
                 return;
             }
 
+            await OpenImageContextMenuAt(e.GetPosition(this));
+            e.Handled = true;
+        }
+
+        private void ImageContextMenu_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton == MouseButton.Right && e.ClickCount == 2)
+                HandleRightDoubleClick(e);
+        }
+
+        private void ImageContextMenu_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton == MouseButton.Right && _rightDoubleClickModeSwapPending)
+            {
+                _rightDoubleClickModeSwapPending = false;
+                e.Handled = true;
+            }
+        }
+
+        private void HandleRightDoubleClick(MouseButtonEventArgs e)
+        {
+            HandleRightDoubleClick(e, suppressNextMouseUp: true);
+        }
+
+        private void HandleRightDoubleClick(MouseButtonEventArgs e, bool suppressNextMouseUp)
+        {
+            _lastRightClickUpTimestamp = -1;
+            _rightDoubleClickModeSwapPending = suppressNextMouseUp;
+            ImageContextMenu.IsOpen = false;
+            if (!GlobalMouseModeManager.SwapToPreviousMode())
+                Message("No previous mouse mode.");
+            e.Handled = true;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern uint GetDoubleClickTime();
+
+        private async Task OpenImageContextMenuAt(Point mousePos)
+        {
             await UpdateZoomMenuHeaderAsync();
             UpdateVideoTrackMenus();
-            Point mousePos = e.GetPosition(this);
             ImageContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
             ImageContextMenu.PlacementTarget = this;
             ImageContextMenu.HorizontalOffset = mousePos.X;
             ImageContextMenu.VerticalOffset = mousePos.Y;
             ImageContextMenu.IsOpen = true;
         }
+
         DispatcherTimer _middleClickDoubleClickTimer;
         private bool _middleClickLongPressTriggered;
         private bool _middleClickCaptureActive;
