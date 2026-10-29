@@ -34,6 +34,9 @@ internal sealed class AnnotationOverlayWindow : Window
     private readonly Action _openControls;
     private readonly Canvas _canvas = new();
     private readonly List<Stroke> _strokes = new();
+    private readonly Stack<HistoryAction> _undoHistory = new();
+    private readonly Stack<HistoryAction> _redoHistory = new();
+    private readonly List<StrokeEntry> _activeErasedStrokes = new();
     private readonly DispatcherTimer _rightHoldTimer;
     private readonly DispatcherTimer _zOrderTimer;
     private Brush _strokeBrush = Brushes.Red;
@@ -44,6 +47,7 @@ internal sealed class AnnotationOverlayWindow : Window
     private bool _controlsVisible;
     private bool _sourceInitialized;
     private Polyline? _activeStroke;
+    private List<Stroke>? _eraseGestureOriginalStrokes;
 
     internal AnnotationOverlayWindow(MainWindow owner, Action openControls)
     {
@@ -87,13 +91,14 @@ internal sealed class AnnotationOverlayWindow : Window
 
     internal void SetAnnotationMode(bool enabled)
     {
+        if (!enabled)
+            EndAnnotationInput();
+
         _annotationMode = enabled;
         Cursor = enabled ? AnnotationCursor : Cursors.Arrow;
         if (!enabled)
         {
             _rightHoldTimer.Stop();
-            _activeStroke = null;
-            _isErasing = false;
             if (Mouse.Captured == this)
                 Mouse.Capture(null);
         }
@@ -143,8 +148,10 @@ internal sealed class AnnotationOverlayWindow : Window
         if (!_annotationMode)
             return;
 
+        EndAnnotationInput();
         if (_eraseMode)
         {
+            _eraseGestureOriginalStrokes = _strokes.ToList();
             EraseAt(point);
             _isErasing = true;
             return;
@@ -178,8 +185,49 @@ internal sealed class AnnotationOverlayWindow : Window
 
     internal void EndAnnotationInput()
     {
+        if (_activeStroke != null)
+        {
+            Stroke? stroke = _strokes.FirstOrDefault(candidate => ReferenceEquals(candidate.Polyline, _activeStroke));
+            if (stroke != null)
+            {
+                int index = _strokes.IndexOf(stroke);
+                CommitHistoryAction(new(new[] { new StrokeEntry(index, stroke) }, Array.Empty<StrokeEntry>()));
+            }
+        }
+
+        if (_activeErasedStrokes.Count > 0)
+            CommitHistoryAction(new(Array.Empty<StrokeEntry>(), _activeErasedStrokes.ToArray()));
+
         _activeStroke = null;
         _isErasing = false;
+        _eraseGestureOriginalStrokes = null;
+        _activeErasedStrokes.Clear();
+    }
+
+    internal bool Undo()
+    {
+        EndAnnotationInput();
+        if (_undoHistory.Count == 0)
+            return false;
+
+        HistoryAction action = _undoHistory.Pop();
+        ApplyHistoryAction(action, undo: true);
+        _redoHistory.Push(action);
+        UpdateVisibility();
+        return true;
+    }
+
+    internal bool Redo()
+    {
+        EndAnnotationInput();
+        if (_redoHistory.Count == 0)
+            return false;
+
+        HistoryAction action = _redoHistory.Pop();
+        ApplyHistoryAction(action, undo: false);
+        _undoHistory.Push(action);
+        UpdateVisibility();
+        return true;
     }
 
     internal void StartRightHold() 
@@ -192,10 +240,45 @@ internal sealed class AnnotationOverlayWindow : Window
 
     internal void ClearAnnotations()
     {
+        EndAnnotationInput();
+        StrokeEntry[] removedStrokes = _strokes
+            .Select((stroke, index) => new StrokeEntry(index, stroke))
+            .ToArray();
+        if (removedStrokes.Length > 0)
+            CommitHistoryAction(new(Array.Empty<StrokeEntry>(), removedStrokes));
+
         _strokes.Clear();
         _canvas.Children.Clear();
         _activeStroke = null;
         UpdateVisibility();
+    }
+
+    private void CommitHistoryAction(HistoryAction action)
+    {
+        if (action.AddedStrokes.Length == 0 && action.RemovedStrokes.Length == 0)
+            return;
+
+        _undoHistory.Push(action);
+        _redoHistory.Clear();
+    }
+
+    private void ApplyHistoryAction(HistoryAction action, bool undo)
+    {
+        StrokeEntry[] removedStrokes = undo ? action.AddedStrokes : action.RemovedStrokes;
+        StrokeEntry[] addedStrokes = undo ? action.RemovedStrokes : action.AddedStrokes;
+
+        foreach (StrokeEntry entry in removedStrokes)
+        {
+            _strokes.Remove(entry.Stroke);
+            _canvas.Children.Remove(entry.Stroke.Polyline);
+        }
+
+        foreach (StrokeEntry entry in addedStrokes.OrderBy(entry => entry.Index))
+        {
+            int index = Math.Clamp(entry.Index, 0, _strokes.Count);
+            _strokes.Insert(index, entry.Stroke);
+            _canvas.Children.Insert(index, entry.Stroke.Polyline);
+        }
     }
 
     private void RightHoldTimer_Tick(object? sender, EventArgs e)
@@ -213,6 +296,9 @@ internal sealed class AnnotationOverlayWindow : Window
         {
             if (IsNearStroke(stroke.Polyline.Points, point, radius))
             {
+                int index = _eraseGestureOriginalStrokes?.IndexOf(stroke) ?? _strokes.IndexOf(stroke);
+                if (index >= 0)
+                    _activeErasedStrokes.Add(new StrokeEntry(index, stroke));
                 _strokes.Remove(stroke);
                 _canvas.Children.Remove(stroke.Polyline);
             }
@@ -422,4 +508,6 @@ internal sealed class AnnotationOverlayWindow : Window
     private static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
 
     private sealed record Stroke(Polyline Polyline);
+    private sealed record StrokeEntry(int Index, Stroke Stroke);
+    private sealed record HistoryAction(StrokeEntry[] AddedStrokes, StrokeEntry[] RemovedStrokes);
 }

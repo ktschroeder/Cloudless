@@ -1286,7 +1286,15 @@ namespace Cloudless
 
             if (key == Key.Z)
             {
-                if (control && alt)
+                if (control && !alt && GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Annotation)
+                {
+                    bool succeeded = shift
+                        ? _annotationOverlayWindow?.Redo() == true
+                        : _annotationOverlayWindow?.Undo() == true;
+                    if (!succeeded)
+                        Message(shift ? "Nothing to redo in annotation history." : "Nothing to undo in annotation history.");
+                }
+                else if (control && alt)
                     ZenOrUnzenAllWindows();
                 else
                 {
