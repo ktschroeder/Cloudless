@@ -205,6 +205,8 @@ public sealed class CommandSuggestionProviderTests
     [InlineData("sort date", "sort date asc")]
     [InlineData("sort name d", "sort name desc")]
     [InlineData("dm b", "dm best")]
+    [InlineData("mm ", "mm normal")]
+    [InlineData("mousemode p", "mousemode pagecontrol")]
     [InlineData("ris g", "ris google")]
     [InlineData("slideshow ", "slideshow stop")]
     [InlineData("tag ", "tag add")]

@@ -1224,6 +1224,18 @@ namespace Cloudless
                 return true;
             }
 
+            if (parsed.DefinitionId == "mouse-mode")
+            {
+                if (!CommandSyntaxCatalog.TryParseMouseModeValue(parsed.GetArgument("mode"), out CloudlessMouseMode mode))
+                {
+                    Message("Invalid mouse mode. Choose a suggested mode or an index from 1 to 8.");
+                    return false;
+                }
+
+                GlobalMouseModeManager.SetMode(mode);
+                return true;
+            }
+
             if (parsed.DefinitionId == "reverse-image-search")
             {
                 await ReverseImageSearch(currentlyDisplayedImagePath, parsed.GetArgument("service") ?? "g");

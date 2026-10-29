@@ -43,6 +43,10 @@ public sealed class CommandSyntaxValidatorTests
     [InlineData("sort date desc")]
     [InlineData("dm stretch")]
     [InlineData("dm 2")]
+    [InlineData("mousemode normal")]
+    [InlineData("mm exploration")]
+    [InlineData("mm page-control")]
+    [InlineData("mm 8")]
     [InlineData("ris")]
     [InlineData("ris google")]
     [InlineData("ris s")]
@@ -162,6 +166,16 @@ public sealed class CommandSyntaxValidatorTests
     public void RecognizesSyntacticallyCompleteCommands(string command)
     {
         Assert.True(CommandSyntaxValidator.IsValidCommand(command));
+    }
+
+    [Theory]
+    [InlineData("mm")]
+    [InlineData("mm 0")]
+    [InlineData("mousemode 9")]
+    [InlineData("mm sideways")]
+    public void RejectsInvalidMouseModeCommands(string command)
+    {
+        Assert.False(CommandSyntaxValidator.IsValidCommand(command));
     }
 
     [Theory]

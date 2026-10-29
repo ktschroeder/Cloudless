@@ -58,6 +58,18 @@ internal static class CommandSyntaxCatalog
     private static readonly CommandToken DisplayZoom = CommandToken.Literal("mode", "zoom", "2");
     private static readonly CommandToken DisplayBest = CommandToken.Literal("mode", "best", "3");
     private static readonly CommandToken DisplayBestNoZoom = CommandToken.Literal("mode", "bestnozoom", "4");
+    private static readonly CommandToken MouseModeRoot = CommandToken.Literal("command", "mousemode", "mm");
+    private static readonly CommandToken MouseModeValue = CommandToken.ArgumentWithAliases(
+        "mode",
+        IsValidMouseModeValue,
+        new LiteralValue("normal"),
+        new LiteralValue("control"),
+        new LiteralValue("selection"),
+        new LiteralValue("pagecontrol"),
+        new LiteralValue("arrangement"),
+        new LiteralValue("annotation"),
+        new LiteralValue("spotlight"),
+        new LiteralValue("magnifier"));
     private static readonly CommandToken ReverseSearchRoot = CommandToken.Literal("command", "ris");
     private static readonly CommandToken ReverseSearchService = CommandToken.Argument(
         "service",
@@ -574,6 +586,35 @@ internal static class CommandSyntaxCatalog
 
     private static bool IsValidVideoDelay(string token) => MainWindow.TryParseVideoDelay(token, out _);
 
+    private static bool IsValidMouseModeValue(string token) => TryParseMouseModeValue(token, out _);
+
+    internal static bool TryParseMouseModeValue(string? token, out CloudlessMouseMode mode)
+    {
+        if (int.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index))
+        {
+            CloudlessMouseMode[] modes = Enum.GetValues<CloudlessMouseMode>();
+            if (index >= 1 && index <= modes.Length)
+            {
+                mode = modes[index - 1];
+                return true;
+            }
+        }
+
+        mode = token?.ToLowerInvariant() switch
+        {
+            "normal" or "standard" => CloudlessMouseMode.Normal,
+            "control" or "exploration" or "exploration-control" => CloudlessMouseMode.Control,
+            "selection" => CloudlessMouseMode.Selection,
+            "pagecontrol" or "page-control" or "page" => CloudlessMouseMode.PageControl,
+            "arrangement" => CloudlessMouseMode.Arrangement,
+            "annotation" => CloudlessMouseMode.Annotation,
+            "spotlight" => CloudlessMouseMode.Spotlight,
+            "magnifier" => CloudlessMouseMode.Magnifier,
+            _ => (CloudlessMouseMode)(-1)
+        };
+        return Enum.IsDefined(mode);
+    }
+
     private static bool IsValidAbsoluteSeekTime(string token) =>
         !token.StartsWith('+') && !token.StartsWith('-') && TryParseSeekTime(token);
 
@@ -741,6 +782,11 @@ internal static class CommandSyntaxCatalog
             new CommandForm("display-mode", "Zoom the image to fill the window.", DisplayModeRoot, DisplayZoom),
             new CommandForm("display-mode", "Fit the image within the window without distortion.", DisplayModeRoot, DisplayBest),
             new CommandForm("display-mode", "Fit the image without enlarging it.", DisplayModeRoot, DisplayBestNoZoom)
+        };
+
+        var mouseModeForms = new[]
+        {
+            new CommandForm("mouse-mode-set", "Set the mouse mode.", MouseModeRoot, MouseModeValue)
         };
 
         var reverseImageSearchForms = new[]
@@ -936,6 +982,10 @@ internal static class CommandSyntaxCatalog
                 "display-mode",
                 "Usage: dm stretch|zoom|best|bestnozoom (or dm 1-4)",
                 displayModeForms),
+            new CommandDefinition(
+                "mouse-mode",
+                "Usage: mousemode|mm [mode] or mousemode|mm [1-8]",
+                mouseModeForms),
             new CommandDefinition(
                 "reverse-image-search",
                 "Usage: ris [service] (google, bing, yandex, tineye, or saucenao)",
