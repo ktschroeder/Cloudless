@@ -110,5 +110,11 @@
     <Setting Name="MaxVideoVolume" Type="System.Int32" Scope="User">
       <Value Profile="(Default)">100</Value>
     </Setting>
+    <Setting Name="AutoSelectSubtitleTrack" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="SubtitleTrackNameContains" Type="System.String" Scope="User">
+      <Value Profile="(Default)">english</Value>
+    </Setting>
   </Settings>
 </SettingsFile>

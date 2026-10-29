@@ -242,6 +242,7 @@ namespace Cloudless
 
             if (VideoHost.Content is Cloudless.PluginBase.IVideoPlayer videoPlayer)
             {
+                StopAutomaticSubtitleTrackSelection();
                 SaveCurrentVideoPosition();
                 videoPlayer.Stop();
                 videoPlayer.Dispose();

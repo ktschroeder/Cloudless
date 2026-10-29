@@ -17,7 +17,8 @@ public sealed class ConfigurationWindowSettingsTests
         "Background", "ImageDirectorySortOrder", "CommandPaletteValidCommandIndicator", "DisableSmartZoom", "DisableZenMode", "ImgBBKey",
         "StartOnWindowsStart", "MouseLongPressMS", "PreloadImages", "ComicModeMouseControlScroll",
         "FilmStripCloseAfterward", "FilmStripOpenImageInNewWindow", "StartVideosMuted",
-        "ResumeVideosFromPreviousPosition", "UseManualVideoControls", "ToggleVideoPlaybackOnClick", "MaxVideoVolume", "Theme"
+        "ResumeVideosFromPreviousPosition", "UseManualVideoControls", "ToggleVideoPlaybackOnClick", "MaxVideoVolume",
+        "AutoSelectSubtitleTrack", "SubtitleTrackNameContains", "Theme"
     };
 
     [Fact]
@@ -143,6 +144,8 @@ public sealed class ConfigurationWindowSettingsTests
         settings.UseManualVideoControls = false;
         settings.ToggleVideoPlaybackOnClick = false;
         settings.MaxVideoVolume = 150;
+        settings.AutoSelectSubtitleTrack = false;
+        settings.SubtitleTrackNameContains = "english";
         settings["Theme"] = "Light";
     }
 
@@ -178,6 +181,8 @@ public sealed class ConfigurationWindowSettingsTests
         AssertCheckbox(window, "ResumeVideosFromPreviousPositionCheckbox", true);
         AssertCheckbox(window, "UseManualVideoControlsCheckbox", false);
         AssertCheckbox(window, "ToggleVideoPlaybackOnClickCheckbox", false);
+        AssertCheckbox(window, "AutoSelectSubtitleTrackCheckbox", false);
+        Assert.Equal("english", Get<TextBox>(window, "SubtitleTrackNameContainsTextBox").Text);
     }
 
     private static void SetEditedControlValues(ConfigurationWindow window)
@@ -212,6 +217,8 @@ public sealed class ConfigurationWindowSettingsTests
         SetCheckbox(window, "ResumeVideosFromPreviousPositionCheckbox", false);
         SetCheckbox(window, "UseManualVideoControlsCheckbox", true);
         SetCheckbox(window, "ToggleVideoPlaybackOnClickCheckbox", true);
+        SetCheckbox(window, "AutoSelectSubtitleTrackCheckbox", true);
+        Get<TextBox>(window, "SubtitleTrackNameContainsTextBox").Text = "Spanish";
     }
 
     private static void AssertConfigurationProperties(ConfigurationWindow window)
@@ -244,6 +251,8 @@ public sealed class ConfigurationWindowSettingsTests
         Assert.False(window.ResumeVideosFromPreviousPosition);
         Assert.True(window.UseManualVideoControls);
         Assert.True(window.ToggleVideoPlaybackOnClick);
+        Assert.True(window.AutoSelectSubtitleTrack);
+        Assert.Equal("Spanish", window.SubtitleTrackNameContains);
         Assert.Equal(200, window.MaxVideoVolume);
     }
 
@@ -276,6 +285,8 @@ public sealed class ConfigurationWindowSettingsTests
         Assert.False(settings.ResumeVideosFromPreviousPosition);
         Assert.True(settings.UseManualVideoControls);
         Assert.True(settings.ToggleVideoPlaybackOnClick);
+        Assert.True(settings.AutoSelectSubtitleTrack);
+        Assert.Equal("Spanish", settings.SubtitleTrackNameContains);
         Assert.Equal(200, settings.MaxVideoVolume);
         Assert.Equal("Dark", settings["Theme"]);
     }

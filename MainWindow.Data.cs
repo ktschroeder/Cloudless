@@ -22,6 +22,54 @@ namespace Cloudless
     public partial class MainWindow : Window
     {
         private bool _openDialogInProgress = false;  // lazy band-aid for odd bug where opening a WEBM from file dialog causes another Key.O to be registered, opening a second file dialog.
+        private IVideoPlayer? _automaticSubtitleSelectionPlayer;
+        private EventHandler<VideoTimeChangedEventArgs>? _automaticSubtitleSelectionHandler;
+
+        internal void RefreshAutomaticSubtitleTrackSelection()
+        {
+            StopAutomaticSubtitleTrackSelection();
+
+            if (!Cloudless.Properties.Settings.Default.AutoSelectSubtitleTrack ||
+                string.IsNullOrWhiteSpace(Cloudless.Properties.Settings.Default.SubtitleTrackNameContains) ||
+                VideoHost.Content is not IVideoPlayer player)
+                return;
+
+            string searchText = Cloudless.Properties.Settings.Default.SubtitleTrackNameContains;
+            if (TrySelectAutomaticSubtitleTrack(player, searchText))
+                return;
+
+            EventHandler<VideoTimeChangedEventArgs>? handler = null;
+            handler = (_, _) =>
+            {
+                if (!ReferenceEquals(VideoHost.Content, player) || TrySelectAutomaticSubtitleTrack(player, searchText))
+                    StopAutomaticSubtitleTrackSelection();
+            };
+            _automaticSubtitleSelectionPlayer = player;
+            _automaticSubtitleSelectionHandler = handler;
+            player.TimeChanged += handler;
+        }
+
+        private static bool TrySelectAutomaticSubtitleTrack(IVideoPlayer player, string searchText)
+        {
+            MediaTrackInfo? matchingTrack = player.GetSubtitleTracks()
+                .FirstOrDefault(track => track.Id != -1 &&
+                    track.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase));
+            if (matchingTrack == null)
+                return false;
+
+            return player.GetCurrentSubtitleTrackId() == matchingTrack.Id ||
+                player.SetSubtitleTrack(matchingTrack.Id);
+        }
+
+        private void StopAutomaticSubtitleTrackSelection()
+        {
+            if (_automaticSubtitleSelectionPlayer != null && _automaticSubtitleSelectionHandler != null)
+                _automaticSubtitleSelectionPlayer.TimeChanged -= _automaticSubtitleSelectionHandler;
+
+            _automaticSubtitleSelectionPlayer = null;
+            _automaticSubtitleSelectionHandler = null;
+        }
+
         private async Task OpenImage()
         {
             if (_openDialogInProgress)
@@ -344,6 +392,7 @@ namespace Cloudless
 
                 if (VideoHost.Content is Cloudless.PluginBase.IVideoPlayer videoPlayer)
                 {
+                    StopAutomaticSubtitleTrackSelection();
                     videoPlayer.Stop();
                     videoPlayer.Dispose();
                     VideoHost.Content = null;
@@ -429,6 +478,7 @@ namespace Cloudless
                         }
 
                         VideoHost.Content = view;
+                        RefreshAutomaticSubtitleTrackSelection();
 
                         // Attach keyboard handler so space toggles playback when focus is on the video control
                         if (view is UIElement _newUi)

@@ -106,6 +106,8 @@ namespace Cloudless
             settings.ResumeVideosFromPreviousPosition = configurationWindow.ResumeVideosFromPreviousPosition;
             settings.UseManualVideoControls = configurationWindow.UseManualVideoControls;
             settings.ToggleVideoPlaybackOnClick = configurationWindow.ToggleVideoPlaybackOnClick;
+            settings.AutoSelectSubtitleTrack = configurationWindow.AutoSelectSubtitleTrack;
+            settings.SubtitleTrackNameContains = configurationWindow.SubtitleTrackNameContains;
             settings.MaxVideoVolume = configurationWindow.MaxVideoVolume;
             settings["Theme"] = configurationWindow.SelectedTheme ?? "Light";
 
@@ -114,7 +116,10 @@ namespace Cloudless
                 foreach (Window window in Application.Current.Windows)
                 {
                     if (window is MainWindow mainWindow)
+                    {
                         mainWindow.EnforceConfiguredVideoVolumeLimit();
+                        mainWindow.RefreshAutomaticSubtitleTrackSelection();
+                    }
                 }
             }
 

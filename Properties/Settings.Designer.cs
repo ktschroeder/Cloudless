@@ -448,5 +448,29 @@ namespace Cloudless.Properties {
                 this["MaxVideoVolume"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool AutoSelectSubtitleTrack {
+            get {
+                return ((bool)(this["AutoSelectSubtitleTrack"]));
+            }
+            set {
+                this["AutoSelectSubtitleTrack"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("english")]
+        public string SubtitleTrackNameContains {
+            get {
+                return ((string)(this["SubtitleTrackNameContains"]));
+            }
+            set {
+                this["SubtitleTrackNameContains"] = value;
+            }
+        }
     }
 }

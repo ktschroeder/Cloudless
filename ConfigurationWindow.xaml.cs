@@ -54,6 +54,8 @@ namespace Cloudless
         public bool ResumeVideosFromPreviousPosition { get; private set; }
         public bool UseManualVideoControls { get; private set; }
         public bool ToggleVideoPlaybackOnClick { get; private set; }
+        public bool AutoSelectSubtitleTrack { get; private set; }
+        public string SubtitleTrackNameContains { get; private set; }
         public int MaxVideoVolume { get; private set; }
 
         private MainWindow _mw;
@@ -156,6 +158,11 @@ namespace Cloudless
             var currentToggleVideoPlaybackOnClick = Cloudless.Properties.Settings.Default.ToggleVideoPlaybackOnClick;
             ToggleVideoPlaybackOnClickCheckbox.IsChecked = currentToggleVideoPlaybackOnClick;
             ToggleVideoPlaybackOnClick = currentToggleVideoPlaybackOnClick;
+
+            AutoSelectSubtitleTrack = Cloudless.Properties.Settings.Default.AutoSelectSubtitleTrack;
+            AutoSelectSubtitleTrackCheckbox.IsChecked = AutoSelectSubtitleTrack;
+            SubtitleTrackNameContains = Cloudless.Properties.Settings.Default.SubtitleTrackNameContains;
+            SubtitleTrackNameContainsTextBox.Text = SubtitleTrackNameContains;
 
             MaxVideoVolume = MainWindow.ConfiguredMaxVideoVolume;
             MaxVideoVolumeDropdown.SelectedIndex = MaxVideoVolume switch
@@ -440,6 +447,8 @@ namespace Cloudless
             ResumeVideosFromPreviousPosition = ResumeVideosFromPreviousPositionCheckbox.IsChecked ?? false;
             UseManualVideoControls = UseManualVideoControlsCheckbox.IsChecked ?? false;
             ToggleVideoPlaybackOnClick = ToggleVideoPlaybackOnClickCheckbox.IsChecked ?? false;
+            AutoSelectSubtitleTrack = AutoSelectSubtitleTrackCheckbox.IsChecked ?? false;
+            SubtitleTrackNameContains = SubtitleTrackNameContainsTextBox.Text.Trim();
 
             int selectedMaxVideoVolume = 100;
             if (MaxVideoVolumeDropdown.SelectedItem is ComboBoxItem maxVideoVolumeItem &&
