@@ -16,6 +16,7 @@ namespace Cloudless
     public partial class MainWindow : Window
     {
         private System.Windows.Threading.DispatcherTimer? _videoControlsIdleTimer;
+        private System.Windows.Threading.DispatcherTimer? _videoControlsMonitorTimer;
 
         private void EnterExplorationMode(bool silent = false, bool simulateZoomlessBestFit = false)
         {
@@ -1014,21 +1015,6 @@ namespace Cloudless
 
         private VideoControlsWindow? _videoControlsWindow;
         private bool _videoControlsVisible = false;
-        private System.Windows.Threading.DispatcherTimer? _videoMouseActivityTimer;
-        private Point _lastVideoMousePosition;
-        private bool _hasLastVideoMousePosition;
-        private bool _videoMouseActivityPending;
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct LastInputInfo
-        {
-            public uint Size;
-            public uint TickCount;
-        }
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GetLastInputInfo(ref LastInputInfo inputInfo);
 
         public void InitializeVideoControls()
         {
@@ -1078,6 +1064,7 @@ namespace Cloudless
                         _videoControlsWindow.MouseEnter += VideoControlsWindow_MouseEnter;
                         _videoControlsWindow.MouseLeave += VideoControlsWindow_MouseLeave;
                     }
+                    _videoControlsMonitorTimer?.Start();
                 }
             }
             else
@@ -1092,6 +1079,8 @@ namespace Cloudless
                     _videoControlsWindow.MouseEnter -= VideoControlsWindow_MouseEnter;
                     _videoControlsWindow.MouseLeave -= VideoControlsWindow_MouseLeave;
                 }
+                _videoControlsMonitorTimer?.Stop();
+
                 // Restart cursor hide timer when controls are hidden
                 if (VideoHost.Content is Cloudless.PluginBase.IVideoPlayer && Cloudless.Properties.Settings.Default.UseManualVideoControls)
                 {
@@ -1108,129 +1097,29 @@ namespace Cloudless
             _videoControlsIdleTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
             _videoControlsIdleTimer.Tick += (s, e) =>
             {
-                if (HasRecentUserInputActivity())
-                {
-                    _videoControlsIdleTimer.Stop();
-                    _videoControlsIdleTimer.Start();
-                    return;
-                }
-
                 HideVideoControlsAuto();
                 _videoControlsIdleTimer.Stop();
             };
 
-            _videoMouseActivityTimer = new System.Windows.Threading.DispatcherTimer
+            _videoControlsMonitorTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+            _videoControlsMonitorTimer.Tick += (s, e) =>
             {
-                Interval = TimeSpan.FromMilliseconds(50)
-            };
-            _videoMouseActivityTimer.Tick += VideoMouseActivityTimer_Tick;
-
-        }
-
-        private bool HasRecentUserInputActivity()
-        {
-            var inputInfo = new LastInputInfo
-            {
-                Size = (uint)Marshal.SizeOf<LastInputInfo>()
-            };
-
-            if (!GetLastInputInfo(ref inputInfo))
-                return false;
-
-            uint elapsedMs = unchecked((uint)Environment.TickCount - inputInfo.TickCount);
-            return elapsedMs < (uint)_videoControlsIdleTimer!.Interval.TotalMilliseconds;
-        }
-
-        private void VideoHost_ContentChanged(object? sender, EventArgs e)
-        {
-            _videoMouseActivityTimer?.Stop();
-            _hasLastVideoMousePosition = false;
-            _videoMouseActivityPending = false;
-
-            if (VideoHost.Content is not IVideoPlayer)
-                return;
-
-            if (GetCursorPos(out POINT cursor))
-            {
-                _lastVideoMousePosition = new Point(cursor.X, cursor.Y);
-                _hasLastVideoMousePosition = true;
-                _videoMouseActivityPending = !Cloudless.Properties.Settings.Default.UseManualVideoControls &&
-                    IsCursorOverVideoOwnerOrControls(cursor);
-            }
-
-            _videoMouseActivityTimer?.Start();
-        }
-
-        private void VideoMouseActivityTimer_Tick(object? sender, EventArgs e)
-        {
-            if (VideoHost.Content is not IVideoPlayer)
-            {
-                _videoMouseActivityTimer?.Stop();
-                _hasLastVideoMousePosition = false;
-                _videoMouseActivityPending = false;
-                return;
-            }
-
-            if (_videoControlsWindow != null)
-                _videoControlsVisible = _videoControlsWindow.IsVisible;
-
-            if (!GetCursorPos(out POINT cursor))
-                return;
-
-            Point currentPosition = new(cursor.X, cursor.Y);
-            bool cursorOverVideoWindow = IsCursorOverVideoOwnerOrControls(cursor);
-
-            if (_videoControlsVisible && !cursorOverVideoWindow)
-            {
-                _videoMouseActivityPending = false;
-                HideVideoControlsAuto();
-                return;
-            }
-
-            if (!_hasLastVideoMousePosition)
-            {
-                _lastVideoMousePosition = currentPosition;
-                _hasLastVideoMousePosition = true;
-                return;
-            }
-
-            bool moved = currentPosition != _lastVideoMousePosition;
-            _lastVideoMousePosition = currentPosition;
-            if (moved)
-            {
-                _videoMouseActivityPending = true;
-                if (_videoControlsVisible)
+                if (!_videoControlsVisible) return;
+                if (!GetCursorPos(out POINT cursor)) return;
+                IntPtr hwndUnder = WindowFromPoint(cursor);
+                if (hwndUnder == IntPtr.Zero)
                 {
-                    _videoControlsIdleTimer?.Stop();
-                    _videoControlsIdleTimer?.Start();
+                    HideVideoControlsAuto();
+                    return;
                 }
-            }
-
-            if (Cloudless.Properties.Settings.Default.UseManualVideoControls)
-            {
-                _videoMouseActivityPending = false;
-                return;
-            }
-
-            if (!_videoMouseActivityPending)
-                return;
-
-            if (!cursorOverVideoWindow)
-            {
-                _videoMouseActivityPending = false;
-                return;
-            }
-
-            if (DateTime.UtcNow < _videoControlsSuppressUntil)
-                return;
-
-            _videoMouseActivityPending = false;
-            ShowVideoControlsAuto();
-            if (_videoControlsVisible)
-            {
-                _videoControlsIdleTimer?.Stop();
-                _videoControlsIdleTimer?.Start();
-            }
+                IntPtr root = GetAncestor(hwndUnder, 2); // GA_ROOT
+                IntPtr ownerHwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+                IntPtr controlsHwnd = (_videoControlsWindow != null) ? new System.Windows.Interop.WindowInteropHelper(_videoControlsWindow).Handle : IntPtr.Zero;
+                if (root != ownerHwnd && root != controlsHwnd)
+                {
+                    HideVideoControlsAuto();
+                }
+            };
         }
 
         public void ShowVideoControlsAuto(bool force = false)
@@ -1269,6 +1158,7 @@ namespace Cloudless
                         _videoControlsWindow.MouseEnter += VideoControlsWindow_MouseEnter;
                         _videoControlsWindow.MouseLeave += VideoControlsWindow_MouseLeave;
                     }
+                    _videoControlsMonitorTimer?.Start();
                 }
             }
         }
@@ -1287,11 +1177,11 @@ namespace Cloudless
                     _videoControlsWindow.MouseEnter -= VideoControlsWindow_MouseEnter;
                     _videoControlsWindow.MouseLeave -= VideoControlsWindow_MouseLeave;
                 }
+            _videoControlsMonitorTimer?.Stop();
             _cursorIdleTimer?.Stop();
 
             _videoControlsWindow?.StopPositionUpdates();
             _videoControlsWindow?.Hide();
-            _videoControlsVisible = false;
 
             if (!SlideshowManager.UseTriggers)
             {
@@ -1308,6 +1198,7 @@ namespace Cloudless
         private void HideVideoControlsForMediaChange()
         {
             _videoControlsIdleTimer?.Stop();
+            _videoControlsMonitorTimer?.Stop();
             _cursorIdleTimer?.Stop();
             _videoControlsVisible = false;
 
@@ -1331,8 +1222,33 @@ namespace Cloudless
 
         private void VideoControlsWindow_MouseLeave(object? sender, System.Windows.Input.MouseEventArgs e)
         {
+            // If cursor is outside both the owner window and the controls window, hide immediately.
             _videoControlsIdleTimer?.Stop();
-            _videoControlsIdleTimer?.Start();
+            if (!GetCursorPos(out POINT cursor))
+            {
+                HideVideoControlsAuto();
+                return;
+            }
+
+            IntPtr hwndUnder = WindowFromPoint(cursor);
+            if (hwndUnder == IntPtr.Zero)
+            {
+                HideVideoControlsAuto();
+                return;
+            }
+
+            IntPtr root = GetAncestor(hwndUnder, 2); // GA_ROOT
+            IntPtr ownerHwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            IntPtr controlsHwnd = (_videoControlsWindow != null) ? new System.Windows.Interop.WindowInteropHelper(_videoControlsWindow).Handle : IntPtr.Zero;
+
+            if (root == ownerHwnd || root == controlsHwnd)
+            {
+                _videoControlsIdleTimer?.Start();
+            }
+            else
+            {
+                HideVideoControlsAuto();
+            }
         }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -1340,26 +1256,6 @@ namespace Cloudless
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern IntPtr GetAncestor(IntPtr hwnd, uint gaFlags);
-
-        private bool IsCursorOverVideoOwnerOrControls(POINT cursor)
-        {
-            Point screenPosition = new(cursor.X, cursor.Y);
-            if (IsCursorInsideWindow(this, screenPosition))
-                return true;
-
-            return _videoControlsWindow != null &&
-                   IsCursorInsideWindow(_videoControlsWindow, screenPosition);
-        }
-
-        private static bool IsCursorInsideWindow(Window window, Point screenPosition)
-        {
-            if (!window.IsVisible || window.ActualWidth <= 0 || window.ActualHeight <= 0)
-                return false;
-
-            Point windowPosition = window.PointFromScreen(screenPosition);
-            return windowPosition.X >= 0 && windowPosition.X < window.ActualWidth &&
-                   windowPosition.Y >= 0 && windowPosition.Y < window.ActualHeight;
-        }
 
         private void AttachToVideoPlayerEvents()
         {
