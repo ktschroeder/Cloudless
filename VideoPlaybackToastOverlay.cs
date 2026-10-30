@@ -41,8 +41,8 @@ internal sealed class VideoPlaybackToastOverlay : Window
 
         _icon = new Path
         {
-            Width = 112,
-            Height = 112,
+            Width = 336,
+            Height = 336,
             Stretch = Stretch.Uniform,
             Fill = new SolidColorBrush(Color.FromArgb(205, 255, 255, 255)),
             Stroke = new SolidColorBrush(Color.FromArgb(100, 0, 0, 0)),
