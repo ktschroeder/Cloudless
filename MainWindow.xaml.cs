@@ -756,9 +756,7 @@ namespace Cloudless
             {
                 if (VideoHost.Content is Cloudless.PluginBase.IVideoPlayer player)
                 {
-                    if (player.IsPaused())
-                        EnforceConfiguredVideoVolumeLimit();
-                    player.TogglePause();
+                    ToggleVideoPlaybackFromUserInput(player);
                     if (!player.IsPaused())
                         this.NotifySyncWaiting(false);
                     e.Handled = true;

@@ -1163,9 +1163,7 @@ namespace Cloudless
                 var videoPlayer = _ownerWindow?.VideoHost.Content as IVideoPlayer;
                 if (videoPlayer == null) return;
 
-                _ownerWindow?.EnforceConfiguredVideoVolumeLimit();
-                // Toggle pause/play
-                videoPlayer.TogglePause();
+                _ownerWindow?.ToggleVideoPlaybackFromUserInput(videoPlayer);
 
                 if (_ownerWindow != null && !videoPlayer.IsPaused())
                     _ownerWindow.NotifySyncWaiting(false);

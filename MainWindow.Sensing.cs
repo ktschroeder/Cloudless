@@ -244,13 +244,9 @@ namespace Cloudless
                 }
 
                 bool wasPaused = videoPlayer.IsPaused();
-                if (wasPaused)
-                    EnforceConfiguredVideoVolumeLimit();
-                videoPlayer.TogglePause();
-                ShowVideoPlaybackToast(wasPaused);
+                ToggleVideoPlaybackFromUserInput(videoPlayer);
                 if (wasPaused)
                     NotifySyncWaiting(false);
-                ShowVideoPlaybackToast(wasPaused);
             }
             catch (Exception ex)
             {
@@ -260,6 +256,24 @@ namespace Cloudless
             {
                 _videoWindowMovePending = false;
             }
+        }
+
+        internal void ToggleVideoPlaybackFromUserInput(IVideoPlayer videoPlayer, bool? pause = null)
+        {
+            bool wasPaused = videoPlayer.IsPaused();
+            bool shouldPause = pause ?? !wasPaused;
+            if (pause.HasValue && pause.Value == wasPaused)
+                return;
+
+            if (!shouldPause)
+                EnforceConfiguredVideoVolumeLimit();
+
+            if (pause.HasValue)
+                videoPlayer.TogglePause(shouldPause);
+            else
+                videoPlayer.TogglePause();
+
+            ShowVideoPlaybackToast(isPlaying: !shouldPause);
         }
 
         private void ShowVideoPlaybackToast(bool isPlaying)
@@ -1628,9 +1642,7 @@ namespace Cloudless
                     {
                         //if (player.GetDimensions() != null)  // crude check for whether media is loaded and can be played
                         //{
-                            if (player.IsPaused())
-                                EnforceConfiguredVideoVolumeLimit();
-                            player.TogglePause();
+                            ToggleVideoPlaybackFromUserInput(player);
                         //}
                     }
                 }

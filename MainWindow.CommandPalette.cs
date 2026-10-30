@@ -2098,13 +2098,12 @@ namespace Cloudless
                 bool isPaused = videoPlayer.IsPaused();
                 if (pause && !isPaused)
                 {
-                    videoPlayer.TogglePause();
+                    ToggleVideoPlaybackFromUserInput(videoPlayer, pause: true);
                     Message("Paused video playback");
                 }
                 else if (!pause && isPaused)
                 {
-                    EnforceConfiguredVideoVolumeLimit();
-                    videoPlayer.TogglePause();
+                    ToggleVideoPlaybackFromUserInput(videoPlayer, pause: false);
                     Message("Resumed video playback");
                 }
                 else
