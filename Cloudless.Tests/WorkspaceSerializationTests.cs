@@ -23,6 +23,7 @@ public class WorkspaceSerializationTests
                     PanY = 12,
                     LoopStartMs = 1250,
                     LoopEndMs = 5000,
+                    LoopMode = VideoLoopMode.Stop,
                     IsMuted = true,
                     Volume = 0.4
                 }
@@ -45,6 +46,7 @@ public class WorkspaceSerializationTests
         Assert.Equal(12, window.PanY);
         Assert.Equal(1250, window.LoopStartMs);
         Assert.Equal(5000, window.LoopEndMs);
+        Assert.Equal(VideoLoopMode.Stop, window.LoopMode);
         Assert.True(window.IsMuted);
         Assert.Equal(0.4, window.Volume);
     }
@@ -65,6 +67,7 @@ public class WorkspaceSerializationTests
         Assert.Equal(string.Empty, window.DisplayMode);
         Assert.Null(window.LoopStartMs);
         Assert.Null(window.LoopEndMs);
+        Assert.Null(window.LoopMode);
         Assert.Null(window.FlagMs);
         Assert.Null(window.Volume);
         Assert.False(window.IsMaximized);

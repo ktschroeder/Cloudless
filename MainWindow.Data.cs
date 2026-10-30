@@ -392,6 +392,7 @@ namespace Cloudless
 
                 if (VideoHost.Content is Cloudless.PluginBase.IVideoPlayer videoPlayer)
                 {
+                    DetachContinueAlongHandler();
                     StopAutomaticSubtitleTrackSelection();
                     videoPlayer.Stop();
                     videoPlayer.Dispose();
@@ -510,6 +511,9 @@ namespace Cloudless
 
                         if (VideoHost.Content is Cloudless.PluginBase.IVideoPlayer player)
                         {
+                            AttachContinueAlongHandler(player);
+                            ApplyVideoStopAtEnd(player);
+
                             // Apply mute/volume state:
                             // 1. If this is first video load (e.g., from workspace or StartVideosMuted setting), apply that
                             // 2. Otherwise, retained window state applies (for navigating between videos in same window)
@@ -568,6 +572,7 @@ namespace Cloudless
                                         await Dispatcher.InvokeAsync(() =>
                                         {
                                             player.SetLoopRange(_videoLoopStart, _videoLoopEnd);
+                                            ApplyVideoStopAtEnd(player);
                                         }, System.Windows.Threading.DispatcherPriority.Background);
                                     }
                                     catch (Exception ex)
@@ -784,6 +789,7 @@ namespace Cloudless
             StopSlideshow();
             SaveCurrentVideoPosition();
             HideVideoControlsForMediaChange();
+            DetachContinueAlongHandler();
 
             if (SlideshowTriggerCount > 0)
             {

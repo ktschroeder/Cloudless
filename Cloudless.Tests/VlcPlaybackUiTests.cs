@@ -83,6 +83,48 @@ public sealed class VlcPlaybackUiTests
                         window.ExecuteCommand("play").GetAwaiter().GetResult();
                         WaitForDispatcherCondition(() => !videoPlayer.IsPaused(), window.Dispatcher, "VLC to resume playback");
 
+                        TimeSpan duration = videoPlayer.GetDuration();
+                        Assert.True(duration > TimeSpan.FromSeconds(2));
+                        TimeSpan customStart = TimeSpan.FromMilliseconds(300);
+                        TimeSpan customEnd = TimeSpan.FromMilliseconds(Math.Min(2500, duration.TotalMilliseconds - 500));
+                        videoPlayer.SetLoopRange(customStart, customEnd);
+                        videoPlayer.SetStopAtEnd(true, customStart, customEnd);
+                        videoPlayer.SeekTo(TimeSpan.Zero);
+                        videoPlayer.TogglePause(false);
+                        WaitForDispatcherCondition(
+                            () => videoPlayer.IsPaused() && videoPlayer.GetPosition() >= customEnd - TimeSpan.FromMilliseconds(700),
+                            window.Dispatcher,
+                            "Stop mode to pause near the configured custom end");
+
+                        TimeSpan soughtPosition = customEnd - TimeSpan.FromSeconds(1);
+                        videoPlayer.SeekTo(soughtPosition);
+                        WaitForDispatcherCondition(
+                            () => videoPlayer.GetPosition() <= soughtPosition + TimeSpan.FromMilliseconds(300),
+                            window.Dispatcher,
+                            "VLC to seek backward from the stopped end");
+                        videoPlayer.TogglePause(false);
+                        WaitForDispatcherCondition(
+                            () => !videoPlayer.IsPaused() && videoPlayer.GetPosition() < customEnd - TimeSpan.FromMilliseconds(700),
+                            window.Dispatcher,
+                            "VLC to resume from the sought position");
+
+                        videoPlayer.TogglePause(true);
+                        videoPlayer.SeekTo(TimeSpan.Zero);
+                        videoPlayer.TogglePause(false);
+                        WaitForDispatcherCondition(
+                            () => videoPlayer.IsPaused() && videoPlayer.GetPosition() >= customEnd - TimeSpan.FromMilliseconds(700),
+                            window.Dispatcher,
+                            "Stop mode to pause again after seeking to the start");
+                        videoPlayer.TogglePause(false);
+                        WaitForDispatcherCondition(
+                            () => !videoPlayer.IsPaused() && videoPlayer.GetPosition() >= customStart - TimeSpan.FromMilliseconds(100) &&
+                                videoPlayer.GetPosition() < customStart + TimeSpan.FromSeconds(1),
+                            window.Dispatcher,
+                            "Play after Stop mode to restart from the configured custom start");
+
+                        videoPlayer.SetStopAtEnd(false, null, null);
+                        videoPlayer.SetLoopRange(null, null);
+
                         var videoView = Assert.IsAssignableFrom<UIElement>(videoHost.Content);
                         var presentationSource = PresentationSource.FromVisual(videoView);
                         Assert.NotNull(presentationSource);

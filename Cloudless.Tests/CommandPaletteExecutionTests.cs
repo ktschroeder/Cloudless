@@ -324,6 +324,23 @@ public class CommandPaletteExecutionTests
                 Assert.Equal("No video is loaded", window.LastMessage);
                 videoHost.Content = player;
 
+                var controlsWindow = new VideoControlsWindow();
+                controlsWindow.AttachToOwner(window);
+                try
+                {
+                    var loopModeSelector = Assert.IsType<ComboBox>(controlsWindow.FindName("LoopModeComboBox"));
+                    loopModeSelector.SelectedIndex = 1;
+                    Assert.True(player.StopAtEndEnabled);
+                    Assert.Equal(VideoLoopMode.Stop, window.SelectedVideoLoopMode);
+                    loopModeSelector.SelectedIndex = 0;
+                    Assert.False(player.StopAtEndEnabled);
+                    Assert.Equal(VideoLoopMode.Loop, window.SelectedVideoLoopMode);
+                }
+                finally
+                {
+                    controlsWindow.Close();
+                }
+
                 var resumePath = Path.Combine(Path.GetTempPath(), "cloudless-resume-test.mp4");
                 var savedResumePosition = TimeSpan.FromSeconds(23);
                 VideoPlaybackPositionStore.SavePosition(resumePath, savedResumePosition);
@@ -927,6 +944,9 @@ internal sealed class FakeVideoPlayer : UserControl, IVideoPlayer
     public bool Paused { get; private set; } = true;
     public bool Muted { get; private set; }
     public bool AutoRestartAllowed { get; private set; } = true;
+    public bool StopAtEndEnabled { get; private set; }
+    public TimeSpan? StopAtEndStart { get; private set; }
+    public TimeSpan? StopAtEndEnd { get; private set; }
     public int FineSeekForwardCount { get; private set; }
     public int FineSeekBackwardCount { get; private set; }
     private EventHandler<VideoTimeChangedEventArgs>? _timeChanged;
@@ -976,5 +996,11 @@ internal sealed class FakeVideoPlayer : UserControl, IVideoPlayer
     public (double, double) GetVideoPan() => (0, 0);
     public void ResetVideoPanZoom() { }
     public void SetAutoRestartAllowed(bool allowed) => AutoRestartAllowed = allowed;
+    public void SetStopAtEnd(bool enabled, TimeSpan? start, TimeSpan? end)
+    {
+        StopAtEndEnabled = enabled;
+        StopAtEndStart = start;
+        StopAtEndEnd = end;
+    }
     public TimeSpan? GetCustomEnd() => LoopEnd;
 }

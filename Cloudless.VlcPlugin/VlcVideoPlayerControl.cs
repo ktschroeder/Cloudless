@@ -31,6 +31,11 @@ namespace Cloudless.VlcPlugin
         private TimeSpan? _loopStart = null;
         private TimeSpan? _loopEnd = null;
         private bool _autoRestartAllowed = true;
+        private bool _stopAtEnd;
+        private TimeSpan? _stopAtEndStart;
+        private TimeSpan? _stopAtEndEnd;
+        private bool _stoppedAtEnd;
+        private bool _stoppedAtEndNeedsRestart;
         private bool _playerInitializationStarted;
         private bool _disposed;
         private DateTime _lastLoopSeek = DateTime.MinValue;
@@ -52,6 +57,8 @@ namespace Cloudless.VlcPlugin
         private bool _preferNativeScale = false;
        //private bool _preferNativeScale = true; // Temporarily enable native scaling flag by default to test native behavior.
 
+        private const long STOP_AT_END_THRESHOLD_MS = 550;
+
         private const uint LOAD_LIBRARY_SEARCH_DEFAULT_DIRS = 0x00001000;
 
         [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
@@ -67,6 +74,18 @@ namespace Cloudless.VlcPlugin
         public void SetAutoRestartAllowed(bool allowed)
         {
             _autoRestartAllowed = allowed;
+        }
+
+        public void SetStopAtEnd(bool enabled, TimeSpan? start, TimeSpan? end)
+        {
+            _stopAtEnd = enabled;
+            _stopAtEndStart = start;
+            _stopAtEndEnd = end;
+            if (!enabled)
+            {
+                _stoppedAtEnd = false;
+                _stoppedAtEndNeedsRestart = false;
+            }
         }
 
         // Native interop helpers to find and move the native video child window
@@ -320,6 +339,16 @@ namespace Cloudless.VlcPlugin
                     if (_disposed)
                         return;
 
+                    if (_stopAtEnd)
+                    {
+                        _stoppedAtEnd = true;
+                        _stoppedAtEndNeedsRestart = true;
+                        long durationMs = _mediaPlayer?.Length ?? 0;
+                        if (durationMs > 0)
+                            TimeChanged?.Invoke(this, new Cloudless.PluginBase.VideoTimeChangedEventArgs { TimeMilliseconds = durationMs });
+                        return;
+                    }
+
                     TimeChanged?.Invoke(this, new Cloudless.PluginBase.VideoTimeChangedEventArgs { TimeMilliseconds = 0 });
 
                     if (_autoRestartAllowed && _mediaPlayer != null && _currentMedia != null)
@@ -359,10 +388,24 @@ namespace Cloudless.VlcPlugin
                 }
 
                 if (_mediaPlayer == null) return;
-                if (!_loopEnd.HasValue) return;
 
                 long currentMs = timeMs; // milliseconds
                 if (currentMs < 0) return;
+
+                if (_stopAtEnd && IsAtStopBoundary(currentMs))
+                {
+                    try
+                    {
+                        Application.Current?.Dispatcher?.BeginInvoke(new Action(StopAtEndIfStillAtBoundary));
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Stop-at-end dispatch error: {ex.Message}");
+                    }
+                    return;
+                }
+
+                if (!_loopEnd.HasValue) return;
 
                 long endMs = (long)_loopEnd.Value.TotalMilliseconds;
 
@@ -397,6 +440,37 @@ namespace Cloudless.VlcPlugin
             {
                 Console.WriteLine($"MediaPlayer_TimeChanged error: {ex.Message}");
             }
+        }
+
+        private bool IsAtStopBoundary(long positionMs)
+        {
+            long endMs = GetStopBoundaryMs();
+            if (endMs <= 0)
+                return false;
+
+            long thresholdMs = Math.Min(STOP_AT_END_THRESHOLD_MS, Math.Max(1, endMs / 2));
+            return positionMs >= endMs - thresholdMs;
+        }
+
+        private long GetStopBoundaryMs()
+        {
+            long durationMs = _mediaPlayer?.Length ?? 0;
+            long endMs = _stopAtEndEnd.HasValue && _stopAtEndEnd.Value > TimeSpan.Zero
+                ? (long)_stopAtEndEnd.Value.TotalMilliseconds
+                : durationMs;
+            if (durationMs > 0 && (endMs <= 0 || endMs > durationMs))
+                endMs = durationMs;
+            return endMs;
+        }
+
+        private void StopAtEndIfStillAtBoundary()
+        {
+            if (_disposed || !_stopAtEnd || _stoppedAtEnd || _mediaPlayer == null || !IsAtStopBoundary(_mediaPlayer.Time))
+                return;
+
+            _stoppedAtEnd = true;
+            _stoppedAtEndNeedsRestart = false;
+            _mediaPlayer.SetPause(true);
         }
 
         private static void CopyDirectoryRecursive(string sourceDir, string destDir)
@@ -439,6 +513,8 @@ namespace Cloudless.VlcPlugin
                 _mediaPlayer?.Stop();
                 _currentMedia?.Dispose();
                 _currentMedia = null;
+                _stoppedAtEnd = false;
+                _stoppedAtEndNeedsRestart = false;
 
                 // Create and keep the media for the lifetime of playback so we can reliably dispose it later.
                 var media = new Media(_libVLC, uri);
@@ -545,7 +621,39 @@ namespace Cloudless.VlcPlugin
 
         public void TogglePause(bool? setTo = null)
         {
-            _mediaPlayer?.SetPause(setTo ?? _mediaPlayer.IsPlaying);
+            if (_mediaPlayer == null)
+                return;
+
+            bool shouldPause = setTo ?? _mediaPlayer.IsPlaying;
+            if (!shouldPause && _stopAtEnd && _stoppedAtEnd)
+            {
+                ResumeFromStopAtEnd();
+                return;
+            }
+
+            _mediaPlayer.SetPause(shouldPause);
+        }
+
+        private void ResumeFromStopAtEnd()
+        {
+            if (_mediaPlayer == null)
+                return;
+
+            TimeSpan start = _stopAtEndStart ?? _loopStart ?? TimeSpan.Zero;
+            bool needsRestart = _stoppedAtEndNeedsRestart;
+            _stoppedAtEnd = false;
+            _stoppedAtEndNeedsRestart = false;
+
+            if (needsRestart && _currentMedia != null)
+            {
+                _mediaPlayer.Play(_currentMedia);
+                if (start > TimeSpan.Zero)
+                    _mediaPlayer.Time = (long)start.TotalMilliseconds;
+                return;
+            }
+
+            SeekTo(start);
+            _mediaPlayer.SetPause(false);
         }
 
         public void SetVideoZoom(double scale, double centerX, double centerY, bool constrainPan)
@@ -881,6 +989,13 @@ namespace Cloudless.VlcPlugin
                                 : Math.Max(0, effectiveEndMs - Math.Min(500, effectiveEndMs / 2));
                             position = TimeSpan.FromMilliseconds(targetMs);
                         }
+                    }
+
+                    long stopBoundaryMs = _stopAtEnd ? GetStopBoundaryMs() : 0;
+                    if (_stoppedAtEnd && stopBoundaryMs > 0 && position.TotalMilliseconds < stopBoundaryMs)
+                    {
+                        _stoppedAtEnd = false;
+                        _stoppedAtEndNeedsRestart = false;
                     }
 
                     _mediaPlayer?.SeekTo(position);

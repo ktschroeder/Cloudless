@@ -10,7 +10,6 @@ using System.Web;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Shapes;
 using System.Windows.Threading;
 using Path = System.IO.Path;
 
@@ -22,6 +21,7 @@ namespace Cloudless
         // Current user-defined loop range for video playback. Null means use media bounds.
         private TimeSpan? _videoLoopStart = null;
         private TimeSpan? _videoLoopEnd = null;
+        private VideoLoopMode _videoLoopMode = VideoLoopMode.Loop;
         // Whether this window is a member of the sync group for its page
         private bool _isVideoSynced = false;
         public bool IsVideoSyncWaiting = false;
@@ -34,6 +34,131 @@ namespace Cloudless
         private EventHandler<Cloudless.PluginBase.VideoTimeChangedEventArgs>? _triggerTimeChangedHandler = null;
         private DateTime _lastTriggerFired = DateTime.MinValue;
         private bool _pluginLoopTemporarilyDisabled = false;
+        private IVideoPlayer? _continueAlongPlayer;
+        private EventHandler<VideoTimeChangedEventArgs>? _continueAlongTimeChangedHandler;
+        private bool _continueAlongNavigationPending;
+
+        internal VideoLoopMode SelectedVideoLoopMode => _videoLoopMode;
+
+        internal void SetVideoLoopMode(VideoLoopMode mode)
+        {
+            _videoLoopMode = mode;
+            ApplyVideoStopAtEnd();
+            _videoControlsWindow?.UpdateLoopMode(mode);
+        }
+
+        private void ApplyVideoStopAtEnd(Cloudless.PluginBase.IVideoPlayer? player = null)
+        {
+            player ??= VideoHost.Content as Cloudless.PluginBase.IVideoPlayer;
+            bool continueAlongIsOverridden = _isVideoSynced || SlideshowTriggerCount > 0;
+            bool stopAtEnd = _videoLoopMode == VideoLoopMode.Stop ||
+                (_videoLoopMode == VideoLoopMode.ContinueAlong && !continueAlongIsOverridden);
+            player?.SetStopAtEnd(stopAtEnd, _videoLoopStart, _videoLoopEnd);
+        }
+
+        private void AttachContinueAlongHandler(IVideoPlayer player)
+        {
+            if (ReferenceEquals(_continueAlongPlayer, player))
+                return;
+
+            DetachContinueAlongHandler();
+            _continueAlongPlayer = player;
+            _continueAlongTimeChangedHandler = ContinueAlongPlayer_TimeChanged;
+            player.TimeChanged += _continueAlongTimeChangedHandler;
+        }
+
+        private void DetachContinueAlongHandler()
+        {
+            if (_continueAlongPlayer != null && _continueAlongTimeChangedHandler != null)
+                _continueAlongPlayer.TimeChanged -= _continueAlongTimeChangedHandler;
+
+            _continueAlongPlayer = null;
+            _continueAlongTimeChangedHandler = null;
+            _continueAlongNavigationPending = false;
+        }
+
+        private void ContinueAlongPlayer_TimeChanged(object? sender, VideoTimeChangedEventArgs e)
+        {
+            if (sender is not IVideoPlayer player)
+                return;
+
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.BeginInvoke(new Action(() => ContinueAlongPlayer_TimeChanged(player, e)));
+                return;
+            }
+
+            if (_videoLoopMode != VideoLoopMode.ContinueAlong || _isVideoSynced || SlideshowTriggerCount > 0 ||
+                !ReferenceEquals(VideoHost.Content, player) || _continueAlongNavigationPending)
+                return;
+
+            TimeSpan duration = player.GetDuration();
+            TimeSpan? configuredEnd = _videoLoopEnd ?? player.GetCustomEnd();
+            TimeSpan effectiveEnd = configuredEnd is TimeSpan end && end > TimeSpan.Zero &&
+                (duration <= TimeSpan.Zero || end <= duration)
+                    ? end
+                    : duration;
+            if (effectiveEnd <= TimeSpan.Zero)
+                return;
+
+            long endMs = (long)effectiveEnd.TotalMilliseconds;
+            long endThresholdMs = Math.Min(550, Math.Max(1, endMs / 2));
+            if (e.TimeMilliseconds < endMs - endThresholdMs)
+                return;
+
+            _continueAlongNavigationPending = true;
+            _ = ContinueAlongToNextVideoAsync(player);
+        }
+
+        private async Task ContinueAlongToNextVideoAsync(IVideoPlayer player)
+        {
+            try
+            {
+                if (!ReferenceEquals(VideoHost.Content, player) || imageFiles == null || imageFiles.Length == 0)
+                    return;
+
+                int startIndex = currentImageIndex >= 0 ? currentImageIndex : Array.IndexOf(imageFiles, currentlyDisplayedImagePath);
+                if (startIndex < 0)
+                    return;
+
+                int nextVideoIndex = FindNextVideoIndex(imageFiles, startIndex);
+                if (nextVideoIndex < 0)
+                    return;
+
+                currentImageIndex = nextVideoIndex;
+                await DisplayImage(nextVideoIndex, true);
+
+                if (Cloudless.Properties.Settings.Default.ResizeWindowToNewImageWhenOpeningThroughApp)
+                {
+                    await ResizeWindowToImage();
+                    CenterWindowOnCurrentScreen();
+                }
+            }
+            catch (Exception ex)
+            {
+                Message($"Failed to continue to the next video: {ex.Message}");
+            }
+            finally
+            {
+                _continueAlongNavigationPending = false;
+            }
+        }
+
+        internal static int FindNextVideoIndex(string[] sortedFilePaths, int currentIndex)
+        {
+            if (sortedFilePaths.Length == 0 || currentIndex < 0)
+                return -1;
+
+            for (int offset = 1; offset <= sortedFilePaths.Length; offset++)
+            {
+                int candidateIndex = (currentIndex + offset) % sortedFilePaths.Length;
+                if (FileTypeManager.IsVideoFile(Path.GetExtension(sortedFilePaths[candidateIndex])))
+                    return candidateIndex;
+            }
+
+            return -1;
+        }
+
         private TextBox? GetCommandTextBox()
         {
             if (_commandPaletteWindow?.Control != null)
@@ -75,6 +200,8 @@ namespace Cloudless
 
                 _isVideoSynced = false;
             }
+
+            ApplyVideoStopAtEnd(vp);
         }
 
         // Expose sync status for UI
@@ -130,6 +257,12 @@ namespace Cloudless
 
             if (currentMs >= endMs - 550)  // 250 to accommodate VLC polling
             {
+                if (_videoLoopMode == VideoLoopMode.Stop)
+                {
+                    NotifySyncWaiting(false);
+                    return;
+                }
+
                 // When synced, pause this window at loop start (if available) or pause at end.
                 if (_videoLoopStart.HasValue)
                 {
@@ -273,6 +406,8 @@ namespace Cloudless
                         catch { }
                     }
                 }
+
+                ApplyVideoStopAtEnd();
             }
             catch (Exception ex)
             {
@@ -305,7 +440,10 @@ namespace Cloudless
                 long endMs = (long)endTs.Value.TotalMilliseconds;
                 if (endMs <= 0) return;
 
-                if (currentMs >= endMs)  // This flow is only reached when there is a custom end. Not when there is no custom end.
+                long stopThresholdMs = Math.Min(550, endMs / 2);
+                bool completionReached = currentMs >= endMs ||
+                    (_videoLoopMode == VideoLoopMode.Stop && currentMs >= endMs - stopThresholdMs);
+                if (completionReached)
                 {
                     // Increment the hit counter
                     _slideshowTriggerHitCount++;
@@ -326,6 +464,9 @@ namespace Cloudless
                         // Still waiting for more hits
                         _lastTriggerFired = DateTime.Now;
                     }
+
+                    if (_videoLoopMode == VideoLoopMode.Stop)
+                        return;
 
                     // restart the video to avoid repeated triggers
                     try
@@ -2243,6 +2384,7 @@ namespace Cloudless
                     {
                         _videoLoopStart = position;
                         videoPlayer.SetLoopRange(_videoLoopStart, _videoLoopEnd);
+                        ApplyVideoStopAtEnd(videoPlayer);
                         UpdateVideoControls();
                         Message($"Set loop start to {position}");
                     }
@@ -2250,6 +2392,7 @@ namespace Cloudless
                     {
                         _videoLoopEnd = position;
                         videoPlayer.SetLoopRange(_videoLoopStart, _videoLoopEnd);
+                        ApplyVideoStopAtEnd(videoPlayer);
                         UpdateVideoControls();
                         Message($"Set loop end to {position}");
                     }
@@ -2273,12 +2416,14 @@ namespace Cloudless
                     {
                         _videoLoopStart = null;
                         videoPlayer.SetLoopRange(_videoLoopStart, _videoLoopEnd);
+                        ApplyVideoStopAtEnd(videoPlayer);
                         Message("Reset loop start");
                     }
                     else
                     {
                         _videoLoopEnd = null;
                         videoPlayer.SetLoopRange(_videoLoopStart, _videoLoopEnd);
+                        ApplyVideoStopAtEnd(videoPlayer);
                         Message("Reset loop end");
                     }
                     UpdateVideoControls();

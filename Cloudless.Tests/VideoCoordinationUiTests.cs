@@ -11,6 +11,21 @@ namespace Cloudless.Tests;
 public sealed class VideoCoordinationUiTests
 {
     [Fact]
+    public void ContinueAlongFindsNextVideoInSortedOrderSkippingNonVideoFilesAndWrapping()
+    {
+        var sortedFiles = new[]
+        {
+            "first.mp4",
+            "image.jpg",
+            "second.mkv",
+            "thumbnail.png"
+        };
+
+        Assert.Equal(2, MainWindow.FindNextVideoIndex(sortedFiles, 0));
+        Assert.Equal(0, MainWindow.FindNextVideoIndex(sortedFiles, 2));
+    }
+
+    [Fact]
     public void SynchronizedVideosRestartTogetherOnlyAfterEverySyncedVideoReachesItsEnd()
     {
         RunOnStaThread(() =>

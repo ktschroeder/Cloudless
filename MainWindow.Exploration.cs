@@ -1100,6 +1100,9 @@ namespace Cloudless
             _videoControlsIdleTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
             _videoControlsIdleTimer.Tick += (s, e) =>
             {
+                if (_videoControlsWindow?.IsLoopModeDropDownOpen == true)
+                    return;
+
                 HideVideoControlsAuto();
                 _videoControlsIdleTimer.Stop();
             };
@@ -1198,6 +1201,7 @@ namespace Cloudless
         public void HideVideoControlsAuto()
         {
             if (!_videoControlsVisible) return;
+            if (_videoControlsWindow?.IsLoopModeDropDownOpen == true) return;
             // If user prefers manual-only controls, do not auto-hide
             if (Cloudless.Properties.Settings.Default.UseManualVideoControls)
                 return;
@@ -1344,7 +1348,8 @@ namespace Cloudless
             if (VideoHost.Content is not IVideoPlayer vp)
                 return;
 
-            vp.SetLoopRange(TimeSpan.Zero, null);            
+            vp.SetLoopRange(TimeSpan.Zero, null);
+            ApplyVideoStopAtEnd(vp);
         }
 
         private void InitializeCursorAutoHide()

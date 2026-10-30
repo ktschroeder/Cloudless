@@ -59,6 +59,21 @@ namespace Cloudless
             InitializePositionTimer();
         }
 
+        public bool IsLoopModeDropDownOpen => LoopModeComboBox.IsDropDownOpen;
+
+        private void LoopModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_ownerWindow == null || LoopModeComboBox?.SelectedItem is not ComboBoxItem selectedItem)
+                return;
+
+            var mode = selectedItem.Tag?.ToString() == nameof(VideoLoopMode.Stop)
+                ? VideoLoopMode.Stop
+                : selectedItem.Tag?.ToString() == nameof(VideoLoopMode.ContinueAlong)
+                    ? VideoLoopMode.ContinueAlong
+                    : VideoLoopMode.Loop;
+            _ownerWindow.SetVideoLoopMode(mode);
+        }
+
         private void VideoControlsWindow_SourceInitialized(object? sender, EventArgs e)
         {
             IntPtr hwnd = new WindowInteropHelper(this).Handle;
@@ -544,6 +559,7 @@ namespace Cloudless
         public void AttachToOwner(MainWindow owner)
         {
             _ownerWindow = owner;
+            UpdateLoopMode(owner.SelectedVideoLoopMode);
             UpdateVolumeLimit();
             // NOTE: Deliberately NOT setting this.Owner = owner to avoid WPF automatically bringing
             // the owner window to the foreground when this window is shown. Instead, we manage the
@@ -557,6 +573,17 @@ namespace Cloudless
             AlignToOwner();
             // Handle keyboard input so space toggles playback when focus is within this control
             this.PreviewKeyDown += VideoControlsWindow_PreviewKeyDown;
+        }
+
+        public void UpdateLoopMode(VideoLoopMode mode)
+        {
+            if (LoopModeComboBox != null)
+                LoopModeComboBox.SelectedIndex = mode switch
+                {
+                    VideoLoopMode.Stop => 1,
+                    VideoLoopMode.ContinueAlong => 2,
+                    _ => 0
+                };
         }
 
         public void UpdateVolumeLimit()

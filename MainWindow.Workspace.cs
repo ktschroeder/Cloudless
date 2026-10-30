@@ -130,6 +130,7 @@ namespace Cloudless
                 state.LoopStartMs = this._videoLoopStart.Value.TotalMilliseconds;
             if (this._videoLoopEnd.HasValue)
                 state.LoopEndMs = this._videoLoopEnd.Value.TotalMilliseconds;
+            state.LoopMode = this._videoLoopMode;
             if (this._videoFlag.HasValue)
                 state.FlagMs = this._videoFlag.Value.TotalMilliseconds;
 
@@ -768,6 +769,7 @@ namespace Cloudless
             await ToggleCropMode(setTo: false, silent: true);
 
             imageOriginalWorkspaceName = workspaceName;
+            SetVideoLoopMode(state.LoopMode ?? VideoLoopMode.Loop);
             // Apply any saved video loop range for this window
             try
             {
@@ -780,6 +782,7 @@ namespace Cloudless
                     this._videoLoopStart = s;
                     this._videoLoopEnd = e;
                 }
+                ApplyVideoStopAtEnd();
                 // Apply saved flag if present
                 if (state.FlagMs.HasValue)
                 {
@@ -871,6 +874,7 @@ namespace Cloudless
                 await ToggleCropMode(setTo: false, silent: true);
 
                 imageOriginalWorkspaceName = workspaceName;
+                SetVideoLoopMode(state.LoopMode ?? VideoLoopMode.Loop);
                 // Apply any saved video loop range for this window
                 try
                 {
@@ -881,6 +885,7 @@ namespace Cloudless
                         this._videoLoopStart = s;
                         this._videoLoopEnd = e;
                     }
+                    ApplyVideoStopAtEnd();
                     // Apply saved flag if present (deferred path)
                     if (state.FlagMs.HasValue)
                     {
@@ -1717,6 +1722,7 @@ namespace Cloudless
         // Optional video loop bounds in milliseconds. Null indicates no custom bound saved in workspace.
         public double? LoopStartMs { get; set; }
         public double? LoopEndMs { get; set; }
+        public VideoLoopMode? LoopMode { get; set; }
         // Optional video flag time (milliseconds)
         public double? FlagMs { get; set; }
 

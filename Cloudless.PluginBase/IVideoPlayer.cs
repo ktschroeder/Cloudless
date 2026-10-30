@@ -90,6 +90,7 @@ namespace Cloudless.PluginBase
 
         void ResetVideoPanZoom();
         void SetAutoRestartAllowed(bool allowed);
+        void SetStopAtEnd(bool enabled, TimeSpan? start, TimeSpan? end);
         TimeSpan? GetCustomEnd();
     }
 
