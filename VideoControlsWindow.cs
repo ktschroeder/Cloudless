@@ -909,7 +909,8 @@ namespace Cloudless
             if (videoPlayer != null)
             {
                 // Convert from milliseconds back to TimeSpan
-                TimeSpan targetPosition = TimeSpan.FromMilliseconds(SeekingSlider.Value);
+                TimeSpan targetPosition = _ownerWindow?.NormalizeVideoSeekTarget(videoPlayer,
+                    TimeSpan.FromMilliseconds(SeekingSlider.Value)) ?? TimeSpan.FromMilliseconds(SeekingSlider.Value);
                 videoPlayer.SeekTo(targetPosition);
 
                 // Resume playback after seeking only if it was playing before the seek began
@@ -940,18 +941,12 @@ namespace Cloudless
                 return;
             }
 
-            TimeSpan duration = videoPlayer.GetDuration();
-            if (duration <= TimeSpan.Zero)
-                return;
-
-            double targetMilliseconds = Math.Clamp(
-                videoPlayer.GetPosition().TotalMilliseconds + offsetSeconds * 1000.0,
-                0,
-                duration.TotalMilliseconds);
+            double targetMilliseconds = videoPlayer.GetPosition().TotalMilliseconds + offsetSeconds * 1000.0;
+            TimeSpan target = _ownerWindow.NormalizeVideoSeekTarget(videoPlayer, TimeSpan.FromMilliseconds(targetMilliseconds));
 
             try
             {
-                videoPlayer.SeekTo(TimeSpan.FromMilliseconds(targetMilliseconds));
+                videoPlayer.SeekTo(target);
                 _ownerWindow.NotifySyncWaiting(false);
                 UpdateSeekingBar(videoPlayer);
             }

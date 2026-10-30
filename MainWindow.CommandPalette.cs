@@ -2145,9 +2145,7 @@ namespace Cloudless
                 }
 
                 TimeSpan target = previousPosition.Value;
-                TimeSpan duration = videoPlayer.GetDuration();
-                if (duration > TimeSpan.Zero && target > duration)
-                    target = duration;
+                target = NormalizeVideoSeekTarget(videoPlayer, target);
 
                 videoPlayer.SeekTo(target);
                 Message($"Seeking to previous closed position: {FormatTimeSpan(target)}");
@@ -2175,11 +2173,7 @@ namespace Cloudless
 
                 TimeSpan current = videoPlayer.GetPosition();
                 TimeSpan target = sign == '+' ? current + delta.Value : current - delta.Value;
-                if (target < TimeSpan.Zero)
-                    target = TimeSpan.Zero;
-                TimeSpan duration = videoPlayer.GetDuration();
-                if (duration > TimeSpan.Zero && target > duration)
-                    target = duration;
+                target = NormalizeVideoSeekTarget(videoPlayer, target);
                 videoPlayer.SeekTo(target);
                 string direction = sign == '+' ? "forward" : "backward";
                 Message($"Seeking {direction} by {FormatTimeSpan(delta.Value)} to {FormatTimeSpan(target)} (was {FormatTimeSpan(current)})");
@@ -2198,15 +2192,36 @@ namespace Cloudless
                 return true;
             }
 
-            TimeSpan durationAbs = videoPlayer.GetDuration();
-            if (durationAbs > TimeSpan.Zero && targetTime.Value > durationAbs)
-            {
-                Message($"Seek time {FormatTimeSpan(targetTime.Value)} exceeds video duration of {FormatTimeSpan(durationAbs)}");
-                return true;
-            }
-            videoPlayer.SeekTo(targetTime.Value);
-            Message($"Seeking to {FormatTimeSpan(targetTime.Value)}");
+            TimeSpan normalizedTarget = NormalizeVideoSeekTarget(videoPlayer, targetTime.Value);
+            videoPlayer.SeekTo(normalizedTarget);
+            Message(normalizedTarget == targetTime.Value
+                ? $"Seeking to {FormatTimeSpan(normalizedTarget)}"
+                : $"Seek clamped to video end at {FormatTimeSpan(normalizedTarget)}");
             return true;
+        }
+
+        internal TimeSpan NormalizeVideoSeekTarget(IVideoPlayer videoPlayer, TimeSpan target)
+        {
+            if (target < TimeSpan.Zero)
+                target = TimeSpan.Zero;
+
+            TimeSpan duration = videoPlayer.GetDuration();
+            TimeSpan? customEnd = _videoLoopEnd ?? videoPlayer.GetCustomEnd();
+            bool customEndIsEffective = customEnd is TimeSpan configuredEnd && configuredEnd > TimeSpan.Zero &&
+                (duration <= TimeSpan.Zero || configuredEnd <= duration);
+            TimeSpan? effectiveEnd = customEndIsEffective
+                ? customEnd
+                : duration > TimeSpan.Zero ? duration : null;
+
+            if (!effectiveEnd.HasValue || target < effectiveEnd.Value)
+                return target;
+
+            if (customEndIsEffective)
+                return effectiveEnd.Value;
+
+            TimeSpan naturalEndBuffer = TimeSpan.FromMilliseconds(
+                Math.Min(500, effectiveEnd.Value.TotalMilliseconds / 2));
+            return effectiveEnd.Value - naturalEndBuffer;
         }
 
         private bool ExecuteVideoPositionCommand(CommandParseResult parsed)
@@ -2326,8 +2341,9 @@ namespace Cloudless
                     }
                     try
                     {
-                        videoPlayer.SeekTo(_videoFlag.Value);
-                        Message($"Seeked to flag: {_videoFlag.Value}");
+                        TimeSpan target = NormalizeVideoSeekTarget(videoPlayer, _videoFlag.Value);
+                        videoPlayer.SeekTo(target);
+                        Message($"Seeked to flag: {FormatTimeSpan(target)}");
                     }
                     catch (Exception ex)
                     {
@@ -2355,6 +2371,7 @@ namespace Cloudless
         {
             try
             {
+                target = NormalizeVideoSeekTarget(videoPlayer, target);
                 videoPlayer.SeekTo(target);
                 Message($"Seeked to {positionName}: {FormatTimeSpan(target)}");
             }

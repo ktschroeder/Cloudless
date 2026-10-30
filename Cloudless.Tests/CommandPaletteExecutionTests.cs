@@ -383,7 +383,7 @@ public class CommandPaletteExecutionTests
                 window.ExecuteCommand("seek -90").GetAwaiter().GetResult();
                 Assert.Equal(TimeSpan.Zero, player.Position);
                 window.ExecuteCommand("seek +400").GetAwaiter().GetResult();
-                Assert.Equal(player.Duration, player.Position);
+                Assert.Equal(player.Duration - TimeSpan.FromMilliseconds(500), player.Position);
 
                 player.Duration = TimeSpan.FromHours(2);
                 window.ExecuteCommand("seek 1:30:45").GetAwaiter().GetResult();
@@ -392,8 +392,8 @@ public class CommandPaletteExecutionTests
                 Assert.Equal(TimeSpan.FromSeconds(5_445), player.Position);
                 player.Duration = TimeSpan.FromMinutes(5);
                 window.ExecuteCommand("seek 301").GetAwaiter().GetResult();
-                Assert.Equal(TimeSpan.FromSeconds(5_445), player.Position);
-                Assert.StartsWith("Seek time", window.LastMessage);
+                Assert.Equal(player.Duration - TimeSpan.FromMilliseconds(500), player.Position);
+                Assert.StartsWith("Seek clamped", window.LastMessage);
                 window.ExecuteCommand("seek +not-a-time").GetAwaiter().GetResult();
                 Assert.Contains("Could not parse relative time", window.LastMessage);
                 player.Position = TimeSpan.FromSeconds(60);
@@ -403,6 +403,8 @@ public class CommandPaletteExecutionTests
                 window.ExecuteCommand("seek 1:45").GetAwaiter().GetResult();
                 window.ExecuteCommand("set end").GetAwaiter().GetResult();
                 Assert.Equal(TimeSpan.FromSeconds(105), window.VideoLoopEnd);
+                window.ExecuteCommand("seek 999").GetAwaiter().GetResult();
+                Assert.Equal(TimeSpan.FromSeconds(105), player.Position);
                 window.ExecuteCommand("goto start").GetAwaiter().GetResult();
                 Assert.Equal(TimeSpan.FromSeconds(60), player.Position);
                 window.ExecuteCommand("goto end").GetAwaiter().GetResult();

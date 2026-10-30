@@ -865,10 +865,23 @@ namespace Cloudless.VlcPlugin
                     if (position < TimeSpan.Zero)
                         position = TimeSpan.Zero;
 
-                    // If length available, clamp to it
+                    // Clamp natural-end seeks just inside the duration because VLC may ignore a seek to its literal end.
                     long lengthMs = _mediaPlayer.Length;
-                    if (lengthMs > 0 && position.TotalMilliseconds > lengthMs)
-                        position = TimeSpan.FromMilliseconds(lengthMs);
+                    if (lengthMs > 0)
+                    {
+                        bool customEndIsEffective = _loopEnd.HasValue && _loopEnd.Value > TimeSpan.Zero &&
+                            _loopEnd.Value.TotalMilliseconds <= lengthMs;
+                        long effectiveEndMs = customEndIsEffective
+                            ? (long)_loopEnd!.Value.TotalMilliseconds
+                            : lengthMs;
+                        if (position.TotalMilliseconds >= effectiveEndMs)
+                        {
+                            long targetMs = customEndIsEffective
+                                ? effectiveEndMs
+                                : Math.Max(0, effectiveEndMs - Math.Min(500, effectiveEndMs / 2));
+                            position = TimeSpan.FromMilliseconds(targetMs);
+                        }
+                    }
 
                     _mediaPlayer?.SeekTo(position);
                 }

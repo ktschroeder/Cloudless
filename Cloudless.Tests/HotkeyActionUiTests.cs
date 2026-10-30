@@ -88,18 +88,23 @@ public sealed class HotkeyActionUiTests
                 Assert.False(player.Paused);
 
                 ClickSeekButton(controls, "SeekForward5MinutesButton");
-                Assert.Equal(TimeSpan.FromSeconds(330), player.Position);
+                Assert.Equal(player.Duration - TimeSpan.FromMilliseconds(500), player.Position);
                 ClickSeekButton(controls, "SeekBack5MinutesButton");
-                Assert.Equal(TimeSpan.FromSeconds(30), player.Position);
+                Assert.Equal(TimeSpan.FromSeconds(59.5), player.Position);
                 ClickSeekButton(controls, "SeekBack5SecondsButton");
-                Assert.Equal(TimeSpan.FromSeconds(25), player.Position);
+                Assert.Equal(TimeSpan.FromSeconds(54.5), player.Position);
                 ClickSeekButton(controls, "SeekForward5SecondsButton");
-                Assert.Equal(TimeSpan.FromSeconds(30), player.Position);
+                Assert.Equal(TimeSpan.FromSeconds(59.5), player.Position);
                 ClickSeekButton(controls, "SeekForward30SecondsButton");
-                Assert.Equal(TimeSpan.FromSeconds(60), player.Position);
+                Assert.Equal(TimeSpan.FromSeconds(89.5), player.Position);
 
                 ClickSeekButton(controls, "SeekBack5MinutesButton");
                 Assert.Equal(TimeSpan.Zero, player.Position);
+
+                player.SetLoopRange(TimeSpan.Zero, TimeSpan.FromSeconds(90));
+                player.Position = TimeSpan.FromSeconds(60);
+                ClickSeekButton(controls, "SeekForward5MinutesButton");
+                Assert.Equal(TimeSpan.FromSeconds(90), player.Position);
             }
             finally
             {
