@@ -1405,14 +1405,18 @@ namespace Cloudless
             // update current page index in settings
             SetCurrentPageIndex(pageIndex);
 
+            MainWindow? newlyCreatedWindow = null;
             if (windowsToReveal.Count == 0)  // improve UX by ensuring a window is present (to receive hotkeys/commands)
             {
-                var freshWindow = new MainWindow("");
-                freshWindow.Show();
-                freshWindow.Activate();
-                freshWindow.Focus();
-                freshWindow.Message($"Created new Cloudless window since page was empty");
+                newlyCreatedWindow = new MainWindow("");
+                newlyCreatedWindow.Show();
+                newlyCreatedWindow.Activate();
+                newlyCreatedWindow.Focus();
+                newlyCreatedWindow.Message($"Created new Cloudless window since page was empty");
             }
+
+            if (currentPageIndex != pageIndex && !WorkspaceLoadInProgress)
+                VideoPlaybackToastOverlay.ShowGlobalPageIndex(pageIndex);
         }
 
         public void SwapPageWithPage(int p1, int p2)
