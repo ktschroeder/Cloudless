@@ -1416,7 +1416,7 @@ namespace Cloudless
             }
 
             if (currentPageIndex != pageIndex && !WorkspaceLoadInProgress)
-                VideoPlaybackToastOverlay.ShowGlobalPageIndex(pageIndex);
+                PageIndexToastOverlay.Show(pageIndex);
         }
 
         public void SwapPageWithPage(int p1, int p2)

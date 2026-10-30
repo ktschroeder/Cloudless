@@ -20,26 +20,15 @@ internal sealed class VideoPlaybackToastOverlay : Window
     private const int WsExAppWindow = 0x00040000;
     private const int WsExNoActivate = 0x08000000;
     private const int WsExTransparent = 0x00000020;
-    private const int SmCxScreen = 0;
-    private const int SmCyScreen = 1;
-    private static VideoPlaybackToastOverlay? _globalPageIndexOverlay;
-    private readonly MainWindow? _owner;
-    private readonly bool _isGlobalPageIndexOverlay;
+    private readonly MainWindow _owner;
     private readonly Path _icon;
-    private readonly TextBlock _pageNumber;
     private readonly DispatcherTimer _fadeOutTimer;
     private int _animationVersion;
 
-    internal VideoPlaybackToastOverlay(MainWindow owner) : this(owner, isGlobalPageIndexOverlay: false)
-    {
-    }
-
-    private VideoPlaybackToastOverlay(MainWindow? owner, bool isGlobalPageIndexOverlay)
+    internal VideoPlaybackToastOverlay(MainWindow owner)
     {
         _owner = owner;
-        _isGlobalPageIndexOverlay = isGlobalPageIndexOverlay;
-        if (owner != null)
-            Owner = owner;
+        Owner = owner;
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         AllowsTransparency = true;
@@ -47,7 +36,6 @@ internal sealed class VideoPlaybackToastOverlay : Window
         ShowInTaskbar = false;
         ShowActivated = false;
         Focusable = false;
-        Topmost = isGlobalPageIndexOverlay;
         WindowStartupLocation = WindowStartupLocation.Manual;
         Opacity = 0;
 
@@ -68,30 +56,11 @@ internal sealed class VideoPlaybackToastOverlay : Window
             },
             IsHitTestVisible = false
         };
-        _pageNumber = new TextBlock
-        {
-            FontFamily = new FontFamily("Segoe UI Black"),
-            FontSize = 576,
-            FontWeight = FontWeights.ExtraBold,
-            Foreground = new SolidColorBrush(Color.FromArgb(230, 255, 255, 255)),
-            Effect = new DropShadowEffect
-            {
-                Color = Colors.Black,
-                BlurRadius = 20,
-                ShadowDepth = 0,
-                Opacity = 0.7
-            },
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            TextAlignment = TextAlignment.Center,
-            Visibility = Visibility.Collapsed,
-            IsHitTestVisible = false
-        };
         Content = new Grid
         {
             Background = Brushes.Transparent,
             IsHitTestVisible = false,
-            Children = { _icon, _pageNumber }
+            Children = { _icon }
         };
 
         _fadeOutTimer = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher)
@@ -100,49 +69,18 @@ internal sealed class VideoPlaybackToastOverlay : Window
         };
         _fadeOutTimer.Tick += FadeOutTimer_Tick;
 
-        if (owner != null)
-        {
-            owner.LocationChanged += Owner_LayoutChanged;
-            owner.SizeChanged += Owner_LayoutChanged;
-            owner.StateChanged += Owner_StateChanged;
-            owner.IsVisibleChanged += Owner_IsVisibleChanged;
-            owner.Closed += Owner_Closed;
-        }
+        owner.LocationChanged += Owner_LayoutChanged;
+        owner.SizeChanged += Owner_LayoutChanged;
+        owner.StateChanged += Owner_StateChanged;
+        owner.IsVisibleChanged += Owner_IsVisibleChanged;
+        owner.Closed += Owner_Closed;
         SourceInitialized += Overlay_SourceInitialized;
         Closed += Overlay_Closed;
     }
 
-    internal static string? GlobalPageIndexText => _globalPageIndexOverlay?._pageNumber.Text;
-
-    internal static void ShowGlobalPageIndex(int pageIndex)
-    {
-        if (_globalPageIndexOverlay == null)
-        {
-            VideoPlaybackToastOverlay overlay = new(null, isGlobalPageIndexOverlay: true);
-            _globalPageIndexOverlay = overlay;
-            overlay.Closed += (_, _) =>
-            {
-                if (ReferenceEquals(_globalPageIndexOverlay, overlay))
-                    _globalPageIndexOverlay = null;
-            };
-        }
-
-        _globalPageIndexOverlay.ShowPageIndex(pageIndex);
-    }
-
     internal void ShowPlaybackState(bool isPlaying)
     {
-        _icon.Visibility = Visibility.Visible;
-        _pageNumber.Visibility = Visibility.Collapsed;
         _icon.Data = isPlaying ? CreatePlayGeometry() : CreatePauseGeometry();
-        ShowToast();
-    }
-
-    internal void ShowPageIndex(int pageIndex)
-    {
-        _icon.Visibility = Visibility.Collapsed;
-        _pageNumber.Text = pageIndex.ToString();
-        _pageNumber.Visibility = Visibility.Visible;
         ShowToast();
     }
 
@@ -153,7 +91,7 @@ internal sealed class VideoPlaybackToastOverlay : Window
         BeginAnimation(OpacityProperty, null);
         Opacity = 0;
 
-        if (_owner != null && (!_owner.IsVisible || _owner.WindowState == WindowState.Minimized))
+        if (!_owner.IsVisible || _owner.WindowState == WindowState.Minimized)
             return;
 
         AlignToOwner();
@@ -187,26 +125,13 @@ internal sealed class VideoPlaybackToastOverlay : Window
 
             BeginAnimation(OpacityProperty, null);
             Opacity = 0;
-            if (_isGlobalPageIndexOverlay)
-                Close();
-            else
-                Hide();
+            Hide();
         };
         BeginAnimation(OpacityProperty, fadeOut);
     }
 
     private void AlignToOwner()
     {
-        if (_isGlobalPageIndexOverlay)
-        {
-            WindowPositioning.SetPhysicalBounds(this, 0, 0,
-                Math.Max(1, GetSystemMetrics(SmCxScreen)), Math.Max(1, GetSystemMetrics(SmCyScreen)));
-            return;
-        }
-
-        if (_owner == null)
-            return;
-
         if (WindowPositioning.AlignToWindow(this, _owner))
             return;
 
@@ -232,7 +157,7 @@ internal sealed class VideoPlaybackToastOverlay : Window
 
     private void Owner_StateChanged(object? sender, EventArgs e)
     {
-        if (_owner?.WindowState == WindowState.Minimized)
+        if (_owner.WindowState == WindowState.Minimized)
             Hide();
         else
             AlignToOwner();
@@ -240,7 +165,7 @@ internal sealed class VideoPlaybackToastOverlay : Window
 
     private void Owner_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (_owner?.IsVisible == false)
+        if (!_owner.IsVisible)
             Hide();
         else
             AlignToOwner();
@@ -252,14 +177,11 @@ internal sealed class VideoPlaybackToastOverlay : Window
     {
         _fadeOutTimer.Stop();
         _fadeOutTimer.Tick -= FadeOutTimer_Tick;
-        if (_owner != null)
-        {
-            _owner.LocationChanged -= Owner_LayoutChanged;
-            _owner.SizeChanged -= Owner_LayoutChanged;
-            _owner.StateChanged -= Owner_StateChanged;
-            _owner.IsVisibleChanged -= Owner_IsVisibleChanged;
-            _owner.Closed -= Owner_Closed;
-        }
+        _owner.LocationChanged -= Owner_LayoutChanged;
+        _owner.SizeChanged -= Owner_LayoutChanged;
+        _owner.StateChanged -= Owner_StateChanged;
+        _owner.IsVisibleChanged -= Owner_IsVisibleChanged;
+        _owner.Closed -= Owner_Closed;
     }
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
@@ -267,7 +189,4 @@ internal sealed class VideoPlaybackToastOverlay : Window
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
     private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
-
-    [DllImport("user32.dll")]
-    private static extern int GetSystemMetrics(int index);
 }

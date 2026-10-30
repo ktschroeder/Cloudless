@@ -32,7 +32,7 @@ public sealed class PageCommandUiTests
                 Assert.True(targetWindow.IsVisible);
                 Assert.False(remainingWindow.IsVisible);
                 Assert.Equal(1, GetPageIndex(remainingWindow));
-                Assert.Equal("2", VideoPlaybackToastOverlay.GlobalPageIndexText);
+                Assert.Equal("2", PageIndexToastOverlay.GlobalPageIndexText);
             }
             finally
             {
