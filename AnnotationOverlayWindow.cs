@@ -345,6 +345,9 @@ internal sealed class AnnotationOverlayWindow : Window
 
     private void AlignToOwner()
     {
+        if (WindowPositioning.AlignToWindow(this, _owner))
+            return;
+
         if (_owner.WindowState == WindowState.Minimized || !_owner.IsVisible)
             return;
 

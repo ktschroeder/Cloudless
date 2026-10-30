@@ -875,6 +875,7 @@ namespace Cloudless
                 _annotationOverlayWindow?.SetControlsVisible(false);
             };
             _annotationControlWindow.Show();
+            _annotationControlWindow.PositionNearCursor();
             _annotationOverlayWindow.SetControlsVisible(true, _annotationControlWindow);
         }
 

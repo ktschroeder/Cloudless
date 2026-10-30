@@ -147,4 +147,6 @@ internal sealed class AnnotationControlWindow : Window
         _eraserButton.Content = _overlay.IsEraseMode ? "Draw" : "Erase";
     }
 
+    internal void PositionNearCursor() => WindowPositioning.PositionNearCursor(this);
+
 }

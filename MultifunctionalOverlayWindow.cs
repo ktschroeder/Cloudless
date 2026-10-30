@@ -246,6 +246,9 @@ internal sealed class MultifunctionalOverlayWindow : Window
 
     private void AlignToOwner()
     {
+        if (WindowPositioning.AlignToWindow(this, _owner))
+            return;
+
         Left = _owner.Left;
         Top = _owner.Top;
         Width = Math.Max(1, _owner.ActualWidth);

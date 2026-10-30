@@ -638,40 +638,32 @@ namespace Cloudless
                 return;
 
             const double margin = 7;
+            IntPtr ownerHandle = new WindowInteropHelper(_ownerWindow).Handle;
+            if (!WindowPositioning.TryGetBounds(_ownerWindow, out Rect ownerBounds))
+                return;
+
+            double scale = WindowPositioning.GetDpiScale(ownerHandle);
+            double marginPixels = margin * scale;
             double targetWidth;
             double left;
             double top;
-
-            if (_ownerWindow.WindowState == WindowState.Maximized)
+            if (_ownerWindow.WindowState == WindowState.Maximized && GetMonitorWorkArea(ownerHandle) is RECT workArea)
             {
-                IntPtr hwnd = new WindowInteropHelper(_ownerWindow).Handle;
-                var mi = GetMonitorWorkArea(hwnd);
-                if (mi != null)
-                {
-                    targetWidth = Math.Max(200, (mi.Value.Right - mi.Value.Left) - margin * 2);
-                    left = mi.Value.Left + margin;
-                    top = mi.Value.Bottom - this.ActualHeight - margin;
-                }
-                else
-                {
-                    var wa = SystemParameters.WorkArea;
-                    targetWidth = Math.Max(200, wa.Width - margin * 2);
-                    left = wa.Left + margin;
-                    top = wa.Bottom - this.ActualHeight - margin;
-                }
+                targetWidth = Math.Max(200 * scale, workArea.Right - workArea.Left - marginPixels * 2);
+                left = workArea.Left + marginPixels;
+                top = workArea.Bottom - ActualHeight * scale - marginPixels;
             }
             else
             {
-                targetWidth = Math.Max(200, _ownerWindow.ActualWidth - margin * 2);
-                left = _ownerWindow.Left + margin;
-                top = _ownerWindow.Top + _ownerWindow.ActualHeight - this.ActualHeight - margin;
+                targetWidth = Math.Max(200 * scale, ownerBounds.Width - marginPixels * 2);
+                left = ownerBounds.Left + marginPixels;
+                top = ownerBounds.Bottom - ActualHeight * scale - marginPixels;
             }
 
-            const int DROPSHADOW_OFFSET = 13;
-
-            this.Width = targetWidth + 2 * DROPSHADOW_OFFSET;
-            this.Left = left - DROPSHADOW_OFFSET;
-            this.Top = top + DROPSHADOW_OFFSET;
+            double shadowOffset = 13 * scale;
+            double height = Math.Max(ActualHeight, Height) * scale;
+            WindowPositioning.SetPhysicalBounds(this, left - shadowOffset, top + shadowOffset,
+                targetWidth + shadowOffset * 2, height);
         }
 
         private void Owner_LocationOrSizeChanged(object? sender, EventArgs e)

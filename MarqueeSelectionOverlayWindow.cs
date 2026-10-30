@@ -19,12 +19,15 @@ internal sealed class MarqueeSelectionOverlayWindow : Window
     private const int SmCxVirtualScreen = 78;
     private const int SmCyVirtualScreen = 79;
 
-    private readonly double _scaleX;
-    private readonly double _scaleY;
+    private double _scaleX = 1;
+    private double _scaleY = 1;
     private readonly int _virtualLeft;
     private readonly int _virtualTop;
+    private readonly int _virtualWidth;
+    private readonly int _virtualHeight;
     private readonly Canvas _canvas;
     private readonly Rectangle _rectangle;
+    private bool _hasPositioned;
 
     internal MarqueeSelectionOverlayWindow(MainWindow owner)
     {
@@ -40,18 +43,10 @@ internal sealed class MarqueeSelectionOverlayWindow : Window
         IsHitTestVisible = false;
         WindowStartupLocation = WindowStartupLocation.Manual;
 
-        Matrix deviceTransform = PresentationSource.FromVisual(owner)?.CompositionTarget?.TransformToDevice ?? Matrix.Identity;
-        _scaleX = deviceTransform.M11 > 0 ? deviceTransform.M11 : 1;
-        _scaleY = deviceTransform.M22 > 0 ? deviceTransform.M22 : 1;
         _virtualLeft = GetSystemMetrics(SmXVirtualScreen);
         _virtualTop = GetSystemMetrics(SmYVirtualScreen);
-        int virtualWidth = Math.Max(1, GetSystemMetrics(SmCxVirtualScreen));
-        int virtualHeight = Math.Max(1, GetSystemMetrics(SmCyVirtualScreen));
-
-        Left = _virtualLeft / _scaleX;
-        Top = _virtualTop / _scaleY;
-        Width = virtualWidth / _scaleX;
-        Height = virtualHeight / _scaleY;
+        _virtualWidth = Math.Max(1, GetSystemMetrics(SmCxVirtualScreen));
+        _virtualHeight = Math.Max(1, GetSystemMetrics(SmCyVirtualScreen));
 
         _rectangle = new Rectangle
         {
@@ -70,15 +65,25 @@ internal sealed class MarqueeSelectionOverlayWindow : Window
 
     internal void SetRectangle(Rect screenRectangle)
     {
+        if (!IsVisible)
+            Show();
+
+        if (!_hasPositioned)
+        {
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            WindowPositioning.SetPhysicalBounds(this, _virtualLeft, _virtualTop, _virtualWidth, _virtualHeight);
+            _scaleX = WindowPositioning.GetDpiScale(hwnd);
+            _scaleY = _scaleX;
+            WindowPositioning.SetPhysicalBounds(this, _virtualLeft, _virtualTop, _virtualWidth, _virtualHeight);
+            _hasPositioned = true;
+        }
+
         double left = (screenRectangle.Left - _virtualLeft) / _scaleX;
         double top = (screenRectangle.Top - _virtualTop) / _scaleY;
         _rectangle.Width = screenRectangle.Width / _scaleX;
         _rectangle.Height = screenRectangle.Height / _scaleY;
         Canvas.SetLeft(_rectangle, left);
         Canvas.SetTop(_rectangle, top);
-
-        if (!IsVisible)
-            Show();
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
