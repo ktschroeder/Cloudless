@@ -1233,6 +1233,12 @@ namespace Cloudless
         {
             if (_ownerWindow == null) return;
 
+            IntPtr thisHwnd = new WindowInteropHelper(this).Handle;
+            IntPtr ownerHwnd = new WindowInteropHelper(_ownerWindow).Handle;
+            if (thisHwnd == IntPtr.Zero || ownerHwnd == IntPtr.Zero ||
+                GetWindow(ownerHwnd, GW_HWNDPREV) == thisHwnd)
+                return;
+
             // Schedule the z-order restoration to happen after Windows has finished its window reordering.
             // This is necessary because a single click triggers window activation, which Windows processes
             // asynchronously. By scheduling with a small delay, we ensure our SetWindowPos call happens
@@ -1270,6 +1276,9 @@ namespace Cloudless
             IntPtr ownerHwnd = new WindowInteropHelper(_ownerWindow).Handle;
 
             if (thisHwnd == IntPtr.Zero || ownerHwnd == IntPtr.Zero) return;
+
+            if (GetWindow(ownerHwnd, GW_HWNDPREV) == thisHwnd)
+                return;
 
             // Get the window that is currently just above the owner window in z-order
             IntPtr windowAboveOwner = GetWindow(ownerHwnd, GW_HWNDPREV);

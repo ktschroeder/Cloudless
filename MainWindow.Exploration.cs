@@ -1015,6 +1015,8 @@ namespace Cloudless
 
         private VideoControlsWindow? _videoControlsWindow;
         private bool _videoControlsVisible = false;
+        private Point _lastVideoControlsMonitorPosition;
+        private bool _hasLastVideoControlsMonitorPosition;
 
         public void InitializeVideoControls()
         {
@@ -1079,7 +1081,8 @@ namespace Cloudless
                     _videoControlsWindow.MouseEnter -= VideoControlsWindow_MouseEnter;
                     _videoControlsWindow.MouseLeave -= VideoControlsWindow_MouseLeave;
                 }
-                _videoControlsMonitorTimer?.Stop();
+                if (Cloudless.Properties.Settings.Default.UseManualVideoControls)
+                    _videoControlsMonitorTimer?.Stop();
 
                 // Restart cursor hide timer when controls are hidden
                 if (VideoHost.Content is Cloudless.PluginBase.IVideoPlayer && Cloudless.Properties.Settings.Default.UseManualVideoControls)
@@ -1104,20 +1107,47 @@ namespace Cloudless
             _videoControlsMonitorTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
             _videoControlsMonitorTimer.Tick += (s, e) =>
             {
-                if (!_videoControlsVisible) return;
-                if (!GetCursorPos(out POINT cursor)) return;
-                IntPtr hwndUnder = WindowFromPoint(cursor);
-                if (hwndUnder == IntPtr.Zero)
+                if (VideoHost.Content is not IVideoPlayer ||
+                    Cloudless.Properties.Settings.Default.UseManualVideoControls)
                 {
-                    HideVideoControlsAuto();
+                    _videoControlsMonitorTimer.Stop();
+                    _hasLastVideoControlsMonitorPosition = false;
                     return;
                 }
+
+                if (_videoControlsWindow != null)
+                    _videoControlsVisible = _videoControlsWindow.IsVisible;
+
+                if (!GetCursorPos(out POINT cursor))
+                    return;
+
+                Point currentPosition = new(cursor.X, cursor.Y);
+                bool moved = _hasLastVideoControlsMonitorPosition && currentPosition != _lastVideoControlsMonitorPosition;
+                _lastVideoControlsMonitorPosition = currentPosition;
+                _hasLastVideoControlsMonitorPosition = true;
+
+                IntPtr hwndUnder = WindowFromPoint(cursor);
+                if (hwndUnder == IntPtr.Zero)
+                    return;
+
                 IntPtr root = GetAncestor(hwndUnder, 2); // GA_ROOT
                 IntPtr ownerHwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
                 IntPtr controlsHwnd = (_videoControlsWindow != null) ? new System.Windows.Interop.WindowInteropHelper(_videoControlsWindow).Handle : IntPtr.Zero;
-                if (root != ownerHwnd && root != controlsHwnd)
+
+                if (_videoControlsVisible)
                 {
-                    HideVideoControlsAuto();
+                    if (root == ownerHwnd)
+                        _videoControlsWindow?.EnsureZOrderAboveOwner();
+                    else if (root != controlsHwnd)
+                        HideVideoControlsAuto();
+                    return;
+                }
+
+                if (moved && root == ownerHwnd && DateTime.UtcNow >= _videoControlsSuppressUntil)
+                {
+                    ShowVideoControlsAuto();
+                    _videoControlsIdleTimer?.Stop();
+                    _videoControlsIdleTimer?.Start();
                 }
             };
         }
@@ -1136,6 +1166,8 @@ namespace Cloudless
                 HideVideoControlsForMediaChange();
                 return;
             }
+
+            _videoControlsMonitorTimer?.Start();
 
             if (_videoControlsWindow == null)
                 InitializeVideoControls();
@@ -1177,11 +1209,11 @@ namespace Cloudless
                     _videoControlsWindow.MouseEnter -= VideoControlsWindow_MouseEnter;
                     _videoControlsWindow.MouseLeave -= VideoControlsWindow_MouseLeave;
                 }
-            _videoControlsMonitorTimer?.Stop();
             _cursorIdleTimer?.Stop();
 
             _videoControlsWindow?.StopPositionUpdates();
             _videoControlsWindow?.Hide();
+            _videoControlsVisible = false;
 
             if (!SlideshowManager.UseTriggers)
             {
@@ -1199,6 +1231,7 @@ namespace Cloudless
         {
             _videoControlsIdleTimer?.Stop();
             _videoControlsMonitorTimer?.Stop();
+            _hasLastVideoControlsMonitorPosition = false;
             _cursorIdleTimer?.Stop();
             _videoControlsVisible = false;
 
