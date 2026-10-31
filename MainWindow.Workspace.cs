@@ -1214,49 +1214,46 @@ namespace Cloudless
             }
         }
 
-        public void SendWindowToPage(int pageIndex, bool skipHide = false, bool fromFlatten = false, bool fromSwap = false)
+        public void SendWindowToPage(int targetPageIndex, bool skipHide = false, bool fromFlatten = false, bool fromSwap = false)
         {
-            if (pageIndex < 1 || pageIndex > 20)
+            if (targetPageIndex < 1 || targetPageIndex > 20)
             {
-                Message($"Invalid page index: {pageIndex}. Must be from 1 to 20.");
+                Message($"Invalid page index: {targetPageIndex}. Must be from 1 to 20.");
                 return;
             }
 
             StopSlideshow();
 
-            int currentPageIndex = GetCurrentPageIndex();
-            if (currentPageIndex == pageIndex && !fromFlatten && !fromSwap)
-            {
-                if (!WorkspaceLoadInProgress && !fromFlatten)
-                    Message($"Window is already on page {pageIndex}.");
-                return;
-            }
-
-            if (string.IsNullOrEmpty(currentlyDisplayedImagePath) && !fromFlatten)
-            {
-                Message($"Window is empty (no image loaded). There's nothing to send.");
-                return;
-            }
+            int currentShownPageIndex = GetCurrentPageIndex();
+            bool sendingToShownPage = currentShownPageIndex == targetPageIndex;
+            bool sendingFromHiddenPageToHiddenPage = windowPageIndex != currentShownPageIndex && targetPageIndex != currentShownPageIndex;
+            skipHide = skipHide || sendingToShownPage || sendingFromHiddenPageToHiddenPage;
+            int sourcePageIndex = windowPageIndex;
+            bool mustRevealAfterSend = sendingToShownPage && sourcePageIndex != targetPageIndex;
+            
 
             // If this window was a slideshow trigger, unregister from the old page and attempt to re-register on the new page later
             int oldPage = windowPageIndex;
             int triggerCountBeforePageSwap = SlideshowTriggerCount;
             if (triggerCountBeforePageSwap > 0)
             {
-                SlideshowManager.UnregisterTriggerPage(oldPage);
+                SlideshowManager.UnregisterTriggerPage(sourcePageIndex);
                 // temporarily clear flag so re-registration will be attempted when we set it on target page
                 SlideshowTriggerCount = 0;
                 _slideshowTriggerHitCount = 0;
             }
 
-            windowPageIndex = pageIndex;
+            windowPageIndex = targetPageIndex;
             if (!skipHide)
                 HideWindowForPages();
+
+            if (mustRevealAfterSend)
+                RevealWindowForPages();
 
             // we add one fresh Cloudless window to new pages for UX convenience. But if there is a window sent there, we should remove that convenience window for cleanliness.
             var blankWindowsOnTargetPage = Application.Current.Windows
                 .OfType<MainWindow>()
-                .Where(w => w.windowPageIndex == pageIndex && string.IsNullOrEmpty(w.currentlyDisplayedImagePath))
+                .Where(w => w.windowPageIndex == targetPageIndex && string.IsNullOrEmpty(w.currentlyDisplayedImagePath))
                 .ToList();
 
             if (blankWindowsOnTargetPage.Count == 1)
@@ -1265,7 +1262,7 @@ namespace Cloudless
                 windowToRemove.Close();
             }
 
-            if (!fromSwap && !GetNonemptyPages().Contains(currentPageIndex))  // if this page is now empty after the send, create a new window for convenience
+            if (!fromSwap && !GetNonemptyPages().Contains(currentShownPageIndex))  // if this page is now empty after the send, create a new window for convenience
             {
                 var freshWindow = new MainWindow("");
                 freshWindow.Show();
