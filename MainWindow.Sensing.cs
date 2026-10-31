@@ -1014,6 +1014,61 @@ namespace Cloudless
                 return;
             }
 
+            if (shift && !alt && !control && key >= Key.D0 && key <= Key.D9)
+            {
+                switch (key)
+                {
+                    case Key.D1: SwapViewToPage(1); break;
+                    case Key.D2: SwapViewToPage(2); break;
+                    case Key.D3: SwapViewToPage(3); break;
+                    case Key.D4: SwapViewToPage(4); break;
+                    case Key.D5: SwapViewToPage(5); break;
+                    case Key.D6: SwapViewToPage(6); break;
+                    case Key.D7: SwapViewToPage(7); break;
+                    case Key.D8: SwapViewToPage(8); break;
+                    case Key.D9: SwapViewToPage(9); break;
+                    case Key.D0: SwapViewToPage(10); break;
+                }
+                return;
+            }
+
+            if (!shift && alt && !control && key >= Key.D0 && key <= Key.D9)
+            {
+                switch (key)
+                {
+                    case Key.D1: SwapViewToPage(11); break;
+                    case Key.D2: SwapViewToPage(12); break;
+                    case Key.D3: SwapViewToPage(13); break;
+                    case Key.D4: SwapViewToPage(14); break;
+                    case Key.D5: SwapViewToPage(15); break;
+                    case Key.D6: SwapViewToPage(16); break;
+                    case Key.D7: SwapViewToPage(17); break;
+                    case Key.D8: SwapViewToPage(18); break;
+                    case Key.D9: SwapViewToPage(19); break;
+                    case Key.D0: SwapViewToPage(20); break;
+                }
+                return;
+            }
+
+            // switch mouse mode
+            if (!shift && !alt && !control && key >= Key.D0 && key <= Key.D9)
+            {
+                switch (key)
+                {
+                    case Key.D1: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Normal); break;
+                    case Key.D2: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Control); break;
+                    case Key.D3: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Spotlight); break;
+                    case Key.D4: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Selection); break;
+                    case Key.D5: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Arrangement); break;
+                    case Key.D6: GlobalMouseModeManager.SetMode(CloudlessMouseMode.PageControl); break;
+                    case Key.D7: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Magnifier); break;
+                    case Key.D8: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Annotation); break;
+                    case Key.D9: break;
+                    case Key.D0: break;
+                }
+                return;
+            }
+
             // Hotkeys for custom user commands when Control+Alt modifiers are used
             // Ctrl+Alt+[1..8] => commands 9..16 (indexes 8..15)
             // Ctrl+Alt+Shift+[1..8] => commands 17..24 (indexes 16..23)
@@ -1734,40 +1789,6 @@ namespace Cloudless
                         case Key.D7: await RunUserCommand(6); break;
                         case Key.D8: await RunUserCommand(7); break;
                     }
-                }
-            }
-            else if (!control)
-            {
-                if (key >= Key.D0 && key <= Key.D9) // Hotkeys for paging
-                {
-                    if (!alt)
-                        switch (key)
-                        {
-                            case Key.D1: SwapViewToPage(1); break;
-                            case Key.D2: SwapViewToPage(2); break;
-                            case Key.D3: SwapViewToPage(3); break;
-                            case Key.D4: SwapViewToPage(4); break;
-                            case Key.D5: SwapViewToPage(5); break;
-                            case Key.D6: SwapViewToPage(6); break;
-                            case Key.D7: SwapViewToPage(7); break;
-                            case Key.D8: SwapViewToPage(8); break;
-                            case Key.D9: SwapViewToPage(9); break;
-                            case Key.D0: SwapViewToPage(10); break;
-                        }
-                    else
-                        switch (key)
-                        {
-                            case Key.D1: SwapViewToPage(11); break;
-                            case Key.D2: SwapViewToPage(12); break;
-                            case Key.D3: SwapViewToPage(13); break;
-                            case Key.D4: SwapViewToPage(14); break;
-                            case Key.D5: SwapViewToPage(15); break;
-                            case Key.D6: SwapViewToPage(16); break;
-                            case Key.D7: SwapViewToPage(17); break;
-                            case Key.D8: SwapViewToPage(18); break;
-                            case Key.D9: SwapViewToPage(19); break;
-                            case Key.D0: SwapViewToPage(20); break;
-                        }
                 }
             }
 
