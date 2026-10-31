@@ -22,7 +22,7 @@ namespace Cloudless
         // This is a global flag respected by all MainWindow instances.
         public static bool LayoutLocked = false;
 
-        public const string CURRENT_VERSION = "0.15.0.500";
+        public const string CURRENT_VERSION = "0.15.0.600";
 #if DEBUG
         public const bool LOCAL_DEV = true;  // never gets hit TODO
 #else
@@ -1048,6 +1048,8 @@ namespace Cloudless
         public void RebuildImageContextMenu()
         {
             var cm = new ContextMenu();
+            cm.PreviewMouseDown += ImageContextMenu_PreviewMouseDown;
+            cm.PreviewMouseUp += ImageContextMenu_PreviewMouseUp;
 
             // Title (disabled)
             var title = new MenuItem { Header = "Cloudless", IsEnabled = false, FontWeight = FontWeights.Bold };

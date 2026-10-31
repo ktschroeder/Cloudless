@@ -2143,17 +2143,30 @@ namespace Cloudless
 
         private void ImageContextMenu_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.ChangedButton == MouseButton.Right && e.ClickCount == 2)
-                HandleRightDoubleClick(e);
+            if (e.ChangedButton == MouseButton.Right)
+                e.Handled = true;
         }
 
         private void ImageContextMenu_PreviewMouseUp(object sender, MouseButtonEventArgs e)
         {
-            if (e.ChangedButton == MouseButton.Right && _rightDoubleClickModeSwapPending)
+            if (e.ChangedButton != MouseButton.Right)
+                return;
+
+            if (_rightDoubleClickModeSwapPending)
             {
                 _rightDoubleClickModeSwapPending = false;
                 e.Handled = true;
+                return;
             }
+
+            long now = Environment.TickCount64;
+            bool isQuickDoubleClick = _lastRightClickUpTimestamp >= 0 &&
+                now - _lastRightClickUpTimestamp <= GetDoubleClickTime();
+            _lastRightClickUpTimestamp = isQuickDoubleClick ? -1 : now;
+            if (isQuickDoubleClick)
+                HandleRightDoubleClick(e, suppressNextMouseUp: false);
+
+            e.Handled = true;
         }
 
         private void HandleRightDoubleClick(MouseButtonEventArgs e)

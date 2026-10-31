@@ -2,6 +2,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Xunit;
 
@@ -11,6 +12,51 @@ namespace Cloudless.Tests;
 [Trait("Category", "InteractiveUI")]
 public sealed class ContextMenuUiTests
 {
+    [Fact]
+    public void RightClickOnContextMenuDoesNotSelectAndQuickDoubleRightClickSwapsMode()
+    {
+        RunOnStaThread(() =>
+        {
+            ResetWpfApplicationSingletonForTestIsolation();
+            App.SuppressStartupForUiTests = true;
+            var app = new App();
+            app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ThemeManager.ApplyThemeGlobalResources("Dark");
+
+            MainWindow? window = null;
+            try
+            {
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Normal);
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Control);
+                window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                window.Show();
+                var contextMenu = GetContextMenu(window);
+                contextMenu.PlacementTarget = window;
+                contextMenu.IsOpen = true;
+                typeof(MainWindow).GetField("_lastRightClickUpTimestamp", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, -1L);
+
+                RaiseRightMouseEvent(contextMenu, UIElement.PreviewMouseDownEvent);
+                RaiseRightMouseEvent(contextMenu, UIElement.PreviewMouseUpEvent);
+                Assert.True(contextMenu.IsOpen);
+                Assert.Equal(CloudlessMouseMode.Control, GlobalMouseModeManager.CurrentMode);
+
+                RaiseRightMouseEvent(contextMenu, UIElement.PreviewMouseDownEvent);
+                RaiseRightMouseEvent(contextMenu, UIElement.PreviewMouseUpEvent);
+                Assert.False(contextMenu.IsOpen);
+                Assert.Equal(CloudlessMouseMode.Normal, GlobalMouseModeManager.CurrentMode);
+            }
+            finally
+            {
+                window?.Close();
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Normal);
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
+            }
+        });
+    }
+
     [Fact]
     public void ZoomContextMenu_IsPopulatedButDisabledWithoutMedia_AndWorksAfterLoadingAnImage()
     {
@@ -95,6 +141,16 @@ public sealed class ContextMenuUiTests
     }
 
     private static ContextMenu GetContextMenu(MainWindow window) => GetPrivateField<ContextMenu>(window, "ImageContextMenu");
+
+    private static void RaiseRightMouseEvent(UIElement target, RoutedEvent routedEvent)
+    {
+        var mouseEvent = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Right)
+        {
+            RoutedEvent = routedEvent
+        };
+        target.RaiseEvent(mouseEvent);
+        Assert.True(mouseEvent.Handled);
+    }
 
     private static MenuItem GetZoomMenu(ContextMenu contextMenu) => Assert.Single(
         contextMenu.Items.OfType<MenuItem>(),
