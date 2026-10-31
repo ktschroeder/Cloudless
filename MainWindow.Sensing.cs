@@ -1056,11 +1056,11 @@ namespace Cloudless
                 switch (key)
                 {
                     case Key.D1: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Normal); break;
-                    case Key.D2: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Control); break;
+                    case Key.D2: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Exploration); break;
                     case Key.D3: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Spotlight); break;
                     case Key.D4: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Selection); break;
                     case Key.D5: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Arrangement); break;
-                    case Key.D6: GlobalMouseModeManager.SetMode(CloudlessMouseMode.PageControl); break;
+                    case Key.D6: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Paging); break;
                     case Key.D7: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Magnifier); break;
                     case Key.D8: GlobalMouseModeManager.SetMode(CloudlessMouseMode.Annotation); break;
                     case Key.D9: break;
