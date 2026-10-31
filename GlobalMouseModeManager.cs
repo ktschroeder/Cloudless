@@ -7,9 +7,9 @@ namespace Cloudless;
 internal enum CloudlessMouseMode
 {
     Normal,
-    Control,
+    Exploration,
     Selection,
-    PageControl,
+    Paging,
     Arrangement,
     Annotation,
     Spotlight,

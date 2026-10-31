@@ -147,7 +147,7 @@ public class CommandPaletteExecutionTests
                 Assert.True(window.MouseCommandMode);
                 window.ExecuteCommand("sel").GetAwaiter().GetResult();
                 Assert.Equal("Selected windows: 1", window.LastMessage);
-                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Control);
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Exploration);
                 Assert.True(window.MouseControlMode);
                 Assert.False(window.MouseCommandMode);
                 GlobalMouseModeManager.SetMode(CloudlessMouseMode.Selection);

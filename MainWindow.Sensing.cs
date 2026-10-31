@@ -143,7 +143,7 @@ namespace Cloudless
                 return;
             }
 
-            if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.PageControl && e.ChangedButton == MouseButton.Left)
+            if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Paging && e.ChangedButton == MouseButton.Left)
             {
                 CloseQuickCommandWindow();
                 isPageControlDragPending = true;
@@ -1904,14 +1904,14 @@ namespace Cloudless
                 return;
             }
 
-            if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.PageControl)
+            if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Paging)
             {
                 HandlePageControlMouseWheel(e.Delta);
                 e.Handled = true;
                 return;
             }
 
-            if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Control && Mouse.RightButton == MouseButtonState.Pressed)
+            if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Exploration && Mouse.RightButton == MouseButtonState.Pressed)
             {
                 _rightClickFineZoomed = true;
                 await ApplyFineMouseWheelZoom(e);

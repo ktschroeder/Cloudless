@@ -603,9 +603,9 @@ internal static class CommandSyntaxCatalog
         mode = token?.ToLowerInvariant() switch
         {
             "normal" or "standard" => CloudlessMouseMode.Normal,
-            "control" or "exploration" or "exploration-control" => CloudlessMouseMode.Control,
+            "control" or "exploration" or "exploration-control" => CloudlessMouseMode.Exploration,
             "selection" => CloudlessMouseMode.Selection,
-            "pagecontrol" or "page-control" or "page" => CloudlessMouseMode.PageControl,
+            "pagecontrol" or "page-control" or "page" => CloudlessMouseMode.Paging,
             "arrangement" => CloudlessMouseMode.Arrangement,
             "annotation" => CloudlessMouseMode.Annotation,
             "spotlight" => CloudlessMouseMode.Spotlight,

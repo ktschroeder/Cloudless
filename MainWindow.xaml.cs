@@ -778,7 +778,7 @@ namespace Cloudless
             }
         }
 
-        public bool MouseControlMode => GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Control;
+        public bool MouseControlMode => GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Exploration;
         public bool MouseCommandMode => GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Selection;
         private Cursor? _mouseCommandCursor;
         private Cursor? _pageControlCursor;
@@ -792,13 +792,13 @@ namespace Cloudless
             if (mode == CloudlessMouseMode.Spotlight)
                 return modifiers == ModifierKeys.Control;
 
-            return mode == CloudlessMouseMode.Control
+            return mode == CloudlessMouseMode.Exploration
                 ? (modifiers & ModifierKeys.Control) == 0
                 : modifiers == ModifierKeys.Control;
         }
 
         internal static bool ShouldToggleVideoPlaybackOnClick(bool settingEnabled, CloudlessMouseMode mode) =>
-            settingEnabled && (mode is CloudlessMouseMode.Normal or CloudlessMouseMode.Control);
+            settingEnabled && (mode is CloudlessMouseMode.Normal or CloudlessMouseMode.Exploration);
 
         internal static bool HasExceededVideoClickDragThreshold(
             Point start,
@@ -890,9 +890,9 @@ namespace Cloudless
 
         internal Cursor GetMouseModeCursor(CloudlessMouseMode mode) => mode switch
         {
-            CloudlessMouseMode.Control => Cursors.ScrollAll,
+            CloudlessMouseMode.Exploration => Cursors.ScrollAll,
             CloudlessMouseMode.Selection => GetMouseCommandCursor(),
-            CloudlessMouseMode.PageControl => GetPageControlCursor(),
+            CloudlessMouseMode.Paging => GetPageControlCursor(),
             CloudlessMouseMode.Arrangement => GetArrangementCursor(),
             CloudlessMouseMode.Annotation => _annotationOverlayWindow?.AnnotationCursor ?? Cursors.Pen,
             CloudlessMouseMode.Spotlight => GetSpotlightCursor(),
@@ -1196,9 +1196,9 @@ namespace Cloudless
             string modeName = mode switch
             {
                 CloudlessMouseMode.Normal => "Standard",
-                CloudlessMouseMode.Control => "Exploration Control",
+                CloudlessMouseMode.Exploration => "Exploration",
                 CloudlessMouseMode.Selection => "Selection",
-                CloudlessMouseMode.PageControl => "Page Control Mode",
+                CloudlessMouseMode.Paging => "Paging",
                 CloudlessMouseMode.Arrangement => "Arrangement",
                 CloudlessMouseMode.Annotation => "Annotation",
                 CloudlessMouseMode.Magnifier => "Magnifier",

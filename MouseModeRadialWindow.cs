@@ -26,9 +26,9 @@ namespace Cloudless
         private static readonly IReadOnlyDictionary<CloudlessMouseMode, ModeContentOffsets> ContentOffsets = new Dictionary<CloudlessMouseMode, ModeContentOffsets>
         {
             [CloudlessMouseMode.Normal] = new(new PixelOffset(10, 0), new PixelOffset(0, 0)),
-            [CloudlessMouseMode.Control] = new(new PixelOffset(10, -2), new PixelOffset(-5, -5)),
+            [CloudlessMouseMode.Exploration] = new(new PixelOffset(10, -2), new PixelOffset(-1, 0)),
             [CloudlessMouseMode.Selection] = new(new PixelOffset(0, 5), new PixelOffset(8, 10)),
-            [CloudlessMouseMode.PageControl] = new(new PixelOffset(13, 8), new PixelOffset(-9 , 7)),
+            [CloudlessMouseMode.Paging] = new(new PixelOffset(13, 8), new PixelOffset(-9 , 7)),
             [CloudlessMouseMode.Arrangement] = new(new PixelOffset(0, 0), new PixelOffset(0, 10)),
             [CloudlessMouseMode.Annotation] = new(new PixelOffset(0, 0), new PixelOffset(0, 0)),
             [CloudlessMouseMode.Spotlight] = new(new PixelOffset(10, 5), new PixelOffset(10, 5)),
@@ -92,10 +92,10 @@ namespace Cloudless
                 4 => CloudlessMouseMode.Magnifier,
                 1 => CloudlessMouseMode.Selection,
                 2 => CloudlessMouseMode.Arrangement,
-                3 => CloudlessMouseMode.PageControl,
+                3 => CloudlessMouseMode.Paging,
                 5 => CloudlessMouseMode.Annotation,
                 6 => CloudlessMouseMode.Normal,
-                7 => CloudlessMouseMode.Control,
+                7 => CloudlessMouseMode.Exploration,
                 _ => null
             };
         }
@@ -198,9 +198,9 @@ namespace Cloudless
             canvas.Children.Add(_cursorLine);
 
             AddChoice(canvas, centerPosition, sectorPaths[6], CloudlessMouseMode.Normal, "➤", "Standard", 6);
-            AddChoice(canvas, centerPosition, sectorPaths[7], CloudlessMouseMode.Control, "✥", "Exploration\nControl", 7);
+            AddChoice(canvas, centerPosition, sectorPaths[7], CloudlessMouseMode.Exploration, "✥", "Exploration", 7);
             AddChoice(canvas, centerPosition, sectorPaths[1], CloudlessMouseMode.Selection, "⌖", "Selection", 1);
-            AddChoice(canvas, centerPosition, sectorPaths[3], CloudlessMouseMode.PageControl, "↕", "Page Control", 3);
+            AddChoice(canvas, centerPosition, sectorPaths[3], CloudlessMouseMode.Paging, "↕", "Paging", 3);
             AddChoice(canvas, centerPosition, sectorPaths[2], CloudlessMouseMode.Arrangement, "✣", "Arrangement", 2);
             AddChoice(canvas, centerPosition, sectorPaths[5], CloudlessMouseMode.Annotation, "✎", "Annotation", 5);
             AddChoice(canvas, centerPosition, sectorPaths[0], CloudlessMouseMode.Spotlight, "◉", "Spotlight", 0);
@@ -408,7 +408,7 @@ namespace Cloudless
                 return IntPtr.Zero;
             if (mode == CloudlessMouseMode.Normal)
                 return LoadCursor(IntPtr.Zero, new IntPtr(IDC_ARROW));
-            if (mode == CloudlessMouseMode.Control)
+            if (mode == CloudlessMouseMode.Exploration)
                 return LoadCursor(IntPtr.Zero, new IntPtr(IDC_SIZEALL));
             if (mode == CloudlessMouseMode.Arrangement)
             {

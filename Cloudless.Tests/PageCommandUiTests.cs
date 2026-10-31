@@ -239,7 +239,7 @@ public sealed class PageCommandUiTests
                 settings.CurrentPage = 20;
                 var pageTwentyWindow = CreateMediaWindow(20, "page-twenty.jpg");
                 var pageOneWindow = CreateMediaWindow(1, "page-one.jpg");
-                GlobalMouseModeManager.SetMode(CloudlessMouseMode.PageControl);
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Paging);
 
                 pageTwentyWindow.HandlePageControlMouseWheel(-120);
 
@@ -281,7 +281,7 @@ public sealed class PageCommandUiTests
                 GlobalMouseModeManager.ClearSelection();
                 GlobalMouseModeManager.SelectWindow(selectedWindowOnPageOne);
                 GlobalMouseModeManager.SelectWindow(draggedWindowOnPageTwo);
-                GlobalMouseModeManager.SetMode(CloudlessMouseMode.PageControl);
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Paging);
                 SetField(draggedWindowOnPageTwo, "isPageControlDragPending", true);
                 SetField(draggedWindowOnPageTwo, "pageControlDragWindows", new[]
                 {
@@ -348,7 +348,7 @@ public sealed class PageCommandUiTests
     {
         Assert.Equal(
             shouldPan,
-            MainWindow.ShouldPanImageOnLeftMouseDown(CloudlessMouseMode.Control, modifiers));
+            MainWindow.ShouldPanImageOnLeftMouseDown(CloudlessMouseMode.Exploration, modifiers));
     }
 
     [Fact]
