@@ -609,6 +609,12 @@ namespace Cloudless
             }
 
             var preloadKeys = _preloadManager != null ? _preloadManager.GetPreloadCacheKeys() : new List<string>();
+            string pageSummary = FormatDebugPageSummary(Application.Current.Windows
+                .OfType<MainWindow>()
+                .Select(window => (
+                    PageIndex: window.windowPageIndex,
+                    HasMedia: !string.IsNullOrEmpty(window.currentlyDisplayedImagePath),
+                    IsMinimized: window.WindowState == WindowState.Minimized)));
 
             // Debug text
             string debugText =
@@ -631,12 +637,30 @@ namespace Cloudless
             $"Display mode setting: {displayMode:F2}\n" +
             $"Window page index: {windowPageIndex:F2}\n" +
             $"Global page index: {Settings.Default.CurrentPage:F2}\n" +
+            $"{pageSummary}\n" +
             $"Allocated memory (global): {MemoryMB:F2} MB";
 
             foreach (var key in preloadKeys)
                 debugText += $"Preload Cache: {key}\n";
 
             _debugInfoWindow.DebugText = debugText;
+        }
+
+        internal static string FormatDebugPageSummary(IEnumerable<(int PageIndex, bool HasMedia, bool IsMinimized)> windows)
+        {
+            var pages = windows
+                .GroupBy(window => window.PageIndex)
+                .OrderBy(page => page.Key)
+                .Select(page =>
+                {
+                    int total = page.Count();
+                    int active = page.Count(window => window.HasMedia);
+                    int empty = total - active;
+                    int minimized = page.Count(window => window.IsMinimized);
+                    return $"p{page.Key}: {total}t, {active}a, {empty}e, {minimized}m";
+                });
+            string summary = string.Join(". ", pages);
+            return summary.Length > 0 ? $"Pages: {summary}." : "Pages: none";
         }
 
         private void ToggleDebugInfoWindow()

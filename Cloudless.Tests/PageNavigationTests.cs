@@ -4,6 +4,37 @@ namespace Cloudless.Tests;
 
 public class PageNavigationTests
 {
+    [Fact]
+    public void FormatDebugPageSummary_OrdersOccupiedPagesAndCountsOverlappingWindowStates()
+    {
+        var windows = new[]
+        {
+            (7, false, true),
+            (3, true, false),
+            (1, true, false),
+            (7, false, false),
+            (1, true, true),
+            (7, false, true),
+            (1, false, false),
+            (1, true, false),
+            (7, false, false),
+            (1, false, false),
+            (7, false, false),
+            (1, true, false),
+            (7, false, true)
+        };
+
+        Assert.Equal(
+            "Pages: p1: 6t, 4a, 2e, 1m. p3: 1t, 1a, 0e, 0m. p7: 6t, 0a, 6e, 3m.",
+            MainWindow.FormatDebugPageSummary(windows));
+    }
+
+    [Fact]
+    public void FormatDebugPageSummary_ReturnsNoneWhenNoWindowsExist()
+    {
+        Assert.Equal("Pages: none", MainWindow.FormatDebugPageSummary(Array.Empty<(int, bool, bool)>()));
+    }
+
     [Theory]
     [InlineData("na", 4, "7,2,7", 7)]
     [InlineData("na", 7, "7,2", 2)]
