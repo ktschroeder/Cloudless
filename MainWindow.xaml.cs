@@ -328,6 +328,12 @@ namespace Cloudless
         private void Setup(bool workspaceLoad = false)
         {
             InitializeComponent();
+            var moreMenu = ImageContextMenu.Items.OfType<MenuItem>()
+                .FirstOrDefault(item => item.Header?.ToString() == "More...");
+            _audioTrackMenu = moreMenu?.Items.OfType<MenuItem>()
+                .FirstOrDefault(item => item.Header?.ToString() == "Audio Track");
+            _subtitleTrackMenu = moreMenu?.Items.OfType<MenuItem>()
+                .FirstOrDefault(item => item.Header?.ToString() == "Subtitle Track");
 
             Cloudless.Diagnostics.LeakTracker.Register(this, "MainWindow");
 
@@ -1090,10 +1096,8 @@ namespace Cloudless
             cm.Items.Add(mouseModeMenu);
 
             _audioTrackMenu = new MenuItem { Header = "Audio Track", IsEnabled = false };
-            cm.Items.Add(_audioTrackMenu);
 
             _subtitleTrackMenu = new MenuItem { Header = "Subtitle Track", IsEnabled = false };
-            cm.Items.Add(_subtitleTrackMenu);
 
             // Recent files menu (populated dynamically)
             var recentMenu = new MenuItem { Header = "Recent Images" };
@@ -1128,7 +1132,6 @@ namespace Cloudless
 
             var setDimensionsItem = new MenuItem { Header = "Set Dimensions" };
             setDimensionsItem.Click += SetDimensions_Click;
-            cm.Items.Add(setDimensionsItem);
 
             var preferencesItem = new MenuItem { Header = "Preferences" };
             preferencesItem.Click += OpenPreferences_Click;
@@ -1138,18 +1141,6 @@ namespace Cloudless
             aboutItem.Click += About_Click;
             cm.Items.Add(aboutItem);
 
-            var hotkeyRefItem = new MenuItem { Header = "Hotkey Reference" };
-            hotkeyRefItem.Click += HotkeyRef_Click;
-            cm.Items.Add(hotkeyRefItem);
-
-            var cmdPaletteRefItem = new MenuItem { Header = "Command Palette Reference" };
-            cmdPaletteRefItem.Click += CommandPaletteRef_Click;
-            cm.Items.Add(cmdPaletteRefItem);
-
-            var sysMsgHistoryItem = new MenuItem { Header = "System Message History" };
-            sysMsgHistoryItem.Click += OpenMessageHistory_Click;
-            cm.Items.Add(sysMsgHistoryItem);
-
             var duplicateWindowItem = new MenuItem { Header = "Duplicate Window" };
             duplicateWindowItem.Click += DuplicateWindow_Click;
             cm.Items.Add(duplicateWindowItem);
@@ -1157,6 +1148,50 @@ namespace Cloudless
             var zenItem = new MenuItem { Header = "Zen" };
             zenItem.Click += Zen_Click;
             cm.Items.Add(zenItem);
+
+            cm.Items.Add(CreateFullWidthSeparator());
+
+            var moreMenu = new MenuItem { Header = "More..." };
+            moreMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
+
+            var comicModeItem = new MenuItem { Header = "Toggle Comic Mode" };
+            comicModeItem.Click += MoreToggleComicMode_Click;
+            moreMenu.Items.Add(comicModeItem);
+
+            var revealMediaItem = new MenuItem { Header = "Reveal Current Media in File Explorer" };
+            revealMediaItem.Click += MoreRevealCurrentMedia_Click;
+            moreMenu.Items.Add(revealMediaItem);
+            moreMenu.Items.Add(setDimensionsItem);
+            moreMenu.Items.Add(_audioTrackMenu);
+            moreMenu.Items.Add(_subtitleTrackMenu);
+
+            moreMenu.Items.Add(CreateFullWidthSeparator());
+
+            var hotkeyRefItem = new MenuItem { Header = "Hotkey Reference" };
+            hotkeyRefItem.Click += HotkeyRef_Click;
+            moreMenu.Items.Add(hotkeyRefItem);
+
+            var cmdPaletteRefItem = new MenuItem { Header = "Command Palette Reference" };
+            cmdPaletteRefItem.Click += CommandPaletteRef_Click;
+            moreMenu.Items.Add(cmdPaletteRefItem);
+
+            var sysMsgHistoryItem = new MenuItem { Header = "System Message History" };
+            sysMsgHistoryItem.Click += OpenMessageHistory_Click;
+            moreMenu.Items.Add(sysMsgHistoryItem);
+
+            moreMenu.Items.Add(CreateFullWidthSeparator());
+
+            var closeAllWindowsItem = new MenuItem { Header = "Close All Cloudless Windows" };
+            closeAllWindowsItem.Click += MoreCloseAllWindows_Click;
+            moreMenu.Items.Add(closeAllWindowsItem);
+
+            moreMenu.Items.Add(CreateFullWidthSeparator());
+
+            var shutdownItem = new MenuItem { Header = "Shutdown Cloudless" };
+            shutdownItem.Click += MoreShutdownCloudless_Click;
+            moreMenu.Items.Add(shutdownItem);
+
+            cm.Items.Add(moreMenu);
 
             // Ensure dynamic foreground/background via resource references where appropriate
             cm.SetResourceReference(Control.BackgroundProperty, "SecondaryBackground");
@@ -1179,6 +1214,16 @@ namespace Cloudless
             _ = UpdateRecentFilesMenu(isStartUp: true);
             _ = UpdateBookmarksMenu();
         }
+
+        private void MoreToggleComicMode_Click(object sender, RoutedEventArgs e) => ToggleComicMode();
+
+        private void MoreRevealCurrentMedia_Click(object sender, RoutedEventArgs e) =>
+            RevealImageInExplorer(currentlyDisplayedImagePath ?? string.Empty);
+
+        private async void MoreCloseAllWindows_Click(object sender, RoutedEventArgs e) =>
+            await ExecuteCommand("close all");
+
+        private void MoreShutdownCloudless_Click(object sender, RoutedEventArgs e) => Shutdown();
 
         private MenuItem CreateMouseModeMenuItem(CloudlessMouseMode mode)
         {

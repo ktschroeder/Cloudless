@@ -28,7 +28,7 @@ public sealed class ContextMenuUiTests
             try
             {
                 GlobalMouseModeManager.SetMode(CloudlessMouseMode.Normal);
-                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Control);
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Exploration);
                 window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
                 window.Show();
                 var contextMenu = GetContextMenu(window);
@@ -39,7 +39,7 @@ public sealed class ContextMenuUiTests
                 RaiseRightMouseEvent(contextMenu, UIElement.PreviewMouseDownEvent);
                 RaiseRightMouseEvent(contextMenu, UIElement.PreviewMouseUpEvent);
                 Assert.True(contextMenu.IsOpen);
-                Assert.Equal(CloudlessMouseMode.Control, GlobalMouseModeManager.CurrentMode);
+                Assert.Equal(CloudlessMouseMode.Exploration, GlobalMouseModeManager.CurrentMode);
 
                 RaiseRightMouseEvent(contextMenu, UIElement.PreviewMouseDownEvent);
                 RaiseRightMouseEvent(contextMenu, UIElement.PreviewMouseUpEvent);
@@ -116,6 +116,20 @@ public sealed class ContextMenuUiTests
                 var zoomMenu = GetZoomMenu(contextMenu);
                 Assert.Equal(9, zoomMenu.Items.Count);
                 Assert.True(zoomMenu.IsEnabled);
+
+                var moreMenu = Assert.Single(contextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "More...");
+                var moreItemHeaders = moreMenu.Items.OfType<MenuItem>().Select(item => item.Header?.ToString()).ToArray();
+                Assert.Contains("Toggle Comic Mode", moreItemHeaders);
+                Assert.Contains("Reveal Current Media in File Explorer", moreItemHeaders);
+                Assert.Contains("Set Dimensions", moreItemHeaders);
+                Assert.Contains("Audio Track", moreItemHeaders);
+                Assert.Contains("Subtitle Track", moreItemHeaders);
+                Assert.Contains("System Message History", moreItemHeaders);
+                Assert.Contains("Hotkey Reference", moreItemHeaders);
+                Assert.Contains("Command Palette Reference", moreItemHeaders);
+                Assert.Contains("Close All Cloudless Windows", moreItemHeaders);
+                Assert.Contains("Shutdown Cloudless", moreItemHeaders);
+                Assert.DoesNotContain(contextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Set Dimensions");
 
                 var zoomPreset = Assert.Single(zoomMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "150%");
                 zoomPreset.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, zoomPreset));
