@@ -479,6 +479,13 @@ public sealed class PageCommandUiTests
                 Assert.DoesNotContain(originalPageOne, Application.Current.Windows.OfType<MainWindow>());
                 Assert.Contains(originalPageTwo, Application.Current.Windows.OfType<MainWindow>());
                 Assert.Equal(1, GetPageIndex(originalPageTwo));
+                Assert.Equal("Cleared page 2 (1 window).", originalPageTwo.LastMessage);
+
+                originalPageTwo.ExecuteCommand("p 1 clear").GetAwaiter().GetResult();
+
+                var replacementWindow = Assert.Single(Application.Current.Windows.OfType<MainWindow>());
+                Assert.Equal(1, GetPageIndex(replacementWindow));
+                Assert.Equal("Cleared page 1 (1 window). Opened a new window.", replacementWindow.LastMessage);
             }
             finally
             {

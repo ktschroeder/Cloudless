@@ -1481,6 +1481,7 @@ namespace Cloudless
                 return;
             }
 
+            int currentPageIndex = GetCurrentPageIndex();
             StopSlideshow();
 
             var windowsToClose = Application.Current.Windows
@@ -1492,13 +1493,27 @@ namespace Cloudless
                 w.Close();
             }
 
-            if (GetCurrentPageIndex() == pageIndex)
+            string clearMessage = windowsToClose.Count switch
+            {
+                0 => $"Page {pageIndex} was already empty.",
+                1 => $"Cleared page {pageIndex} (1 window).",
+                _ => $"Cleared page {pageIndex} ({windowsToClose.Count} windows)."
+            };
+
+            if (currentPageIndex == pageIndex)
             {
                 var freshWindow = new MainWindow("");
                 freshWindow.Show();
                 freshWindow.Activate();
                 freshWindow.Focus();
-                freshWindow.Message($"Created new Cloudless window since page was cleared");
+                freshWindow.Message($"{clearMessage} Opened a new window.");
+            }
+            else
+            {
+                MainWindow? notificationWindow = Application.Current.Windows
+                    .OfType<MainWindow>()
+                    .FirstOrDefault(w => w.IsVisible && w.windowPageIndex == currentPageIndex);
+                notificationWindow?.Message(clearMessage);
             }
         }
 
