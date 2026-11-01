@@ -31,6 +31,8 @@ namespace Cloudless
         private bool _annotationMouseCaptured;
         private bool _arrangementCtrlGesturePending;
         private bool _arrangementCtrlDragActive;
+        private bool _arrangementRightCollisionGestureUsed;
+        private bool _arrangementRightContextMenuPending;
         private bool _rightClickFineZoomed;
         private bool _rightDoubleClickModeSwapPending;
         private long _lastRightClickUpTimestamp = -1;
@@ -40,7 +42,11 @@ namespace Cloudless
         private Point pageControlDragInitialWindowPosition;
         private MainWindow[] pageControlDragWindows = Array.Empty<MainWindow>();
         internal bool AvoidOverlap { get; private set; }
-        private bool IsTemporaryCollisionDragActive => isDraggingWindow && (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        private bool IsTemporaryCollisionDragActive => ShouldUseTemporaryCollisionDrag(
+            isDraggingWindow,
+            IsControlKeyDown(),
+            GlobalMouseModeManager.CurrentMode,
+            IsMouseButtonDown(VK_RBUTTON));
         private Point selectionDragStartScreenPosition;
         private Point selectionDragInitialWindowPosition;
         private MainWindow[] selectionDragWindows = Array.Empty<MainWindow>();
@@ -48,6 +54,31 @@ namespace Cloudless
         public bool Bottommost = false;
 
         internal void SetAvoidOverlap(bool avoidOverlap) => AvoidOverlap = avoidOverlap;
+
+        internal static bool ShouldUseTemporaryCollisionDrag(
+            bool isDragging,
+            bool controlDown,
+            CloudlessMouseMode mode,
+            bool rightButtonDown) =>
+            isDragging && (controlDown || (mode == CloudlessMouseMode.Arrangement && rightButtonDown));
+
+        internal static bool ShouldSuppressArrangementRightClickContextMenu(
+            bool collisionGestureUsed,
+            CloudlessMouseMode mode,
+            bool isDragging,
+            bool leftButtonDown) =>
+            collisionGestureUsed || (mode == CloudlessMouseMode.Arrangement && isDragging && leftButtonDown);
+
+        private const int VK_LBUTTON = 0x01;
+        private const int VK_RBUTTON = 0x02;
+        private const int VK_CONTROL = 0x11;
+
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int virtualKey);
+
+        private static bool IsMouseButtonDown(int virtualKey) => (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
+
+        private static bool IsControlKeyDown() => IsMouseButtonDown(VK_CONTROL);
 
         private void SetWindowDragging(bool isDragging)
         {
@@ -102,6 +133,14 @@ namespace Cloudless
             {
                 _rightClickFineZoomed = false;
 
+                if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Arrangement &&
+                    isDraggingWindow && e.LeftButton == MouseButtonState.Pressed)
+                {
+                    _arrangementRightCollisionGestureUsed = true;
+                    _arrangementRightContextMenuPending = false;
+                    return;
+                }
+
                 if (e.ClickCount == 2)
                 {
                     HandleRightDoubleClick(e);
@@ -111,7 +150,7 @@ namespace Cloudless
 
             if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Arrangement &&
                 e.ChangedButton == MouseButton.Left &&
-                (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+                IsControlKeyDown())
             {
                 _arrangementCtrlGesturePending = true;
                 _arrangementCtrlDragActive = false;
@@ -119,7 +158,8 @@ namespace Cloudless
                 _arrangementCtrlDragInitialWindowPosition = new Point(Left, Top);
                 LostMouseCapture += Window_LostMouseCapture;
                 Mouse.Capture(this);
-                e.Handled = true;
+                if (e.ChangedButton == MouseButton.Left)
+                    e.Handled = true;
                 return;
             }
 
@@ -1911,7 +1951,7 @@ namespace Cloudless
                 return;
             }
 
-            if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Exploration && Mouse.RightButton == MouseButtonState.Pressed)
+            if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Exploration && IsMouseButtonDown(VK_RBUTTON))
             {
                 _rightClickFineZoomed = true;
                 await ApplyFineMouseWheelZoom(e);
@@ -1920,9 +1960,9 @@ namespace Cloudless
             }
 
             ModifierKeys modifiers = Keyboard.Modifiers;
-            ModifierKeys controlAltAndShift = ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift;
             if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Arrangement ||
-                (modifiers & controlAltAndShift) == controlAltAndShift)
+                (IsControlKeyDown() &&
+                 (modifiers & (ModifierKeys.Alt | ModifierKeys.Shift)) == (ModifierKeys.Alt | ModifierKeys.Shift)))
             {  // scale window up or down from center as anchor
                 e.Handled = true;
 
@@ -1981,7 +2021,7 @@ namespace Cloudless
                 }
             }
 
-            else if (Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl) || MouseControlMode)
+            else if (IsControlKeyDown() || MouseControlMode)
             {
                 // If a video player is active, delegate zooming to it so it can handle airspace appropriately
                 var maybeVideo = VideoHost.Content as Cloudless.PluginBase.IVideoPlayer;
@@ -2106,6 +2146,19 @@ namespace Cloudless
         }
         private async void Window_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
+            if (ShouldSuppressArrangementRightClickContextMenu(
+                    _arrangementRightCollisionGestureUsed,
+                    GlobalMouseModeManager.CurrentMode,
+                    isDraggingWindow,
+                    e.LeftButton == MouseButtonState.Pressed))
+            {
+                _arrangementRightCollisionGestureUsed = false;
+                _arrangementRightContextMenuPending = false;
+                _lastRightClickUpTimestamp = -1;
+                e.Handled = true;
+                return;
+            }
+
             if (_rightDoubleClickModeSwapPending)
             {
                 _rightDoubleClickModeSwapPending = false;
@@ -2389,9 +2442,58 @@ namespace Cloudless
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
             const int WM_NCHITTEST = 0x0084;
+            const int WM_CONTEXTMENU = 0x007B;
+            const int WM_RBUTTONDOWN = 0x0204;
+            const int WM_RBUTTONUP = 0x0205;
+            const int WM_NCRBUTTONDOWN = 0x00A4;
+            const int WM_NCRBUTTONUP = 0x00A5;
             const int HTCLIENT = 1;
             const int HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTBOTTOM = 15;
             const int HTTOPLEFT = 13, HTTOPRIGHT = 14, HTBOTTOMLEFT = 16, HTBOTTOMRIGHT = 17;
+
+            bool isRightButtonDownMessage = msg == WM_RBUTTONDOWN || msg == WM_NCRBUTTONDOWN;
+            bool isRightButtonUpMessage = msg == WM_RBUTTONUP || msg == WM_NCRBUTTONUP;
+            bool isArrangementRightChord = GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Arrangement &&
+                isDraggingWindow && IsMouseButtonDown(VK_LBUTTON);
+            if (isRightButtonDownMessage && !isArrangementRightChord)
+            {
+                bool staleCollisionGesture = _arrangementRightCollisionGestureUsed ||
+                    _arrangementRightContextMenuPending;
+                _arrangementRightCollisionGestureUsed = false;
+                _arrangementRightContextMenuPending = false;
+                if (staleCollisionGesture)
+                    _lastRightClickUpTimestamp = -1;
+            }
+
+            if (isRightButtonUpMessage)
+            {
+                if (_arrangementRightCollisionGestureUsed)
+                {
+                    _arrangementRightContextMenuPending = true;
+                    _lastRightClickUpTimestamp = -1;
+                }
+            }
+
+            if (msg == WM_CONTEXTMENU && _arrangementRightContextMenuPending)
+            {
+                _arrangementRightCollisionGestureUsed = false;
+                _arrangementRightContextMenuPending = false;
+                _lastRightClickUpTimestamp = -1;
+                handled = true;
+                return IntPtr.Zero;
+            }
+
+            if (!isRightButtonUpMessage &&
+                GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Arrangement &&
+                isDraggingWindow && IsMouseButtonDown(VK_LBUTTON) && IsMouseButtonDown(VK_RBUTTON))
+            {
+                _arrangementRightCollisionGestureUsed = true;
+            }
+
+            if (isRightButtonDownMessage && isArrangementRightChord)
+            {
+                _arrangementRightCollisionGestureUsed = true;
+            }
 
             if (msg == WM_NCHITTEST)
             {
