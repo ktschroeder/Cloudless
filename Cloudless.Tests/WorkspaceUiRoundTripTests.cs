@@ -90,6 +90,9 @@ public sealed class WorkspaceUiRoundTripTests
                 mediaWindows[3].SendWindowToPage(2);
                 mediaWindows[4].SendWindowToPage(3);
                 mediaWindows[5].SendWindowToPage(3);
+                imageWindows[0].Topmost = true;
+                imageWindows[1].Bottommost = true;
+                imageWindows[1].SendWindowToBack();
                 videoWindows[0].ExecuteCommand("set trigger 1").GetAwaiter().GetResult();
                 videoWindows[1].ExecuteCommand("set trigger 2").GetAwaiter().GetResult();
                 videoWindows[2].ExecuteCommand("set trigger 3").GetAwaiter().GetResult();
@@ -111,6 +114,8 @@ public sealed class WorkspaceUiRoundTripTests
                 Assert.True(saved.CloudlessWindows.Any(w => w.PageIndex == 2 && w.LoopStartMs.HasValue && w.LoopEndMs.HasValue && w.FlagMs.HasValue && w.SlideshowTriggerCount == 2 && w.IsSynced == true), savedStateSummary);
                 Assert.True(saved.CloudlessWindows.Any(w => w.PageIndex == 3 && w.LoopStartMs.HasValue && w.LoopEndMs.HasValue && w.FlagMs.HasValue && w.SlideshowTriggerCount == 3 && w.IsSynced == true),
                     savedStateSummary);
+                Assert.True(Assert.Single(saved.CloudlessWindows, w => PathEquals(w.ImagePath, images[0])).Topmost);
+                Assert.True(Assert.Single(saved.CloudlessWindows, w => PathEquals(w.ImagePath, images[1])).Bottommost);
                 Assert.All(saved.CloudlessWindows, state =>
                 {
                     Assert.InRange(state.Left, 0, 500);
@@ -155,6 +160,9 @@ public sealed class WorkspaceUiRoundTripTests
                 }
 
                 var restoredImage = Assert.Single(restored, w => PathEquals(GetImagePath(w), images[0]));
+                Assert.True(restoredImage.Topmost);
+                var restoredBottommostImage = Assert.Single(restored, w => PathEquals(GetImagePath(w), images[1]));
+                Assert.True(restoredBottommostImage.Bottommost);
                 var scale = GetPrivateField<ScaleTransform>(restoredImage, "imageScaleTransform");
                 var pan = GetPrivateField<TranslateTransform>(restoredImage, "imageTranslateTransform");
                 Assert.Equal(1.35, scale.ScaleX, 2);

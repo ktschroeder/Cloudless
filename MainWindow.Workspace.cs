@@ -90,6 +90,7 @@ namespace Cloudless
                 CloudlessAppVersion = GetVersion(),
                 IsMaximized = this.WindowState == System.Windows.WindowState.Maximized,
                 IsMinimized = this.WindowState == System.Windows.WindowState.Minimized,
+                Topmost = Topmost,
                 Bottommost = Bottommost,
                 DisplayMode = Cloudless.Properties.Settings.Default.DisplayMode,
                 Zoom = imageScaleTransform.ScaleX,  // Y would be the same as X regardless
@@ -711,12 +712,16 @@ namespace Cloudless
                 SwapViewToPage(workspace.CurrentPageIndex);
 
             foreach (var (window, state) in createdWindowsWithStates
-                .Where(entry => entry.Item2.Bottommost)
                 .OrderByDescending(entry => entry.Item1.WorkspaceLoadZOrder))
             {
-                window.Bottommost = true;
-                window.SendWindowToBack();
+                window.Topmost = state.Topmost;
+                window.Bottommost = state.Bottommost && !state.Topmost;
             }
+
+            foreach (var (window, state) in createdWindowsWithStates
+                .Where(entry => entry.Item2.Bottommost && !entry.Item2.Topmost)
+                .OrderByDescending(entry => entry.Item1.WorkspaceLoadZOrder))
+                window.SendWindowToBack();
         }
 
         public async Task ApplyWindowState(CloudlessWindowState state)
@@ -818,7 +823,8 @@ namespace Cloudless
             if (!isDuplicating)
                 SendWindowToPage(state.PageIndex);
 
-            Bottommost = state.Bottommost;
+            Topmost = state.Topmost;
+            Bottommost = state.Bottommost && !state.Topmost;
             if (Bottommost)
                 SendWindowToBack();
 
@@ -999,7 +1005,8 @@ namespace Cloudless
                 ShowInTaskbar = false;
                 ShowInTaskbar = true;
 
-                Bottommost = state.Bottommost;
+                Topmost = state.Topmost;
+                Bottommost = state.Bottommost && !state.Topmost;
                 if (Bottommost)
                     SendWindowToBack();
 
@@ -1822,6 +1829,7 @@ namespace Cloudless
         // Optional but useful
         public bool IsMaximized { get; set; }
         public bool IsMinimized { get; set; }
+        public bool Topmost { get; set; }
         public bool Bottommost { get; set; }
         public int ZOrder { get; set; }  // relative order among Cloudless windows
 

@@ -18,6 +18,7 @@ public class WorkspaceSerializationTests
                 {
                     ImagePath = @"C:\Images\sample.mp4",
                     PageIndex = 2,
+                    Topmost = true,
                     Zoom = 1.75,
                     PanX = -24.5,
                     PanY = 12,
@@ -41,6 +42,7 @@ public class WorkspaceSerializationTests
         var window = Assert.Single(restored.CloudlessWindows);
         Assert.Equal(@"C:\Images\sample.mp4", window.ImagePath);
         Assert.Equal(2, window.PageIndex);
+        Assert.True(window.Topmost);
         Assert.Equal(1.75, window.Zoom);
         Assert.Equal(-24.5, window.PanX);
         Assert.Equal(12, window.PanY);
@@ -71,6 +73,7 @@ public class WorkspaceSerializationTests
         Assert.Null(window.FlagMs);
         Assert.Null(window.Volume);
         Assert.False(window.IsMaximized);
+        Assert.False(window.Topmost);
     }
 
     [Fact]
