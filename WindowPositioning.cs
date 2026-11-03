@@ -63,8 +63,8 @@ internal static class WindowPositioning
         double scale = GetDpiScale(handle);
         int width = Math.Max(1, (int)Math.Ceiling(window.ActualWidth * scale));
         int height = Math.Max(1, (int)Math.Ceiling(window.ActualHeight * scale));
-        int left = Math.Clamp(cursor.X + 16, info.Work.Left, Math.Max(info.Work.Left, info.Work.Right - width));
-        int top = Math.Clamp(cursor.Y + 16, info.Work.Top, Math.Max(info.Work.Top, info.Work.Bottom - height));
+        int left = Math.Clamp(cursor.X - width / 2, info.Work.Left, Math.Max(info.Work.Left, info.Work.Right - width));
+        int top = Math.Clamp(cursor.Y - height / 2, info.Work.Top, Math.Max(info.Work.Top, info.Work.Bottom - height));
         SetBounds(window, handle, left, top, width, height);
     }
 
