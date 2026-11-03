@@ -61,7 +61,7 @@ internal sealed class AnnotationControlWindow : Window
         AddColorButton(colors, Colors.Black);
         panel.Children.Add(colors);
 
-        _eraserButton = new Button { Content = "Eraser: Off", Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(6) };
+        _eraserButton = new Button { Content = "Erase", Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(6) };
         _eraserButton.SetResourceReference(FrameworkElement.StyleProperty, "CloudlessButton");
         _eraserButton.Click += (_, _) =>
         {
@@ -123,16 +123,15 @@ internal sealed class AnnotationControlWindow : Window
         panel.Children.Add(sizeValue);
         panel.Children.Add(size);
 
-        DockPanel actions = new();
-        Button clearButton = new() { Content = "Clear", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 8, 0) };
+        StackPanel actions = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        Button clearButton = new() { Content = "Clear", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 8, 0), Width = 60 };
         clearButton.SetResourceReference(FrameworkElement.StyleProperty, "CloudlessButton");
         clearButton.Click += (_, _) => _overlay.ClearAnnotations();
-        Button closeButton = new() { Content = "Close", Padding = new Thickness(10, 5, 10, 5) };
+        Button closeButton = new() { Content = "Close", Padding = new Thickness(10, 5, 10, 5), Width = 50 };
         closeButton.SetResourceReference(FrameworkElement.StyleProperty, "CloudlessPrimaryButton");
         closeButton.Click += (_, _) => Close();
-        DockPanel.SetDock(closeButton, Dock.Right);
-        actions.Children.Add(closeButton);
         actions.Children.Add(clearButton);
+        actions.Children.Add(closeButton);
         panel.Children.Add(actions);
         windowContent.Children.Add(panel);
 
