@@ -21,6 +21,7 @@ public sealed class CommandSyntaxValidatorTests
     [InlineData("invert sel")]
     [InlineData("is")]
     [InlineData("c origin")]
+    [InlineData("reset")]
     [InlineData("m all")]
     [InlineData("m")]
     [InlineData("minimize")]

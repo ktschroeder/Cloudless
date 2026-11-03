@@ -1475,6 +1475,9 @@ namespace Cloudless
                 return true;
             }
 
+            if (parsed.DefinitionId == "general-actions" && parsed.Operation == "reset")
+                return await ResetWorkspace();
+
             if (parsed.DefinitionId == "general-actions" && parsed.Operation == "selected-wrapper")
                 return await ExecuteSelectedCommand(parsed.GetArgument("wrappedCommand")!);
 

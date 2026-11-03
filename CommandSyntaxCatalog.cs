@@ -164,6 +164,7 @@ internal static class CommandSyntaxCatalog
     private static readonly CommandToken ClearSelectionAliasRoot = CommandToken.Literal("command", "cs");
     private static readonly CommandToken InvertSelectionRoot = CommandToken.Literal("command", "invert");
     private static readonly CommandToken InvertSelectionAliasRoot = CommandToken.Literal("command", "is");
+    private static readonly CommandToken ResetRoot = CommandToken.Literal("command", "reset");
     private static readonly CommandToken CloseRoot = CommandToken.Literal("command", "close", "c");
     private static readonly CommandToken CloseOriginRoot = CommandToken.Literal("command", "c");
     private static readonly CommandToken UnloadRoot = CommandToken.Literal("command", "unload", "ul");
@@ -718,6 +719,7 @@ internal static class CommandSyntaxCatalog
 
         var generalActionForms = new[]
         {
+            new CommandForm("reset", "Reset Cloudless to a fresh empty workspace.", ResetRoot),
             new CommandForm("unload-media", "Unload this window's media and return it to its empty state.", UnloadRoot),
             new CommandForm("close-window", "Close this window.", CloseRoot),
             new CommandForm("close-all", "Close all windows.", CloseRoot, AllAction),
@@ -871,7 +873,7 @@ internal static class CommandSyntaxCatalog
             new CommandForm("workspace-list-path", "List saved workspaces containing the specified media path.", WorkspaceRoot, WorkspaceList, WorkspacePath),
             new CommandForm("workspace-reveal", "Reveal the workspace files directory in File Explorer.", WorkspaceRoot, WorkspaceRev),
             new CommandForm("workspace-undoload", "Load the workspace state saved before the most recent workspace load.", WorkspaceRoot, WorkspaceUndoload),
-            new CommandForm("workspace-undocloseall", "Restore the workspace saved before the most recent close-all or shutdown.", WorkspaceRoot, WorkspaceUndocloseall),
+            new CommandForm("workspace-undocloseall", "Restore the workspace saved before the most recent close-all, reset, or shutdown.", WorkspaceRoot, WorkspaceUndocloseall),
             new CommandForm("workspace-quicksave", "Save the current workspace to the quicksave slot.", QuickSaveRoot),
             new CommandForm("workspace-quicksave-close", "Quicksave, then close all windows if saving succeeds.", QuickSaveRoot, QuickSaveClose),
             new CommandForm("workspace-quickload", "Load the quicksave workspace.", QuickLoadRoot),

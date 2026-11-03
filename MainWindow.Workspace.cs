@@ -222,6 +222,30 @@ namespace Cloudless
             app.Shutdown();
         }
 
+        private async Task<bool> ResetWorkspace()
+        {
+            if (!SaveWorkspaceBeforeCloseAll())
+                return false;
+
+            await ExecuteCommand("p 1");  // TODO maybe replace with direct invocation for cleaner history
+
+            SlideshowManager.Stop();
+            SlideshowManager.ClearTriggers();
+            InputDisplayManager.Shutdown();
+            GlobalMouseModeManager.Reset();
+            LayoutLocked = false;
+
+            foreach (MainWindow window in Application.Current.Windows.OfType<MainWindow>().ToArray())
+                window.Close();
+
+            var freshWindow = new MainWindow(null, startUp: false);
+            Application.Current.MainWindow = freshWindow;
+            freshWindow.Show();
+            freshWindow.Activate();
+            freshWindow.Message("Reset done. Undo with 'ws undocloseall'.");
+            return true;
+        }
+
         internal static bool SaveWorkspaceBeforeCloseAll()
         {
             MainWindow? mainWindow = Application.Current?.Windows.OfType<MainWindow>().FirstOrDefault();

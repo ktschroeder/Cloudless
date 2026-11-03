@@ -94,6 +94,13 @@ internal static class GlobalMouseModeManager
         MagnifierOverlayWindow.SetActive(mode == CloudlessMouseMode.Magnifier);
     }
 
+    internal static void Reset()
+    {
+        ClearSelection();
+        SetMode(CloudlessMouseMode.Normal);
+        _previousMode = null;
+    }
+
     internal static bool SwapToPreviousMode()
     {
         if (!_previousMode.HasValue)
