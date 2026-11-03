@@ -709,6 +709,14 @@ namespace Cloudless
 
             if (workspace.CurrentPageIndex != GetCurrentPageIndex())
                 SwapViewToPage(workspace.CurrentPageIndex);
+
+            foreach (var (window, state) in createdWindowsWithStates
+                .Where(entry => entry.Item2.Bottommost)
+                .OrderByDescending(entry => entry.Item1.WorkspaceLoadZOrder))
+            {
+                window.Bottommost = true;
+                window.SendWindowToBack();
+            }
         }
 
         public async Task ApplyWindowState(CloudlessWindowState state)
@@ -990,6 +998,10 @@ namespace Cloudless
 
                 ShowInTaskbar = false;
                 ShowInTaskbar = true;
+
+                Bottommost = state.Bottommost;
+                if (Bottommost)
+                    SendWindowToBack();
 
                 WorkspaceLoadInProgress = false;
             });
