@@ -126,6 +126,7 @@ internal static class CommandSyntaxCatalog
     private static readonly CommandToken DimensionWidth = CommandToken.Argument("width", IsDimensionValue);
     private static readonly CommandToken DimensionHeight = CommandToken.Argument("height", IsDimensionValue);
     private static readonly CommandToken WorkspaceRoot = CommandToken.Literal("command", "ws");
+    private static readonly CommandToken WorkspaceHomeRoot = CommandToken.Literal("command", "home");
     private static readonly CommandToken WorkspaceSave = CommandToken.Literal("action", "save", "s");
     private static readonly CommandToken WorkspaceSaveForce = CommandToken.Literal("action", "save!", "s!");
     private static readonly CommandToken WorkspaceLoad = CommandToken.Literal("action", "load", "l");
@@ -858,6 +859,7 @@ internal static class CommandSyntaxCatalog
 
         var workspaceForms = new[]
         {
+            new CommandForm("workspace-home", "Load the saved home workspace.", WorkspaceHomeRoot),
             new CommandForm("workspace-home", "Load the saved home workspace.", WorkspaceRoot, WorkspaceHome),
             new CommandForm("workspace-save", "Save the current workspace under the specified name.", WorkspaceRoot, WorkspaceSave, WorkspaceName),
             new CommandForm("workspace-save-force", "Overwrite the named workspace with the current workspace.", WorkspaceRoot, WorkspaceSaveForce, WorkspaceName),

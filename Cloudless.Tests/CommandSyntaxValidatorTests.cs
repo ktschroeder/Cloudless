@@ -89,6 +89,7 @@ public sealed class CommandSyntaxValidatorTests
     [InlineData("filmstrip recent")]
     [InlineData("fs bookmarks")]
     [InlineData("ws load sample")]
+    [InlineData("home")]
     [InlineData("ws home")]
     [InlineData("ws load home")]
     [InlineData("ws l home")]
