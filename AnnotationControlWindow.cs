@@ -9,11 +9,13 @@ namespace Cloudless;
 
 internal sealed class AnnotationControlWindow : Window
 {
+    private readonly MainWindow _owner;
     private readonly AnnotationOverlayWindow _overlay;
     private readonly Button _eraserButton;
 
     internal AnnotationControlWindow(MainWindow owner, AnnotationOverlayWindow overlay)
     {
+        _owner = owner;
         Owner = owner;
         _overlay = overlay;
         Title = "Annotations";
@@ -151,7 +153,24 @@ internal sealed class AnnotationControlWindow : Window
         Grid contentRoot = new() { Margin = new Thickness(16) };
         contentRoot.Children.Add(windowBorder);
         Content = contentRoot;
-        KeyDown += (_, e) => WindowHelper.HandleKeyDown(this, e);
+        KeyDown += AnnotationControlWindow_KeyDown;
+    }
+
+    private void AnnotationControlWindow_KeyDown(object sender, KeyEventArgs e)
+    {
+        ModifierKeys modifiers = Keyboard.Modifiers;
+        if (e.Key == Key.Z && (modifiers & ModifierKeys.Control) != 0 && (modifiers & ModifierKeys.Alt) == 0)
+        {
+            bool succeeded = (modifiers & ModifierKeys.Shift) != 0 ? _overlay.Redo() : _overlay.Undo();
+            if (!succeeded)
+                _owner.Message((modifiers & ModifierKeys.Shift) != 0
+                    ? "Nothing to redo in annotation history."
+                    : "Nothing to undo in annotation history.");
+            e.Handled = true;
+            return;
+        }
+
+        WindowHelper.HandleKeyDown(this, e);
     }
 
     private static bool IsWithinSliderThumb(DependencyObject? source, Slider slider)
