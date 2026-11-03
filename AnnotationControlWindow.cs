@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Media3D;
 
 namespace Cloudless;
 
@@ -86,6 +88,38 @@ internal sealed class AnnotationControlWindow : Window
             _overlay.SetStrokeSize(e.NewValue);
             sizeValue.Text = $"Size: {e.NewValue:0} px";
         };
+        bool isDraggingSliderTrack = false;
+        size.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler((_, e) =>
+        {
+            if (IsWithinSliderThumb(e.OriginalSource as DependencyObject, size))
+                return;
+
+            isDraggingSliderTrack = size.CaptureMouse();
+            if (isDraggingSliderTrack)
+            {
+                SetSliderValueFromPointer(size, e.GetPosition(size));
+                e.Handled = true;
+            }
+        }), handledEventsToo: true);
+        size.AddHandler(UIElement.PreviewMouseMoveEvent, new MouseEventHandler((_, e) =>
+        {
+            if (!isDraggingSliderTrack || e.LeftButton != MouseButtonState.Pressed)
+                return;
+
+            SetSliderValueFromPointer(size, e.GetPosition(size));
+            e.Handled = true;
+        }), handledEventsToo: true);
+        size.AddHandler(UIElement.PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler((_, e) =>
+        {
+            if (!isDraggingSliderTrack)
+                return;
+
+            isDraggingSliderTrack = false;
+            if (Mouse.Captured == size)
+                size.ReleaseMouseCapture();
+            e.Handled = true;
+        }), handledEventsToo: true);
+        size.LostMouseCapture += (_, _) => isDraggingSliderTrack = false;
         panel.Children.Add(sizeValue);
         panel.Children.Add(size);
 
@@ -119,6 +153,41 @@ internal sealed class AnnotationControlWindow : Window
         contentRoot.Children.Add(windowBorder);
         Content = contentRoot;
         KeyDown += (_, e) => WindowHelper.HandleKeyDown(this, e);
+    }
+
+    private static bool IsWithinSliderThumb(DependencyObject? source, Slider slider)
+    {
+        while (source != null && !ReferenceEquals(source, slider))
+        {
+            if (source is Thumb)
+                return true;
+
+            source = source is Visual or Visual3D
+                ? VisualTreeHelper.GetParent(source)
+                : LogicalTreeHelper.GetParent(source);
+        }
+
+        return false;
+    }
+
+    private static void SetSliderValueFromPointer(Slider slider, Point pointer)
+    {
+        slider.ApplyTemplate();
+        double trackStart = 0;
+        double trackLength = slider.ActualWidth;
+        if (slider.Template.FindName("PART_Track", slider) is Track track && track.ActualWidth > 0)
+        {
+            Point trackOrigin = track.TranslatePoint(new Point(0, 0), slider);
+            double thumbWidth = track.Thumb?.ActualWidth ?? 0;
+            trackStart = trackOrigin.X + thumbWidth / 2;
+            trackLength = track.ActualWidth - thumbWidth;
+        }
+
+        if (trackLength <= 0)
+            return;
+
+        double progress = Math.Clamp((pointer.X - trackStart) / trackLength, 0, 1);
+        slider.Value = slider.Minimum + progress * (slider.Maximum - slider.Minimum);
     }
 
     private void AddColorButton(Panel panel, Color color)
