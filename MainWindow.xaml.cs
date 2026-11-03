@@ -1385,6 +1385,8 @@ namespace Cloudless
                 Bottommost = false;
                 Topmost = true;
             }
+
+            Message(Topmost ? "Always on top enabled." : "Always on top disabled.");
         }
 
         private void ToggleAlwaysOnBottom()
@@ -1397,6 +1399,8 @@ namespace Cloudless
                 SendWindowToBack();
                 Bottommost = true;
             }
+
+            Message(Bottommost ? "Always on bottom enabled." : "Always on bottom disabled.");
         }
 
         private void MoreRevealCurrentMedia_Click(object sender, RoutedEventArgs e) =>

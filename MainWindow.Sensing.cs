@@ -1508,6 +1508,10 @@ namespace Cloudless
                     Bottommost = false;
                     Topmost = !Topmost;
                 }
+
+                Message(control
+                    ? (Bottommost ? "Always on bottom enabled." : "Always on bottom disabled.")
+                    : (Topmost ? "Always on top enabled." : "Always on top disabled."));
                 return;
             }
 
