@@ -1178,6 +1178,65 @@ namespace Cloudless
             var moreMenu = new MenuItem { Header = "More..." };
             moreMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
 
+            var wallpaperMenu = new MenuItem { Header = "Set Desktop Wallpaper" };
+            wallpaperMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
+            var originalWallpaperItem = new MenuItem { Header = "Original Image" };
+            originalWallpaperItem.Click += (_, _) => SetOriginalImageAsWallpaper();
+            wallpaperMenu.Items.Add(originalWallpaperItem);
+            var viewWallpaperItem = new MenuItem { Header = "Current Pan/Zoom/Crop" };
+            viewWallpaperItem.Click += (_, _) => SetCurrentViewAsWallpaper();
+            wallpaperMenu.Items.Add(viewWallpaperItem);
+            moreMenu.Items.Add(wallpaperMenu);
+
+            var rotateMenu = new MenuItem { Header = "Rotate Image" };
+            rotateMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
+            rotateMenu.Items.Add(CreateRotationMenuItem("90° clockwise", 90));
+            rotateMenu.Items.Add(CreateRotationMenuItem("180°", 180));
+            rotateMenu.Items.Add(CreateRotationMenuItem("90° counterclockwise", -90));
+            moreMenu.Items.Add(rotateMenu);
+
+            var sendToPageMenu = CreatePageTargetMenu("Send Window to Page", async target =>
+                await ExecuteCommand($"p {target} send"));
+            moreMenu.Items.Add(sendToPageMenu);
+
+            var alwaysOnTopItem = new MenuItem { Header = "Always on Top", IsCheckable = true };
+            alwaysOnTopItem.Click += (_, _) => ToggleAlwaysOnTop();
+            moreMenu.Items.Add(alwaysOnTopItem);
+
+            var alwaysOnBottomItem = new MenuItem { Header = "Always on Bottom", IsCheckable = true };
+            alwaysOnBottomItem.Click += (_, _) => ToggleAlwaysOnBottom();
+            moreMenu.Items.Add(alwaysOnBottomItem);
+
+            var slideshowMenu = new MenuItem { Header = "Slideshow" };
+            slideshowMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
+            var pauseSlideshowItem = new MenuItem { Header = "Pause" };
+            pauseSlideshowItem.Click += (_, _) => SlideshowManager.Pause();
+            slideshowMenu.Items.Add(pauseSlideshowItem);
+            var resumeSlideshowItem = new MenuItem { Header = "Resume" };
+            resumeSlideshowItem.Click += (_, _) => SlideshowManager.Resume();
+            slideshowMenu.Items.Add(resumeSlideshowItem);
+            var stopSlideshowItem = new MenuItem { Header = "Stop" };
+            stopSlideshowItem.Click += (_, _) => SlideshowManager.Stop();
+            slideshowMenu.Items.Add(stopSlideshowItem);
+            var nextSlideshowItem = new MenuItem { Header = "Next" };
+            nextSlideshowItem.Click += (_, _) => SlideshowManager.NextSlideshowPage();
+            slideshowMenu.Items.Add(nextSlideshowItem);
+            moreMenu.Items.Add(slideshowMenu);
+
+            var selectionMenu = new MenuItem { Header = "Selection", IsEnabled = false };
+            selectionMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
+            var closeSelectionItem = new MenuItem { Header = "Close" };
+            closeSelectionItem.Click += async (_, _) => await ExecuteSelectedCommand("close");
+            selectionMenu.Items.Add(closeSelectionItem);
+            var minimizeSelectionItem = new MenuItem { Header = "Minimize" };
+            minimizeSelectionItem.Click += async (_, _) => await ExecuteSelectedCommand("minimize");
+            selectionMenu.Items.Add(minimizeSelectionItem);
+            selectionMenu.Items.Add(CreatePageTargetMenu("Send to Page", async target =>
+                await ExecuteSelectedCommand($"p {target} send")));
+            moreMenu.Items.Add(selectionMenu);
+
+            moreMenu.Items.Add(CreateFullWidthSeparator());
+
             var comicModeItem = new MenuItem { Header = "Toggle Comic Mode" };
             comicModeItem.Click += MoreToggleComicMode_Click;
             moreMenu.Items.Add(comicModeItem);
@@ -1220,6 +1279,21 @@ namespace Cloudless
             // Ensure dynamic foreground/background via resource references where appropriate
             cm.SetResourceReference(Control.BackgroundProperty, "SecondaryBackground");
             cm.SetResourceReference(Control.BorderBrushProperty, "PrimaryButtonBorderBrush");
+            cm.Opened += (_, _) =>
+            {
+                originalWallpaperItem.IsEnabled = !string.IsNullOrEmpty(currentlyDisplayedImagePath);
+                viewWallpaperItem.IsEnabled = ImageDisplay.Source is BitmapSource &&
+                    !string.IsNullOrEmpty(currentlyDisplayedImagePath);
+                alwaysOnTopItem.IsChecked = Topmost;
+                alwaysOnBottomItem.IsChecked = Bottommost;
+                bool slideshowRunning = SlideshowManager.IsRunning;
+                slideshowMenu.IsEnabled = slideshowRunning;
+                pauseSlideshowItem.IsEnabled = slideshowRunning && !SlideshowManager.IsPaused;
+                resumeSlideshowItem.IsEnabled = slideshowRunning && SlideshowManager.IsPaused;
+                stopSlideshowItem.IsEnabled = slideshowRunning;
+                nextSlideshowItem.IsEnabled = slideshowRunning;
+                selectionMenu.IsEnabled = GlobalMouseModeManager.SelectedWindowCount > 0;
+            };
             
             // Set explicit placement and max width to prevent DPI-related positioning issues
             cm.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
@@ -1240,6 +1314,90 @@ namespace Cloudless
         }
 
         private void MoreToggleComicMode_Click(object sender, RoutedEventArgs e) => ToggleComicMode();
+
+        private MenuItem CreatePageTargetMenu(string header, Func<string, Task> sendToPage)
+        {
+            var menu = new MenuItem { Header = header };
+            menu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
+            menu.Items.Add(CreatePageTargetItem("Previous inactive", "pi", sendToPage));
+            menu.Items.Add(CreatePageTargetItem("Previous active", "pa", sendToPage));
+            menu.Items.Add(CreatePageTargetItem("Next active", "na", sendToPage));
+            menu.Items.Add(CreatePageTargetItem("Next inactive", "ni", sendToPage));
+
+            var pageIndexMenu = new MenuItem { Header = "Page index" };
+            pageIndexMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
+            for (int pageIndex = 1; pageIndex <= 20; pageIndex++)
+                pageIndexMenu.Items.Add(CreatePageTargetItem(pageIndex.ToString(), pageIndex.ToString(), sendToPage));
+            menu.Items.Add(pageIndexMenu);
+            return menu;
+        }
+
+        private static MenuItem CreatePageTargetItem(string header, string target, Func<string, Task> sendToPage)
+        {
+            var item = new MenuItem { Header = header };
+            item.Click += async (_, _) => await sendToPage(target);
+            return item;
+        }
+
+        private MenuItem CreateRotationMenuItem(string header, double angle)
+        {
+            var item = new MenuItem { Header = header };
+            item.Click += (_, _) => RotateImage(angle);
+            return item;
+        }
+
+        private void SetOriginalImageAsWallpaper()
+        {
+            if (string.IsNullOrEmpty(currentlyDisplayedImagePath))
+                return;
+
+            try
+            {
+                WallpaperHelper.SetWallpaper(currentlyDisplayedImagePath);
+                Message("Wallpaper set from image.");
+            }
+            catch (Exception ex)
+            {
+                Message($"Failed to set wallpaper from image: {ex.Message}");
+            }
+        }
+
+        private void SetCurrentViewAsWallpaper()
+        {
+            try
+            {
+                using var wallpaperBitmap = CreateImageForWallpaper();
+                WallpaperHelper.SetWallpaper(wallpaperBitmap);
+                Message("Wallpaper set from view.");
+            }
+            catch (Exception ex)
+            {
+                Message($"Failed to set wallpaper from view. Make sure there are no visible margins. {ex.Message}");
+            }
+        }
+
+        private void ToggleAlwaysOnTop()
+        {
+            if (Topmost)
+                Topmost = false;
+            else
+            {
+                Bottommost = false;
+                Topmost = true;
+            }
+        }
+
+        private void ToggleAlwaysOnBottom()
+        {
+            if (Bottommost)
+                Bottommost = false;
+            else
+            {
+                Topmost = false;
+                SendWindowToBack();
+                Bottommost = true;
+            }
+        }
 
         private void MoreRevealCurrentMedia_Click(object sender, RoutedEventArgs e) =>
             RevealImageInExplorer(currentlyDisplayedImagePath ?? string.Empty);

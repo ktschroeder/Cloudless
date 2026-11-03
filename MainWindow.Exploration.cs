@@ -743,6 +743,11 @@ namespace Cloudless
         }
         private void RotateImage90Degrees()
         {
+            RotateImage(90);
+        }
+
+        private void RotateImage(double angle)
+        {
             if (ImageDisplay.Source is not BitmapSource bitmapSource)
             {
                 Message("No image is currently loaded for you to rotate.");
@@ -759,7 +764,7 @@ namespace Cloudless
             TransformedBitmap rotatedBitmap = new TransformedBitmap();
             rotatedBitmap.BeginInit();
             rotatedBitmap.Source = bitmapSource;
-            rotatedBitmap.Transform = new RotateTransform(90); // Rotate by 90 degrees
+            rotatedBitmap.Transform = new RotateTransform(angle);
             rotatedBitmap.EndInit();
 
             // Set the rotated image as the source
