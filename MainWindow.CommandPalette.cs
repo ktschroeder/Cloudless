@@ -1909,13 +1909,26 @@ namespace Cloudless
             switch (parsed.Operation)
             {
                 case "workspace-save":
+                    if (IsHomeWorkspaceName(workspaceName))
+                    {
+                        SaveHomeWorkspace();
+                        return true;
+                    }
                     SaveWorkspaceFromCommand(workspaceName, allowOverwrite: false);
                     return true;
                 case "workspace-save-force":
+                    if (IsHomeWorkspaceName(workspaceName))
+                    {
+                        SaveHomeWorkspace();
+                        return true;
+                    }
                     SaveWorkspaceFromCommand(workspaceName, allowOverwrite: true);
                     return true;
                 case "workspace-load":
                     await LoadWorkspace(workspaceName);
+                    return true;
+                case "workspace-home":
+                    await LoadWorkspace(HOME_WORKSPACE_NAME);
                     return true;
                 case "workspace-merge":
                     if (await LoadWorkspace(workspaceName, true))
@@ -2008,6 +2021,18 @@ namespace Cloudless
                 Message("You're trying to save a workspace using a reserved name, which is not allowed. Did you mean to use a different command?");
             else
                 Message($"Saved workspace {name} with {windowCount} windows and {pageCount} pages");
+        }
+
+        private void SaveHomeWorkspace()
+        {
+            (int windowCount, int pageCount, string? error) = SaveWorkspace(
+                HOME_WORKSPACE_NAME,
+                allowOverwrite: true,
+                isSystem: true);
+            if (windowCount < 0)
+                Message("Failed to save home workspace: " + (error ?? "Unexpected error."));
+            else
+                Message($"Saved home workspace with {windowCount} windows and {pageCount} pages.");
         }
 
         private bool ExecuteFilmstripCommand(CommandParseResult parsed)

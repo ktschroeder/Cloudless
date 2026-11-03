@@ -40,6 +40,7 @@ public sealed class WorkspacePersistenceTests : IDisposable
                     Volume = 0.65,
                     IsMaximized = true,
                     IsMinimized = false,
+                    Bottommost = true,
                     ZOrder = 2,
                     MonitorLeft = -1920,
                     MonitorTop = 0,
@@ -363,6 +364,7 @@ public sealed class WorkspacePersistenceTests : IDisposable
     [InlineData(" ORIGIN ", true)]
     [InlineData("undoload", true)]
     [InlineData("QuickSave", true)]
+    [InlineData(" HOME ", true)]
     [InlineData("_system_internal", true)]
     [InlineData("MainWorkspace", false)]
     [InlineData("system_backup", false)]
@@ -400,6 +402,7 @@ public sealed class WorkspacePersistenceTests : IDisposable
         Assert.Equal(expected.Volume, actual.Volume);
         Assert.Equal(expected.IsMaximized, actual.IsMaximized);
         Assert.Equal(expected.IsMinimized, actual.IsMinimized);
+        Assert.Equal(expected.Bottommost, actual.Bottommost);
         Assert.Equal(expected.ZOrder, actual.ZOrder);
         Assert.Equal(expected.MonitorLeft, actual.MonitorLeft);
         Assert.Equal(expected.MonitorTop, actual.MonitorTop);

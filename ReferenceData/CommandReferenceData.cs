@@ -111,8 +111,10 @@ namespace Cloudless.ReferenceData
                 new ReferenceTab("Workspace", new List<ReferenceItem>
                 {
                     new ReferenceItem("ws save | s [name]", "Save current workspace to storage as [name]"),
+                    new ReferenceItem("ws save | s home", "Save or replace the reserved home workspace."),
                     new ReferenceItem("ws save! | s! [name]", "Save/overwrite current workspace to storage as [name]"),
                     new ReferenceItem("ws load | l [name]", "Load workspace [name] and close all currently open Cloudless windows"),
+                    new ReferenceItem("ws home", "Load the saved home workspace. Save or replace it with 'ws save home'."),
                     new ReferenceItem("ws merge | m [name]", "Merge workspace [name] (load it without closing any windows)"),
                     new ReferenceItem("ws rev", "In File Explorer, reveal directory of workspace (.cloudless) files"),
                     new ReferenceItem("qs", "Quicksave: Save current workspace to an unnamed workspace, which can be quickloaded. This always overwrites."),

@@ -90,6 +90,7 @@ namespace Cloudless
                 CloudlessAppVersion = GetVersion(),
                 IsMaximized = this.WindowState == System.Windows.WindowState.Maximized,
                 IsMinimized = this.WindowState == System.Windows.WindowState.Minimized,
+                Bottommost = Bottommost,
                 DisplayMode = Cloudless.Properties.Settings.Default.DisplayMode,
                 Zoom = imageScaleTransform.ScaleX,  // Y would be the same as X regardless
                 PanX = imageTranslateTransform.X,
@@ -155,9 +156,10 @@ namespace Cloudless
                 if (!Directory.Exists(workspaceFilesPath))
                     Directory.CreateDirectory(workspaceFilesPath);
 
-                UpdateRecentlySavedAndLoadedWorkspaceNames(workspaceName);
+                if (!IsHomeWorkspaceName(workspaceName))
+                    UpdateRecentlySavedAndLoadedWorkspaceNames(workspaceName);
 
-                var workspace = new CloudlessWorkspace();
+                var workspace = new CloudlessWorkspace { WorkspaceName = workspaceName };
                 string workspaceFilePath = Path.Combine(workspaceFilesPath, workspaceName + ".cloudless");
 
                 if (!allowOverwrite && File.Exists(workspaceFilePath))
@@ -477,6 +479,12 @@ namespace Cloudless
         // returns whether successful
         public async Task<bool> LoadWorkspace(string workspaceName = "MainWorkspace", bool merge = false)
         {
+            if (IsHomeWorkspaceName(workspaceName) && !File.Exists(HomeWorkspaceFilePath))
+            {
+                Message("Home workspace is not configured. Save one with 'ws save home'.");
+                return false;
+            }
+
             LoadingWindow? loadingWindow = null;
 
             try
@@ -506,16 +514,28 @@ namespace Cloudless
                     UNDOCLOSEALL_NAME => UNDOCLOSEALL_SLOT_NAME,
                     _ => UNDOLOAD_NAME
                 };
-                SaveWorkspace(snapshotName, allowOverwrite: true, isSystem: true);
+                (int snapshotWindowCount, _, string? snapshotError) = SaveWorkspace(
+                    snapshotName,
+                    allowOverwrite: true,
+                    isSystem: true);
+                if (snapshotWindowCount < 0)
+                {
+                    Message("Failed to save a workspace snapshot before loading: " + (snapshotError ?? "Unexpected error."));
+                    loadingWindow?.Close();
+                    return false;
+                }
             }
-            catch (Exception e)
+            catch (Exception ex)
             {
-                Message("Failed to save system undo file during loading");
+                Message("Failed to save a workspace snapshot before loading: " + ex.Message);
+                loadingWindow?.Close();
+                return false;
             }
 
             try
             {
-                UpdateRecentlySavedAndLoadedWorkspaceNames(workspaceName);
+                if (!IsHomeWorkspaceName(workspaceName))
+                    UpdateRecentlySavedAndLoadedWorkspaceNames(workspaceName);
 
                 string workspaceFilePath = Path.Combine(workspaceFilesPath, workspaceName + ".cloudless");
                 // TODO I think this fails if user has the file open for reading in a text editor?
@@ -766,6 +786,10 @@ namespace Cloudless
             if (!isDuplicating)
                 SendWindowToPage(state.PageIndex);
 
+            Bottommost = state.Bottommost;
+            if (Bottommost)
+                SendWindowToBack();
+
             await ToggleCropMode(setTo: false, silent: true);
 
             imageOriginalWorkspaceName = workspaceName;
@@ -975,6 +999,12 @@ namespace Cloudless
         const string UNDOLOAD_SLOT_NAME = "_system_undoload_slot";
         const string UNDOCLOSEALL_NAME = "_system_undocloseall";
         const string UNDOCLOSEALL_SLOT_NAME = "_system_undocloseall_slot";
+        private const string HOME_WORKSPACE_NAME = "home";
+        private static string HomeWorkspaceFilePath => Path.Combine(workspaceFilesPath, HOME_WORKSPACE_NAME + ".cloudless");
+
+        private static bool IsHomeWorkspaceName(string? workspaceName) =>
+            string.Equals(workspaceName?.Trim(), HOME_WORKSPACE_NAME, StringComparison.OrdinalIgnoreCase);
+
         private bool Quicksave()  // returns whether successful
         {
             (int windowCount, int pageCount, string? error) = SaveWorkspace(QUICKSAVE_NAME, allowOverwrite: true, isSystem: true);
@@ -1027,10 +1057,18 @@ namespace Cloudless
         }
         private async Task UndoLoad()
         {
-            await LoadWorkspace(UNDOLOAD_NAME);
+            string path = Path.Combine(workspaceFilesPath, UNDOLOAD_NAME + ".cloudless");
+            if (!File.Exists(path))
+            {
+                Message("No workspace snapshot is available to undo the last workspace load.");
+                return;
+            }
+
+            if (!await LoadWorkspace(UNDOLOAD_NAME))
+                return;
+
             try
             {
-                string path = Path.Combine(workspaceFilesPath, UNDOLOAD_NAME + ".cloudless");
                 File.Delete(path);
                 string slotPath = Path.Combine(workspaceFilesPath, UNDOLOAD_SLOT_NAME + ".cloudless");
                 File.Move(slotPath, path);
@@ -1070,7 +1108,7 @@ namespace Cloudless
             name = name.ToLower().Trim();
             List<string> reservedNames = new List<string>()
             {
-                "origin", "undoload", "undocloseall", "quicksave"
+                "origin", "undoload", "undocloseall", "quicksave", HOME_WORKSPACE_NAME
             };
 
             if (reservedNames.Contains(name))
@@ -1748,6 +1786,7 @@ namespace Cloudless
         // Optional but useful
         public bool IsMaximized { get; set; }
         public bool IsMinimized { get; set; }
+        public bool Bottommost { get; set; }
         public int ZOrder { get; set; }  // relative order among Cloudless windows
 
         // Monitor information for restoring to correct screen when maximized

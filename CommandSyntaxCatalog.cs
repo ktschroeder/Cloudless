@@ -133,6 +133,7 @@ internal static class CommandSyntaxCatalog
     private static readonly CommandToken WorkspaceOrigin = CommandToken.Literal("action", "origin");
     private static readonly CommandToken WorkspaceOriginSave = CommandToken.Literal("action", "save", "s", "save!", "s!");
     private static readonly CommandToken WorkspaceOriginLoad = CommandToken.Literal("action", "load", "l");
+    private static readonly CommandToken WorkspaceHome = CommandToken.Literal("action", "home");
     private static readonly CommandToken WorkspaceList = CommandToken.Literal("action", "list");
     private static readonly CommandToken WorkspaceRev = CommandToken.Literal("action", "rev");
     private static readonly CommandToken WorkspaceUndoload = CommandToken.Literal("action", "undoload");
@@ -845,6 +846,7 @@ internal static class CommandSyntaxCatalog
 
         var workspaceForms = new[]
         {
+            new CommandForm("workspace-home", "Load the saved home workspace.", WorkspaceRoot, WorkspaceHome),
             new CommandForm("workspace-save", "Save the current workspace under the specified name.", WorkspaceRoot, WorkspaceSave, WorkspaceName),
             new CommandForm("workspace-save-force", "Overwrite the named workspace with the current workspace.", WorkspaceRoot, WorkspaceSaveForce, WorkspaceName),
             new CommandForm("workspace-load", "Load the named workspace and close currently open Cloudless windows.", WorkspaceRoot, WorkspaceLoad, WorkspaceName),
@@ -1012,7 +1014,7 @@ internal static class CommandSyntaxCatalog
                 dimensionForms),
             new CommandDefinition(
                 "workspace",
-                "Usage: ws save|save!|load|merge|preview|rename|delete|origin|list ...",
+                "Usage: ws home, ws save home, or ws save|save!|load|merge|preview|rename|delete|origin|list ...",
                 workspaceForms),
             new CommandDefinition(
                 "macros",
