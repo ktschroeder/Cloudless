@@ -41,7 +41,7 @@ namespace Cloudless.ReferenceData
                 new ReferenceTab("Paging", new List<ReferenceItem>
                 {
                     new ReferenceItem("Scroll up/down", "Go forward/backward along pages."),
-                    new ReferenceItem("Left-click + hold/drag", "Bring the held window (or selection of windows) with you as you switch pages by scrolling. If a selection contains windows on different pages, their page-dimension proximity is retained. Position movement applies only to the window that was clicked on."),
+                    new ReferenceItem("Left-click + hold", "Bring the held window (or selection of windows) with you as you switch pages by scrolling. If a selection contains windows on different pages, their page-dimension proximity is retained. Position movement applies only to the window that was clicked on."),
                 }, "Use the mouse wheel to navigate pages while keeping the pointer over a window. Useful for intuitive movement of windows across pages without needing to use commands."),
                 new ReferenceTab("Arrangement", new List<ReferenceItem>
                 {
