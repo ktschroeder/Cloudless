@@ -120,9 +120,9 @@
                 <!-- Play/Pause button -->
                 <Button x:Name="PlayPauseButton" Width="65" Height="22" Padding="0" Margin="0,0,6,0" Click="PlayPauseButton_Click" ToolTip="Play/Pause" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">Pause</Button>
                 <ComboBox x:Name="LoopModeComboBox" Width="130" Height="22" Margin="0,0,6,0" SelectionChanged="LoopModeComboBox_SelectionChanged" ToolTip="Video completion behavior" SelectedIndex="0">
-                    <ComboBoxItem Content="Always loop" Tag="Loop"/>
-                    <ComboBoxItem Content="Stop" Tag="Stop"/>
-                    <ComboBoxItem Content="Continue along" Tag="ContinueAlong"/>
+                    <ComboBoxItem Content="Loop at end" Tag="Loop"/>
+                    <ComboBoxItem Content="Stop at end" Tag="Stop"/>
+                    <ComboBoxItem Content="Next file at end" Tag="ContinueAlong"/>
                 </ComboBox>
                 <!-- Mute/Unmute button -->
                 <Button x:Name="MuteButton" Width="65" Height="22" Padding="0" Margin="0,0,6,0" Click="MuteButton_Click" ToolTip="Mute/Unmute">
