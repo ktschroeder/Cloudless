@@ -58,6 +58,9 @@ internal static class CommandSyntaxCatalog
     private static readonly CommandToken DisplayZoom = CommandToken.Literal("mode", "zoom", "2");
     private static readonly CommandToken DisplayBest = CommandToken.Literal("mode", "best", "3");
     private static readonly CommandToken DisplayBestNoZoom = CommandToken.Literal("mode", "bestnozoom", "4");
+    private static readonly CommandToken InputDisplayRoot = CommandToken.Literal("command", "showinput", "si");
+    private static readonly CommandToken InputDisplayOn = CommandToken.Literal("mode", "on");
+    private static readonly CommandToken InputDisplayOff = CommandToken.Literal("mode", "off");
     private static readonly CommandToken MouseModeRoot = CommandToken.Literal("command", "mousemode", "mm");
     private static readonly CommandToken MouseModeValue = CommandToken.ArgumentWithAliases(
         "mode",
@@ -790,6 +793,13 @@ internal static class CommandSyntaxCatalog
             new CommandForm("mouse-mode-set", "Set the mouse mode.", MouseModeRoot, MouseModeValue)
         };
 
+        var inputDisplayForms = new[]
+        {
+            new CommandForm("input-display-toggle", "Toggle the global keyboard and mouse input display.", InputDisplayRoot),
+            new CommandForm("input-display-on", "Show the global keyboard and mouse input display.", InputDisplayRoot, InputDisplayOn),
+            new CommandForm("input-display-off", "Hide the global keyboard and mouse input display.", InputDisplayRoot, InputDisplayOff)
+        };
+
         var reverseImageSearchForms = new[]
         {
             new CommandForm("reverse-image-search", "Search Google using the current image.", ReverseSearchRoot),
@@ -988,6 +998,10 @@ internal static class CommandSyntaxCatalog
                 "mouse-mode",
                 "Usage: mousemode|mm [mode] or mousemode|mm [1-8]",
                 mouseModeForms),
+            new CommandDefinition(
+                "input-display",
+                "Usage: showinput|si [on|off]",
+                inputDisplayForms),
             new CommandDefinition(
                 "reverse-image-search",
                 "Usage: ris [service] (google, bing, yandex, tineye, or saucenao)",

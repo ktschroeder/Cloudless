@@ -1377,6 +1377,30 @@ namespace Cloudless
                 return true;
             }
 
+            if (parsed.DefinitionId == "input-display")
+            {
+                bool enabled = parsed.Operation switch
+                {
+                    "input-display-toggle" => !InputDisplayManager.IsEnabled,
+                    "input-display-on" => true,
+                    _ => false
+                };
+
+                try
+                {
+                    InputDisplayManager.SetEnabled(enabled);
+                }
+                catch (Exception ex)
+                {
+                    Message($"Could not enable the input display: {ex.Message}");
+                    return false;
+                }
+
+                if (!enabled)
+                    Message("Input display off");
+                return true;
+            }
+
             if (parsed.DefinitionId == "reverse-image-search")
             {
                 await ReverseImageSearch(currentlyDisplayedImagePath, parsed.GetArgument("service") ?? "g");

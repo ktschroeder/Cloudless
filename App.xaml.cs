@@ -78,6 +78,8 @@ namespace Cloudless
 
         protected override void OnExit(ExitEventArgs e)
         {
+            InputDisplayManager.Shutdown();
+
             // Dispose tray first to avoid tray callbacks during shutdown
             _trayIconService?.Dispose();
             _trayIconService = null;
