@@ -11,6 +11,7 @@ namespace Cloudless
         private Window? _ownerWindow;
         private const int GWL_EXSTYLE = -20;
         private const int WS_EX_TOOLWINDOW = 0x00000080;
+        private bool _ownerHandlersAttached;
 
         public CommandPaletteWindow(MainWindow mw)
         {
@@ -45,9 +46,8 @@ namespace Cloudless
             if (owner == null) return;
 
             _ownerWindow = owner;
-            // NOTE: Deliberately NOT setting this.Owner = owner to avoid managing this window as a child window,
-            // which would interfere with the visibility and z-order of sibling windows like VideoControlsWindow.
-            // Instead, we manage positioning manually.
+            if (!ReferenceEquals(Owner, owner))
+                Owner = owner;
             
             const double margin = 1.0; // inner margin around film strip; palette will use desired offsets
 
@@ -81,17 +81,26 @@ namespace Cloudless
 
         public void AttachOwnerHandlers(Window owner)
         {
-            if (owner == null) return;
+            if (owner == null || _ownerHandlersAttached) return;
             owner.LocationChanged += Owner_LocationOrSizeChanged;
             owner.SizeChanged += Owner_LocationOrSizeChanged;
             owner.StateChanged += Owner_StateChanged;
+            Closed += CommandPaletteWindow_Closed;
+            _ownerHandlersAttached = true;
         }
         public void DetachOwnerHandlers(Window owner)
         {
-            if (owner == null) return;
+            if (owner == null || !_ownerHandlersAttached) return;
             owner.LocationChanged -= Owner_LocationOrSizeChanged;
             owner.SizeChanged -= Owner_LocationOrSizeChanged;
             owner.StateChanged -= Owner_StateChanged;
+            _ownerHandlersAttached = false;
+        }
+
+        private void CommandPaletteWindow_Closed(object? sender, EventArgs e)
+        {
+            if (_ownerWindow != null)
+                DetachOwnerHandlers(_ownerWindow);
         }
 
         private void Owner_LocationOrSizeChanged(object? s, EventArgs e)
@@ -126,13 +135,13 @@ namespace Cloudless
             if (_ownerWindow == null) return;
             if (_ownerWindow.WindowState == WindowState.Minimized)
             {
-                //this.Hide();
+                Hide();
                 return;
             }
 
             AlignToOwner(_ownerWindow);
-            //if (!this.IsVisible)
-            //    this.Show();
+            if (!IsVisible)
+                Show();
         }
 
         private static RECT? GetMonitorWorkArea(IntPtr hwnd)
@@ -180,6 +189,5 @@ namespace Cloudless
         [DllImport("user32.dll")]
         private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
-        // SetWindowPos removed to avoid interfering with input routing.
     }
 }

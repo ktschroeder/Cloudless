@@ -1227,7 +1227,11 @@ namespace Cloudless
 
             if (key == Key.Escape)
             {
-                if (isDrawingSelection)
+                if (IsCommandPaletteVisible())
+                {
+                    CloseCommandPalette();
+                }
+                else if (isDrawingSelection)
                 {
                     ExitSelectionMode();
                 }
