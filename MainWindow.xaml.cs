@@ -451,6 +451,9 @@ namespace Cloudless
             // Prepare overlay message window using same pattern as command palette/film strip
             PrepareOverlayWindow();
 
+            if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Annotation)
+                ApplyGlobalMouseModeCursor(CloudlessMouseMode.Annotation);
+
             _ = UpdateContextMenuState(isStartUp: true);
 
             if ((Path.GetExtension(initialImageToLoad) ?? "").ToLower().Equals(".cloudless"))
@@ -871,12 +874,13 @@ namespace Cloudless
                 return;
             }
 
-            if (mode == CloudlessMouseMode.Annotation)
+            if (mode == CloudlessMouseMode.Annotation && IsLoaded)
                 _annotationOverlayWindow ??= new AnnotationOverlayWindow(this, OpenAnnotationControlWindow);
             _annotationOverlayWindow?.SetAnnotationMode(mode == CloudlessMouseMode.Annotation);
 
             if (mode != CloudlessMouseMode.Annotation)
             {
+                ReleaseAnnotationMouseCapture();
                 _annotationControlWindow?.Close();
                 _annotationControlWindow = null;
             }
