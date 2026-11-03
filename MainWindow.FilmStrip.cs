@@ -143,6 +143,14 @@ namespace Cloudless
 
         private bool TryResolveExplicitDirectoryPath(string inputPath, string targetName, out string directoryPath)
         {
+            string usage = targetName.Equals("Filmstrip", StringComparison.OrdinalIgnoreCase)
+                ? "fs d [path]"
+                : "gallery d [path]";
+            if (!TryResolveThisDirectoryArgument(inputPath, usage, out bool isThisDirectory, out directoryPath))
+                return false;
+            if (isThisDirectory)
+                return true;
+
             string targetPath = inputPath.Trim();
             if (targetPath.Length >= 2 && targetPath[0] == '"' && targetPath[^1] == '"')
                 targetPath = targetPath[1..^1];
@@ -165,6 +173,49 @@ namespace Cloudless
             directoryPath = string.Empty;
             Message($"{targetName} path not found: {targetPath}");
             return false;
+        }
+
+        private bool TryResolveThisDirectoryArgument(
+            string input,
+            string usage,
+            out bool isThisDirectory,
+            out string directoryPath)
+        {
+            string token = input.Trim();
+            if (token.Length >= 2 && token[0] == '"' && token[^1] == '"')
+                token = token[1..^1];
+
+            isThisDirectory = token.Equals("-td", StringComparison.OrdinalIgnoreCase);
+            directoryPath = string.Empty;
+            if (!isThisDirectory)
+                return true;
+
+            if (string.IsNullOrWhiteSpace(currentlyDisplayedImagePath))
+            {
+                Message($"Usage: {usage}. The -td parameter means the directory of media loaded in this window; media must be loaded to use it.");
+                return false;
+            }
+
+            try
+            {
+                string mediaPath = Path.GetFullPath(
+                    currentlyDisplayedImagePath,
+                    currentDirectory ?? Environment.CurrentDirectory);
+                string? mediaDirectory = Path.GetDirectoryName(mediaPath);
+                if (string.IsNullOrEmpty(mediaDirectory) || !Directory.Exists(mediaDirectory))
+                {
+                    Message($"Usage: {usage}. The -td parameter means the directory of media loaded in this window; that directory could not be found.");
+                    return false;
+                }
+
+                directoryPath = mediaDirectory;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Message($"Usage: {usage}. Could not resolve -td to this media's directory: {ex.Message}");
+                return false;
+            }
         }
 
         private string[] GetSupportedMediaFilesInDirectory(string directoryPath) =>

@@ -1717,19 +1717,27 @@ namespace Cloudless
 
         public void ListWorkspacesContainingPath(string path)
         {
-            if (!File.Exists(path))
+            bool searchDirectory = Directory.Exists(path);
+            if (!searchDirectory && !File.Exists(path))
             {
                 Message($"File not found: {path}");
                 return;
             }
 
-            var ext = Path.GetExtension(path)?.TrimStart('.') ?? "";
-            var ft = FileTypeManager.GetFileTypeByExtension(ext);
-            if (ft == null)
+            if (!searchDirectory)
             {
-                Message($"Unsupported file type: .{ext}");
-                return;
+                var ext = Path.GetExtension(path)?.TrimStart('.') ?? "";
+                var ft = FileTypeManager.GetFileTypeByExtension(ext);
+                if (ft == null)
+                {
+                    Message($"Unsupported file type: .{ext}");
+                    return;
+                }
             }
+
+            string normalizedPath = Path.GetFullPath(path);
+            if (searchDirectory)
+                normalizedPath = Path.TrimEndingDirectorySeparator(normalizedPath);
 
             // Search workspaces
             var matches = new List<string>();
@@ -1749,7 +1757,14 @@ namespace Cloudless
                             string imgPath = w.ImagePath;
                             if (!Path.IsPathRooted(imgPath))
                                 imgPath = Path.GetFullPath(imgPath, workspaceFilesPath);
-                            if (string.Equals(Path.GetFullPath(imgPath), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase))
+                            string normalizedImagePath = Path.GetFullPath(imgPath);
+                            bool pathMatches = searchDirectory
+                                ? string.Equals(
+                                    Path.TrimEndingDirectorySeparator(Path.GetDirectoryName(normalizedImagePath) ?? string.Empty),
+                                    normalizedPath,
+                                    StringComparison.OrdinalIgnoreCase)
+                                : string.Equals(normalizedImagePath, normalizedPath, StringComparison.OrdinalIgnoreCase);
+                            if (pathMatches)
                             {
                                 matches.Add(Path.GetFileNameWithoutExtension(file));
                                 break;
@@ -1766,11 +1781,15 @@ namespace Cloudless
 
             if (matches.Count == 0)
             {
-                Message($"No workspaces contain file: {path}");
+                Message(searchDirectory
+                    ? $"No workspaces contain media from directory: {path}"
+                    : $"No workspaces contain file: {path}");
             }
             else
             {
-                Message($"Listing workspaces containing {path}");
+                Message(searchDirectory
+                    ? $"Listing workspaces containing media from '{path}'"
+                    : $"Listing workspaces containing {path}");
                 foreach (var name in matches)
                     Message($"Workspace: {name}");
             }

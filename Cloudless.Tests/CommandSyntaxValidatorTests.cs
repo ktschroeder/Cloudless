@@ -80,6 +80,7 @@ public sealed class CommandSyntaxValidatorTests
     [InlineData("nudge down -12")]
     [InlineData("filmstrip")]
     [InlineData("filmstrip directory")]
+    [InlineData("fs d -td")]
     [InlineData("fs recent")]
     [InlineData("filmstrip preview workspace name with spaces")]
     [InlineData("dim")]
@@ -97,6 +98,7 @@ public sealed class CommandSyntaxValidatorTests
     [InlineData("ws s home")]
     [InlineData("ws origin")]
     [InlineData("ws undocloseall")]
+    [InlineData("ws list -td")]
     [InlineData("set e")]
     [InlineData("set start")]
     [InlineData("set trigger")]
@@ -116,6 +118,7 @@ public sealed class CommandSyntaxValidatorTests
     [InlineData("o! t travel OR family")]
     [InlineData("gallery tag travel AND family")]
     [InlineData("gallery t travel OR family")]
+    [InlineData("gallery d -td")]
     [InlineData("hk ctrl left")]
     [InlineData("hotkey shift f1")]
     [InlineData("HOTKEY CTRL RIGHT")]
@@ -173,6 +176,8 @@ public sealed class CommandSyntaxValidatorTests
     [InlineData("c2 set close all")]
     [InlineData("macro record demo close all")]
     [InlineData("open relative/image.jpg")]
+    [InlineData("o -td")]
+    [InlineData("open! -td")]
     [InlineData("o! C:\\images\\folder name")]
     public void RecognizesSyntacticallyCompleteCommands(string command)
     {

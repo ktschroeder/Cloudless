@@ -1510,6 +1510,12 @@ namespace Cloudless
                     return await HandleTagOpen(parsed.GetArgument("query")!, maxFiles: int.MaxValue);
 
                 string path = parsed.GetArgument("path")!;
+                string usage = parsed.Operation == "open-all-path" ? "o! [path]" : "o [path]";
+                if (!TryResolveThisDirectoryArgument(path, usage, out bool isThisDirectory, out string mediaDirectory))
+                    return false;
+                if (isThisDirectory)
+                    path = mediaDirectory;
+
                 string resolvedPath = currentDirectory == null ? path : Path.GetFullPath(path, currentDirectory);
                 if (Directory.Exists(resolvedPath))
                     await LoadImagesInDirectory(resolvedPath, parsed.Operation == "open-all-path");
@@ -2003,7 +2009,11 @@ namespace Cloudless
                     return true;
                 case "workspace-list-path":
                     string path = parsed.GetArgument("path")!.Trim();
-                    if (!Path.IsPathRooted(path) && currentDirectory != null)
+                    if (!TryResolveThisDirectoryArgument(path, "ws list [path]", out bool isThisDirectory, out string mediaDirectory))
+                        return false;
+                    if (isThisDirectory)
+                        path = mediaDirectory;
+                    else if (!Path.IsPathRooted(path) && currentDirectory != null)
                         path = Path.GetFullPath(path, currentDirectory);
                     ListWorkspacesContainingPath(path);
                     return true;

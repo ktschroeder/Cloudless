@@ -52,7 +52,7 @@ namespace Cloudless.ReferenceData
                     new ReferenceItem("dm [mode]", "Set display mode: stretch/zoom/best/bestnozoom. Numbers 1-4 can also be used."),
                     new ReferenceItem("dim", "Show the current window dimensions."),
                     new ReferenceItem("dim [Int|+/-Int|_] [Int|+/-Int|_]", "Set dimensions with unsigned values, change them by signed offsets, or use _ to leave a dimension unchanged."),
-                    new ReferenceItem("filmstrip | fs directory | d [optional path]", "Open filmstrip and populate it with images from the current image's directory or the specified directory/file's directory"),
+                    new ReferenceItem("filmstrip | fs directory | d [optional path]", "Open filmstrip and populate it with images from the current image's directory or the specified directory/file's directory. Use -td for the directory of media loaded in this window."),
                     new ReferenceItem("filmstrip | fs recent | r", "Open filmstrip and populate it with your recent images"),
                     new ReferenceItem("filmstrip | fs bookmarks | b", "Open filmstrip and populate it with your bookmarked images"),
                     new ReferenceItem("filmstrip | fs preview | p [workspace]", "Open filmstrip and populate it with images from [workspace]"),
@@ -67,7 +67,7 @@ namespace Cloudless.ReferenceData
                     new ReferenceItem("open | o tag | t [query]", "Open images matching the tag query (max 10). Supports same Boolean operators as above. Use tab autocomplete for tag search."),
                     new ReferenceItem("open! | o! tag | t [query]", "Open all images matching the tag query (ignore max). See above for more notes."),
                     new ReferenceItem("gallery | g tag | t [query]", "Open gallery view of images matching the tag query. Supports same Boolean operators as above."),
-                    new ReferenceItem("gallery | g d [optional path]", "Open gallery view of the current directory's media, or supported media from the specified directory/file's directory."),
+                    new ReferenceItem("gallery | g d [optional path]", "Open gallery view of the current directory's media, or supported media from the specified directory/file's directory. Use -td for the directory of media loaded in this window."),
                 }, "Tags are logic-ready, searchable labels you can apply to individual media. Use tab autocomplete when entering tag queries to search and cycle through available tags."),
                 new ReferenceTab("Image", new List<ReferenceItem>
                 {
@@ -79,8 +79,8 @@ namespace Cloudless.ReferenceData
                     new ReferenceItem("first | last", "Open first or last image in current directory"),
                     new ReferenceItem("/[query]", "Open the next image in current directory whose filename contains [query], case insensitive. Wraps around at end."),
                     new ReferenceItem("sort [type] [order]", "Set directory sort order. Type can be 'name' or 'date'. Order can be 'asc' or 'desc'."),
-                    new ReferenceItem("o [path]", "Open the image at [path], which may be relative or absolute. Or open all images in directory (max 10)"),
-                    new ReferenceItem("o! [path]", "Open the image at [path], which may be relative or absolute. Or open all images in directory (ignore max)"),
+                    new ReferenceItem("o [path]", "Open the image at [path], which may be relative or absolute. Or open all images in directory (max 10). Use -td for the directory of media loaded in this window."),
+                    new ReferenceItem("o! [path]", "Open the image at [path], which may be relative or absolute. Or open all images in directory (ignore max). Use -td for the directory of media loaded in this window."),
                 }),
                 new ReferenceTab("Video", new List<ReferenceItem>
                 {
@@ -132,7 +132,7 @@ namespace Cloudless.ReferenceData
                     new ReferenceItem("c | m | um origin", "Close, minimize, or unminimize all windows that share a workspace origin with the current window"),
                     new ReferenceItem("ws undoload", "Load the open workspace version that was present prior to the most recent 'ws load' or 'ws undoload' command."),
                     new ReferenceItem("ws undocloseall", "Restore the workspace saved before the last 'close all', 'reset', 'shutdown', or tray-menu 'Shutdown Cloudless' action."),
-                    new ReferenceItem("ws list [optional: media path]", "List all saved workspaces containing the specified media path, or if not given, the current media"),
+                    new ReferenceItem("ws list [optional: media path]", "List all saved workspaces containing the specified media path or media from a directory; if not given, use the current media. Use -td for this media's directory."),
                 }, "A \"workspace\" is the collective arrangement of all open Cloudless windows. When you save a workspace, you can later load it to quickly open all its media, with their identical position, zoom, pan, crop, and Z-order. Also, any custom video start/end points are saved/applied.", "With \"ws l\", \"ws s\", etc., press tab to search name (press repeatedly to traverse matches. Hold Shift to reverse direction)"),
                 new ReferenceTab("Pages", new List<ReferenceItem>
                 {
