@@ -486,6 +486,8 @@ namespace Cloudless
             }
         }
 
+        private string? _commandHistoryDraft;
+
         private bool IsCommandPaletteVisible()
         {
             return _commandPaletteWindow != null && _commandPaletteWindow.IsVisible;
@@ -515,6 +517,7 @@ namespace Cloudless
 
             LoadCommandHistory();
             CommandHistoryIndex = CommandHistory.Count;
+            _commandHistoryDraft = null;
             TabScroll = false;
         }
 
@@ -522,6 +525,7 @@ namespace Cloudless
 
         private void CloseCommandPalette()
         {
+            _commandHistoryDraft = null;
             var textBox = GetCommandTextBox();
             if (textBox != null)
             {
@@ -2715,6 +2719,8 @@ namespace Cloudless
             if (string.IsNullOrWhiteSpace(command))
                 return;
 
+            _commandHistoryDraft = null;
+
             LoadCommandHistory();
 
             // Avoid duplicate consecutive entries
@@ -2753,10 +2759,13 @@ namespace Cloudless
             {
                 e.Handled = true;
 
+                var tb = GetCommandTextBox();
+                if (CommandHistoryIndex == CommandHistory.Count)
+                    _commandHistoryDraft = tb?.Text ?? string.Empty;
+
                 if (CommandHistoryIndex > 0)
                     CommandHistoryIndex--;
 
-                var tb = GetCommandTextBox();
                 if (tb != null)
                 {
                     tb.Text = CommandHistory[CommandHistoryIndex];
@@ -2766,6 +2775,9 @@ namespace Cloudless
             else if (e.Key == Key.Down)
             {
                 e.Handled = true;
+
+                if (CommandHistoryIndex >= CommandHistory.Count)
+                    return;
 
                 if (CommandHistoryIndex < CommandHistory.Count - 1)
                 {
@@ -2779,7 +2791,8 @@ namespace Cloudless
                     CommandHistoryIndex = CommandHistory.Count;
                     var tb = GetCommandTextBox();
                     if (tb != null)
-                        tb.Text = "";
+                        tb.Text = _commandHistoryDraft ?? "";
+                    _commandHistoryDraft = null;
                 }
 
                 var tbb = GetCommandTextBox();

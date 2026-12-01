@@ -43,6 +43,18 @@ public sealed class CommandPaletteInteractionUiTests
                 RaiseKey(textBox, Key.Down, preview: true);
                 Assert.Equal(string.Empty, textBox.Text);
 
+                textBox.Text = "echo draft command";
+                RaiseKey(textBox, Key.Up, preview: true);
+                Assert.Equal("echo newer", textBox.Text);
+                RaiseKey(textBox, Key.Up, preview: true);
+                Assert.Equal("echo older", textBox.Text);
+                RaiseKey(textBox, Key.Down, preview: true);
+                Assert.Equal("echo newer", textBox.Text);
+                RaiseKey(textBox, Key.Down, preview: true);
+                Assert.Equal("echo draft command", textBox.Text);
+                RaiseKey(textBox, Key.Down, preview: true);
+                Assert.Equal("echo draft command", textBox.Text);
+
                 textBox.Text = "echo submitted through palette";
                 RaiseKey(textBox, Key.Enter);
                 WaitForDispatcherCondition(
