@@ -947,6 +947,10 @@ internal sealed class FakeVideoPlayer : UserControl, IVideoPlayer
     public bool StopAtEndEnabled { get; private set; }
     public TimeSpan? StopAtEndStart { get; private set; }
     public TimeSpan? StopAtEndEnd { get; private set; }
+    public IReadOnlyList<MediaTrackInfo> AudioTracks { get; set; } = Array.Empty<MediaTrackInfo>();
+    public IReadOnlyList<MediaTrackInfo> SubtitleTracks { get; set; } = Array.Empty<MediaTrackInfo>();
+    public int CurrentAudioTrackId { get; private set; } = -1;
+    public int CurrentSubtitleTrackId { get; private set; } = -1;
     public int FineSeekForwardCount { get; private set; }
     public int FineSeekBackwardCount { get; private set; }
     private EventHandler<VideoTimeChangedEventArgs>? _timeChanged;
@@ -975,12 +979,24 @@ internal sealed class FakeVideoPlayer : UserControl, IVideoPlayer
     public bool IsMuted() => Muted;
     public bool IsPaused() => Paused;
     public bool HasAudio() => true;
-    public IReadOnlyList<MediaTrackInfo> GetAudioTracks() => Array.Empty<MediaTrackInfo>();
-    public IReadOnlyList<MediaTrackInfo> GetSubtitleTracks() => Array.Empty<MediaTrackInfo>();
-    public int GetCurrentAudioTrackId() => -1;
-    public int GetCurrentSubtitleTrackId() => -1;
-    public bool SetAudioTrack(int trackId) => false;
-    public bool SetSubtitleTrack(int trackId) => false;
+    public IReadOnlyList<MediaTrackInfo> GetAudioTracks() => AudioTracks;
+    public IReadOnlyList<MediaTrackInfo> GetSubtitleTracks() => SubtitleTracks;
+    public int GetCurrentAudioTrackId() => CurrentAudioTrackId;
+    public int GetCurrentSubtitleTrackId() => CurrentSubtitleTrackId;
+    public bool SetAudioTrack(int trackId)
+    {
+        if (trackId != -1 && !AudioTracks.Any(track => track.Id == trackId))
+            return false;
+        CurrentAudioTrackId = trackId;
+        return true;
+    }
+    public bool SetSubtitleTrack(int trackId)
+    {
+        if (trackId != -1 && !SubtitleTracks.Any(track => track.Id == trackId))
+            return false;
+        CurrentSubtitleTrackId = trackId;
+        return true;
+    }
     public long GetAudioDelay() => AudioDelay;
     public long GetSubtitleDelay() => SubtitleDelay;
     public bool SetAudioDelay(long delayMicroseconds) { AudioDelay = delayMicroseconds; return true; }

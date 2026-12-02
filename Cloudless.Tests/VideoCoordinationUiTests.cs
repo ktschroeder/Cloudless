@@ -120,35 +120,148 @@ public sealed class VideoCoordinationUiTests
         });
     }
 
-    [Fact]
-    public void SlideshowTriggerRequiresConfiguredNumberOfVideoEndHits()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ContinueAlongModeKeepsSingleAndMultiHitTriggersActive(int triggerCount)
     {
         RunOnStaThread(() =>
         {
             var app = CreateApplication();
             var windows = new List<MainWindow>();
+            VideoControlsWindow? controls = null;
+            var triggerDebounceField = typeof(SlideshowManager).GetField("_lastTriggerTimeMs", BindingFlags.Static | BindingFlags.NonPublic)!;
+            long originalTriggerDebounceTime = (long)triggerDebounceField.GetValue(null)!;
             try
             {
+                triggerDebounceField.SetValue(null, long.MinValue);
                 var triggerWindow = CreateVideoWindow(windows, pageIndex: 1);
                 var player = Assert.IsType<FakeVideoPlayer>(GetVideoHost(triggerWindow).Content);
-                triggerWindow.ExecuteCommand("set trigger 2").GetAwaiter().GetResult();
+                triggerWindow.ExecuteCommand($"set trigger {triggerCount}").GetAwaiter().GetResult();
+                controls = new VideoControlsWindow();
+                controls.AttachToOwner(triggerWindow);
+                Assert.IsType<ComboBox>(controls.FindName("LoopModeComboBox")).SelectedIndex = 2;
+                Assert.False(player.StopAtEndEnabled);
                 SlideshowManager.Initialize(0, new List<int> { 1, 2 }, 0, triggerWindow.Dispatcher, () => { }, useTriggers: true);
 
                 player.RaiseTimeChanged((long)player.Duration.TotalMilliseconds);
 
-                Assert.Equal(1, triggerWindow.GetSlideshowTriggerHitCount());
-                Assert.Equal(1, SlideshowManager.SelectedPage);
+                if (triggerCount == 1)
+                {
+                    WaitForDispatcherCondition(
+                        () => SlideshowManager.SelectedPage == 2,
+                        triggerWindow.Dispatcher,
+                        "the single-hit trigger to advance the slideshow");
+                    Assert.Equal(0, triggerWindow.GetSlideshowTriggerHitCount());
+                }
+                else
+                {
+                    Assert.Equal(1, triggerWindow.GetSlideshowTriggerHitCount());
+                    Assert.Equal(1, SlideshowManager.SelectedPage);
 
-                Thread.Sleep(350);
-                player.RaiseTimeChanged((long)player.Duration.TotalMilliseconds);
+                    Thread.Sleep(350);
+                    player.RaiseTimeChanged((long)player.Duration.TotalMilliseconds);
 
-                Assert.Equal(0, triggerWindow.GetSlideshowTriggerHitCount());
-                Assert.Equal(2, SlideshowManager.SelectedPage);
+                    WaitForDispatcherCondition(
+                        () => SlideshowManager.SelectedPage == 2,
+                        triggerWindow.Dispatcher,
+                        "the multi-hit trigger to advance the slideshow after the required hits");
+                    Assert.Equal(0, triggerWindow.GetSlideshowTriggerHitCount());
+                }
             }
             finally
             {
+                controls?.Close();
                 foreach (var window in windows)
+                {
+                    if (window.GetSlideshowTriggerCount() > 0)
+                        window.ExecuteCommand("clear trigger").GetAwaiter().GetResult();
                     window.Close();
+                }
+                SlideshowManager.Stop();
+                SlideshowManager.ClearTriggers();
+                triggerDebounceField.SetValue(null, originalTriggerDebounceTime);
+                app.Shutdown();
+            }
+        });
+    }
+
+    [Fact]
+    public void LoopModeDropdownPreservesCustomRangeAndReconfiguresForTriggersAndSync()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            var windows = new List<MainWindow>();
+            VideoControlsWindow? controls = null;
+            try
+            {
+                var window = CreateVideoWindow(windows, pageIndex: 1);
+                var player = Assert.IsType<FakeVideoPlayer>(GetVideoHost(window).Content);
+                TimeSpan customStart = TimeSpan.FromSeconds(15);
+                TimeSpan customEnd = TimeSpan.FromSeconds(90);
+                player.Position = customStart;
+                window.ExecuteCommand("set start").GetAwaiter().GetResult();
+                player.Position = customEnd;
+                window.ExecuteCommand("set end").GetAwaiter().GetResult();
+
+                controls = new VideoControlsWindow();
+                controls.AttachToOwner(window);
+                var loopModeSelector = Assert.IsType<ComboBox>(controls.FindName("LoopModeComboBox"));
+
+                void AssertLoopRange(bool stopAtEnd)
+                {
+                    Assert.Equal(stopAtEnd, player.StopAtEndEnabled);
+                    Assert.Equal(customStart, player.StopAtEndStart);
+                    Assert.Equal(customEnd, player.StopAtEndEnd);
+                }
+
+                loopModeSelector.SelectedIndex = 1;
+                AssertLoopRange(stopAtEnd: true);
+                loopModeSelector.SelectedIndex = 0;
+                AssertLoopRange(stopAtEnd: false);
+                loopModeSelector.SelectedIndex = 2;
+                Assert.Equal(VideoLoopMode.ContinueAlong, window.SelectedVideoLoopMode);
+                AssertLoopRange(stopAtEnd: true);
+
+                window.ExecuteCommand("set trigger 1").GetAwaiter().GetResult();
+                AssertLoopRange(stopAtEnd: false);
+                window.ExecuteCommand("set trigger 2").GetAwaiter().GetResult();
+                Assert.Equal(2, window.GetSlideshowTriggerCount());
+                AssertLoopRange(stopAtEnd: false);
+                window.ExecuteCommand("clear trigger").GetAwaiter().GetResult();
+                AssertLoopRange(stopAtEnd: true);
+
+                window.ExecuteCommand("sync").GetAwaiter().GetResult();
+                AssertLoopRange(stopAtEnd: false);
+                window.ExecuteCommand("unsync").GetAwaiter().GetResult();
+                AssertLoopRange(stopAtEnd: true);
+
+                window.ExecuteCommand("set trigger 2").GetAwaiter().GetResult();
+                window.ExecuteCommand("sync").GetAwaiter().GetResult();
+                AssertLoopRange(stopAtEnd: false);
+                loopModeSelector.SelectedIndex = 1;
+                AssertLoopRange(stopAtEnd: true);
+                loopModeSelector.SelectedIndex = 0;
+                AssertLoopRange(stopAtEnd: false);
+                loopModeSelector.SelectedIndex = 2;
+                AssertLoopRange(stopAtEnd: false);
+                window.ExecuteCommand("unsync").GetAwaiter().GetResult();
+                AssertLoopRange(stopAtEnd: false);
+                window.ExecuteCommand("clear trigger").GetAwaiter().GetResult();
+                AssertLoopRange(stopAtEnd: true);
+            }
+            finally
+            {
+                controls?.Close();
+                foreach (var window in windows)
+                {
+                    if (window.VideoIsSynced)
+                        window.ExecuteCommand("unsync").GetAwaiter().GetResult();
+                    if (window.GetSlideshowTriggerCount() > 0)
+                        window.ExecuteCommand("clear trigger").GetAwaiter().GetResult();
+                    window.Close();
+                }
                 SlideshowManager.Stop();
                 SlideshowManager.ClearTriggers();
                 app.Shutdown();

@@ -119,6 +119,8 @@ public sealed class ContextMenuUiTests
 
                 var moreMenu = Assert.Single(contextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "More...");
                 var moreItemHeaders = moreMenu.Items.OfType<MenuItem>().Select(item => item.Header?.ToString()).ToArray();
+                var audioTrackMenu = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Audio Track");
+                var subtitleTrackMenu = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Subtitle Track");
                 Assert.Contains("Toggle Comic Mode", moreItemHeaders);
                 Assert.Contains("Reveal Current Media in File Explorer", moreItemHeaders);
                 Assert.Contains("Set Dimensions", moreItemHeaders);
@@ -129,6 +131,10 @@ public sealed class ContextMenuUiTests
                 Assert.Contains("Command Palette Reference", moreItemHeaders);
                 Assert.Contains("Close All Cloudless Windows", moreItemHeaders);
                 Assert.Contains("Shutdown Cloudless", moreItemHeaders);
+                Assert.False(audioTrackMenu.IsEnabled);
+                Assert.Equal("No video loaded", Assert.Single(audioTrackMenu.Items.OfType<MenuItem>()).Header?.ToString());
+                Assert.False(subtitleTrackMenu.IsEnabled);
+                Assert.Equal("No video loaded", Assert.Single(subtitleTrackMenu.Items.OfType<MenuItem>()).Header?.ToString());
                 Assert.DoesNotContain(contextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Set Dimensions");
 
                 var zoomPreset = Assert.Single(zoomMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "150%");
@@ -150,6 +156,84 @@ public sealed class ContextMenuUiTests
                 App.SuppressStartupForUiTests = false;
                 ResetWpfApplicationSingletonForTestIsolation();
                 RestoreFile(recentFilesPath, originalRecentFiles);
+            }
+        });
+    }
+
+    [Fact]
+    public void AudioAndSubtitleTrackContextSubmenusListAndApplyAllTrackChoices()
+    {
+        RunOnStaThread(() =>
+        {
+            ResetWpfApplicationSingletonForTestIsolation();
+            App.SuppressStartupForUiTests = true;
+            var app = new App();
+            app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ThemeManager.ApplyThemeGlobalResources("Dark");
+
+            MainWindow? window = null;
+            try
+            {
+                window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                window.Show();
+                var player = new FakeVideoPlayer();
+                GetPrivateField<ContentControl>(window, "VideoHost").Content = player;
+                var updateTrackMenus = typeof(MainWindow).GetMethod("UpdateVideoTrackMenus", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                updateTrackMenus.Invoke(window, null);
+
+                var moreMenu = Assert.Single(GetContextMenu(window).Items.OfType<MenuItem>(), item => item.Header?.ToString() == "More...");
+                var audioMenu = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Audio Track");
+                var subtitleMenu = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Subtitle Track");
+
+                Assert.False(audioMenu.IsEnabled);
+                Assert.Equal("No audio tracks", Assert.Single(audioMenu.Items.OfType<MenuItem>()).Header?.ToString());
+                Assert.True(subtitleMenu.IsEnabled);
+                Assert.Equal(-1, (int)Assert.Single(subtitleMenu.Items.OfType<MenuItem>()).Tag);
+
+                player.AudioTracks = new[]
+                {
+                    new Cloudless.PluginBase.MediaTrackInfo(1, "English audio"),
+                    new Cloudless.PluginBase.MediaTrackInfo(2, "French audio")
+                };
+                player.SubtitleTracks = new[]
+                {
+                    new Cloudless.PluginBase.MediaTrackInfo(10, "English subtitles"),
+                    new Cloudless.PluginBase.MediaTrackInfo(11, "French subtitles")
+                };
+                Assert.True(player.SetAudioTrack(1));
+                Assert.True(player.SetSubtitleTrack(10));
+                updateTrackMenus.Invoke(window, null);
+
+                Assert.True(audioMenu.IsEnabled);
+                Assert.True(subtitleMenu.IsEnabled);
+                Assert.Equal(new[] { -1, 1, 2 }, audioMenu.Items.OfType<MenuItem>().Select(item => (int)item.Tag).ToArray());
+                Assert.Equal(new[] { -1, 10, 11 }, subtitleMenu.Items.OfType<MenuItem>().Select(item => (int)item.Tag).ToArray());
+                Assert.True(Assert.Single(audioMenu.Items.OfType<MenuItem>(), item => (int)item.Tag == 1).IsChecked);
+                Assert.True(Assert.Single(subtitleMenu.Items.OfType<MenuItem>(), item => (int)item.Tag == 10).IsChecked);
+
+                var frenchAudio = Assert.Single(audioMenu.Items.OfType<MenuItem>(), item => (int)item.Tag == 2);
+                frenchAudio.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, frenchAudio));
+                Assert.Equal(2, player.CurrentAudioTrackId);
+                Assert.True(Assert.Single(audioMenu.Items.OfType<MenuItem>(), item => (int)item.Tag == 2).IsChecked);
+
+                var frenchSubtitles = Assert.Single(subtitleMenu.Items.OfType<MenuItem>(), item => (int)item.Tag == 11);
+                frenchSubtitles.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, frenchSubtitles));
+                Assert.Equal(11, player.CurrentSubtitleTrackId);
+                Assert.True(Assert.Single(subtitleMenu.Items.OfType<MenuItem>(), item => (int)item.Tag == 11).IsChecked);
+
+                var offSubtitle = Assert.Single(subtitleMenu.Items.OfType<MenuItem>(), item => (int)item.Tag == -1);
+                offSubtitle.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, offSubtitle));
+                Assert.Equal(-1, player.CurrentSubtitleTrackId);
+                Assert.True(Assert.Single(subtitleMenu.Items.OfType<MenuItem>(), item => (int)item.Tag == -1).IsChecked);
+            }
+            finally
+            {
+                foreach (var windowToClose in Application.Current.Windows.OfType<Window>().ToArray())
+                    windowToClose.Close();
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
             }
         });
     }
