@@ -176,6 +176,8 @@ namespace Cloudless
                     {  // "WindowState" on this line refers to Windows's window state (maximied, e.g.), not CloudlessWindowState
                         cws = window.stateUponMinimizing;
                         cws.IsMinimized = true;
+                        cws.Topmost = window.Topmost;
+                        cws.Bottommost = window.Bottommost;
                         cws = window.UpdateWindowStateWithVideoInfo(cws);  // ensure we capture any video info that may have changed since the window was minimized, such as set triggers, or loop range
                     }
                     else

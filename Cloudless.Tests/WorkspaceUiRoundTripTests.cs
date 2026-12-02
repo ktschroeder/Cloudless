@@ -91,8 +91,8 @@ public sealed class WorkspaceUiRoundTripTests
                 mediaWindows[4].SendWindowToPage(3);
                 mediaWindows[5].SendWindowToPage(3);
                 imageWindows[0].Topmost = true;
-                imageWindows[1].Bottommost = true;
-                imageWindows[1].SendWindowToBack();
+                imageWindows[1].SimulateKeyEvent(System.Windows.Input.Key.T, shift: false, control: true, alt: false).GetAwaiter().GetResult();
+                Assert.True(imageWindows[1].Bottommost);
                 videoWindows[0].ExecuteCommand("set trigger 1").GetAwaiter().GetResult();
                 videoWindows[1].ExecuteCommand("set trigger 2").GetAwaiter().GetResult();
                 videoWindows[2].ExecuteCommand("set trigger 3").GetAwaiter().GetResult();

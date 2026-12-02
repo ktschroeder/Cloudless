@@ -527,7 +527,7 @@ public sealed class PageCommandUiTests
 
                 for (var page = 1; page <= 8; page++)
                 {
-                    currentWindow.SimulateKeyEvent((System.Windows.Input.Key)((int)System.Windows.Input.Key.D1 + page - 1), false, false, false).GetAwaiter().GetResult();
+                    currentWindow.SimulateKeyEvent((System.Windows.Input.Key)((int)System.Windows.Input.Key.D1 + page - 1), true, false, false).GetAwaiter().GetResult();
                     Assert.Equal(page, settings.CurrentPage);
                 }
 
@@ -548,7 +548,7 @@ public sealed class PageCommandUiTests
                     var key = pageDigit == 10
                         ? System.Windows.Input.Key.D0
                         : (System.Windows.Input.Key)((int)System.Windows.Input.Key.D1 + pageDigit - 1);
-                    currentWindow.SimulateKeyEvent(key, shift: false, control: false, alt: page > 10).GetAwaiter().GetResult();
+                    currentWindow.SimulateKeyEvent(key, shift: page <= 10, control: false, alt: page > 10).GetAwaiter().GetResult();
                     Assert.Equal(page, settings.CurrentPage);
                 }
             }

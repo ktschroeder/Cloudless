@@ -88,6 +88,8 @@ public sealed class HotkeyActionUiTests
                 Assert.False(player.Paused);
 
                 ClickSeekButton(controls, "SeekForward5MinutesButton");
+                Assert.Equal(TimeSpan.FromMinutes(5.5), player.Position);
+                ClickSeekButton(controls, "SeekForward5MinutesButton");
                 Assert.Equal(player.Duration - TimeSpan.FromMilliseconds(500), player.Position);
                 ClickSeekButton(controls, "SeekBack5MinutesButton");
                 Assert.Equal(TimeSpan.FromSeconds(59.5), player.Position);
@@ -290,8 +292,7 @@ public sealed class HotkeyActionUiTests
             {
                 window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
                 window.Show();
-                var debugPanel = GetField<System.Windows.Controls.Border>(window, "DebugTextBlockBorder");
-                Assert.NotEqual(Visibility.Visible, debugPanel.Visibility);
+                Assert.Null(typeof(MainWindow).GetField("_debugInfoWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window));
 
                 window.SimulateKeyEvent(Key.F11, shift: false, control: false, alt: false).GetAwaiter().GetResult();
                 Assert.Equal(WindowState.Maximized, window.WindowState);
@@ -299,9 +300,9 @@ public sealed class HotkeyActionUiTests
                 Assert.Equal(WindowState.Normal, window.WindowState);
 
                 window.SimulateKeyEvent(Key.D, shift: false, control: true, alt: true).GetAwaiter().GetResult();
-                Assert.Equal(Visibility.Visible, debugPanel.Visibility);
+                Assert.True(GetField<Window>(window, "_debugInfoWindow").IsVisible);
                 window.SimulateKeyEvent(Key.D, shift: false, control: true, alt: true).GetAwaiter().GetResult();
-                Assert.Equal(Visibility.Collapsed, debugPanel.Visibility);
+                Assert.False(GetField<Window>(window, "_debugInfoWindow").IsVisible);
 
                 window.SimulateKeyEvent(Key.M, shift: false, control: false, alt: false).GetAwaiter().GetResult();
                 Assert.Equal(WindowState.Minimized, window.WindowState);
