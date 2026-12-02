@@ -85,6 +85,52 @@ public sealed class CommandPaletteInteractionUiTests
     }
 
     [Fact]
+    public void PaletteTracksOwnersAlwaysOnTopState()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            var settings = Cloudless.Properties.Settings.Default;
+            var originalCurrentPage = settings.CurrentPage;
+            MainWindow? window = null;
+            try
+            {
+                settings.CurrentPage = 1;
+                window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true)
+                {
+                    Topmost = true
+                };
+                window.Show();
+                OpenPalette(window);
+
+                var palette = GetPalette(window);
+                Assert.True(palette.Topmost);
+
+                window.Topmost = false;
+                WaitForDispatcherCondition(
+                    () => !palette.Topmost,
+                    window.Dispatcher,
+                    "the command palette to leave the topmost band with its owner");
+
+                window.Topmost = true;
+                WaitForDispatcherCondition(
+                    () => palette.Topmost,
+                    window.Dispatcher,
+                    "the command palette to enter the topmost band with its owner");
+            }
+            finally
+            {
+                if (window != null)
+                    window.Topmost = false;
+                CloseTestWindows();
+                settings.CurrentPage = originalCurrentPage;
+                settings.Save();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
     public void PaletteClosedWithEscapeDoesNotReopenWhenOwnerReturnsFromSlideshowPage()
     {
         RunOnStaThread(() =>

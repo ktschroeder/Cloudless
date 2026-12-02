@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Interop;
 
 namespace Cloudless
@@ -46,9 +47,12 @@ namespace Cloudless
         {
             if (owner == null) return;
 
-            _ownerWindow = owner;
-            if (!ReferenceEquals(Owner, owner))
+            if (!ReferenceEquals(_ownerWindow, owner))
+            {
+                _ownerWindow = owner;
                 Owner = owner;
+                SetBinding(TopmostProperty, new Binding(nameof(Topmost)) { Source = owner });
+            }
             
             const double margin = 1.0; // inner margin around film strip; palette will use desired offsets
 
