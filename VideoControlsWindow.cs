@@ -257,13 +257,13 @@ namespace Cloudless
                     if (waiting)
                     {
                         SyncIndicator.Text = "S⏳";
-                        SyncIndicator.Foreground = Brushes.Goldenrod;
+                        SyncIndicator.SetResourceReference(TextBlock.ForegroundProperty, "SyncWaitingIndicatorBrush");
                         SyncIndicator.ToolTip = "Synced: waiting for other videos";
                     }
                     else
                     {
                         SyncIndicator.Text = "S";
-                        SyncIndicator.Foreground = Brushes.LimeGreen;
+                        SyncIndicator.SetResourceReference(TextBlock.ForegroundProperty, "SyncIndicatorBrush");
                         SyncIndicator.ToolTip = "Synced";
                     }
                 }
@@ -290,7 +290,6 @@ namespace Cloudless
                 {
                     TriggerIndicator.Visibility = Visibility.Visible;
                     TriggerIndicator.Text = $"T: {hitCount}/{triggerCount}";
-                    TriggerIndicator.Foreground = Brushes.DodgerBlue;
                     TriggerIndicator.ToolTip = $"Trigger: {hitCount}/{triggerCount} hits";
                 }
             }));
@@ -313,7 +312,6 @@ namespace Cloudless
                 {
                     NoAudioIndicator.Visibility = Visibility.Visible;
                     NoAudioIndicator.Text = "🔇";
-                    NoAudioIndicator.Foreground = Brushes.OrangeRed;
                     NoAudioIndicator.ToolTip = "No audio track";
                 }
             }));

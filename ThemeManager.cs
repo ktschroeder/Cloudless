@@ -143,6 +143,15 @@ namespace Cloudless
             Application.Current.Resources["AccentBorderBrush"] = new SolidColorBrush(accentBorder);
             Application.Current.Resources["FadeBaseColor"] = fadeBase;
 
+            bool isDarkTheme = themeName == "Dark";
+            Application.Current.Resources["FlagIndicatorBrush"] = CreateThemeBrush(isDarkTheme, Colors.Gold, Color.FromRgb(139, 90, 0));
+            Application.Current.Resources["LoopStartIndicatorBrush"] = CreateThemeBrush(isDarkTheme, Colors.LimeGreen, Color.FromRgb(27, 110, 45));
+            Application.Current.Resources["LoopEndIndicatorBrush"] = CreateThemeBrush(isDarkTheme, Colors.OrangeRed, Color.FromRgb(184, 46, 31));
+            Application.Current.Resources["TriggerIndicatorBrush"] = CreateThemeBrush(isDarkTheme, Colors.DodgerBlue, Color.FromRgb(36, 87, 166));
+            Application.Current.Resources["SyncIndicatorBrush"] = CreateThemeBrush(isDarkTheme, Colors.LimeGreen, Color.FromRgb(27, 110, 45));
+            Application.Current.Resources["SyncWaitingIndicatorBrush"] = CreateThemeBrush(isDarkTheme, Colors.Goldenrod, Color.FromRgb(139, 90, 0));
+            Application.Current.Resources["NoAudioIndicatorBrush"] = CreateThemeBrush(isDarkTheme, Colors.OrangeRed, Color.FromRgb(184, 46, 31));
+
             // Additional common keys to affect implicit controls
             // Make control backgrounds semi-transparent so panels like the video controls and filmstrip feel lighter
             var semiTransparentControlBg = Color.FromArgb(0x58, secondaryBg.R, secondaryBg.G, secondaryBg.B);
@@ -170,6 +179,13 @@ namespace Cloudless
             {
                 throw;
             }
+        }
+
+        private static SolidColorBrush CreateThemeBrush(bool isDarkTheme, Color darkColor, Color lightColor)
+        {
+            var brush = new SolidColorBrush(isDarkTheme ? darkColor : lightColor);
+            brush.Freeze();
+            return brush;
         }
 
         public static void ApplyThemeToWindow(MainWindow window)
