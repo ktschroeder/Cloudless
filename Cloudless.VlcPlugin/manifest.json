@@ -1,5 +1,5 @@
 {
   "Name": "VLC Plugin",
-  "PluginVersion": "1.4.0",
-  "MinAppVersion": "0.14.0"
+  "PluginVersion": "1.5.0",
+  "MinAppVersion": "0.16.0"
 }

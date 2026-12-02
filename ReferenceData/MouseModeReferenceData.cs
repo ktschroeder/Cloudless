@@ -24,9 +24,10 @@ namespace Cloudless.ReferenceData
                     new ReferenceItem("Ctrl + Alt + scroll up/down", "Finely zoom in or out."),
                     new ReferenceItem("Scroll up/down", "Load the previous/next image in the current directory/sequence."),
                 }, "The default mode, suitable for general use."),
-                new ReferenceTab("Mouse Exploration", new List<ReferenceItem>
+                new ReferenceTab("Exploration", new List<ReferenceItem>
                 {
                     new ReferenceItem("Left-click + drag", "Pan the image or video."),
+                    new ReferenceItem("Ctrl + left-click + drag", "Move the window."),
                     new ReferenceItem("Scroll up/down", "Zoom in or out."),
                     new ReferenceItem("Hold right-click + scroll up/down", "Finely zoom in or out."),
                 }, "Explore an image or video directly with the mouse only."),
@@ -38,7 +39,7 @@ namespace Cloudless.ReferenceData
                     new ReferenceItem("Scroll", "Cycle the Z-order of Cloudless windows under the cursor."),
                     new ReferenceItem("Ctrl + scroll", "Cycle through pages."),
                 }, "Select one or more Cloudless windows, for group operations (commands using the 'sel' keyword act on these windows). Selected windows can be moved together in this mode."),
-                new ReferenceTab("Mouse Paging", new List<ReferenceItem>
+                new ReferenceTab("Paging", new List<ReferenceItem>
                 {
                     new ReferenceItem("Scroll up/down", "Go forward/backward along pages."),
                     new ReferenceItem("Left-click + hold", "Bring the held window (or selection of windows) with you as you switch pages by scrolling. If a selection contains windows on different pages, their page-dimension proximity is retained. Position movement applies only to the window that was clicked on."),
@@ -47,7 +48,7 @@ namespace Cloudless.ReferenceData
                 {
                     new ReferenceItem("Click + drag", "Move the window."),
                     new ReferenceItem("Ctrl + click", "Toggle collision avoidance for the window (only collides with other windows that are also opted-in to collisions)."),
-                    new ReferenceItem("Ctrl + click and drag", "Move the window with temporary global 2-way collision avoidance, regardless of its saved setting."),
+                    new ReferenceItem("Ctrl + click and drag", "Move the window with temporary global 2-way collision avoidance, regardless of its saved setting. You can also hold right-click instead of Ctrl."),
                     new ReferenceItem("Scroll up/down", "Scale the window and its content up or down from its center."),
                     new ReferenceItem("Alt + scroll", "Scale more finely."),
                     new ReferenceItem("Shift + scroll", "Scale more coarsely."),

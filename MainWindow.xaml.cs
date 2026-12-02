@@ -22,11 +22,11 @@ namespace Cloudless
         // This is a global flag respected by all MainWindow instances.
         public static bool LayoutLocked = false;
 
-        public const string CURRENT_VERSION = "0.15.0.990";
+        public const string CURRENT_VERSION = "0.16.0";
 #if DEBUG
         public const bool LOCAL_DEV = true;  // never gets hit TODO
 #else
-        public const bool LOCAL_DEV = true;
+        public const bool LOCAL_DEV = false;
 #endif
 
 
