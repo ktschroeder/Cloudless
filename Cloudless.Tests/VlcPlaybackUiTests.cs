@@ -69,6 +69,19 @@ public sealed class VlcPlaybackUiTests
 
                         window.ExecuteCommand("pause").GetAwaiter().GetResult();
                         WaitForDispatcherCondition(() => videoPlayer.IsPaused(), window.Dispatcher, "VLC to pause before seeking");
+                        var bufferingOverlay = GetPrivateField<Border>(window, "VideoBufferingOverlay");
+                        var setBufferingState = videoPlayer.GetType().GetMethod("SetBufferingState", BindingFlags.Instance | BindingFlags.NonPublic)
+                            ?? throw new InvalidOperationException("The VLC buffering-state handler was not found.");
+                        setBufferingState.Invoke(videoPlayer, new object[] { true });
+                        WaitForDispatcherCondition(
+                            () => bufferingOverlay.Visibility == Visibility.Visible,
+                            window.Dispatcher,
+                            "the buffering event to show the video indicator");
+                        setBufferingState.Invoke(videoPlayer, new object[] { false });
+                        WaitForDispatcherCondition(
+                            () => bufferingOverlay.Visibility == Visibility.Collapsed,
+                            window.Dispatcher,
+                            "buffering completion to hide the video indicator");
                         Assert.True(videoPlayer.GetPosition() > TimeSpan.Zero);
                         window.ExecuteCommand("seek 0").GetAwaiter().GetResult();
                         WaitForDispatcherCondition(

@@ -365,6 +365,7 @@ namespace Cloudless
         private async Task DisplayImage(int index, bool openedThroughApp)
         {
             RemoveZen();
+            SetVideoBufferingPlayer(null);
             _currentImageEverCropped = false;
             _hasCroppedViewport = false;
             autoResizingSpaceIsToggled = false;
@@ -511,6 +512,7 @@ namespace Cloudless
 
                         if (VideoHost.Content is Cloudless.PluginBase.IVideoPlayer player)
                         {
+                            SetVideoBufferingPlayer(player);
                             AttachContinueAlongHandler(player);
                             ApplyVideoStopAtEnd(player);
 

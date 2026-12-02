@@ -17,6 +17,7 @@ namespace Cloudless.VlcPlugin
     {
         // Implement the TimeChanged event from IVideoPlayer
         public event EventHandler<Cloudless.PluginBase.VideoTimeChangedEventArgs>? TimeChanged;
+        public event EventHandler<VideoBufferingChangedEventArgs>? BufferingChanged;
 
         private LibVLC _libVLC;
         private MediaPlayer _mediaPlayer;
@@ -38,6 +39,8 @@ namespace Cloudless.VlcPlugin
         private bool _stoppedAtEndNeedsRestart;
         private bool _playerInitializationStarted;
         private bool _disposed;
+        private int _isBuffering;
+        private bool _playbackPausedByUser;
         private DateTime _lastLoopSeek = DateTime.MinValue;
         // Desired mute state when _mediaPlayer is not yet available.
         private bool? _desiredMute = null;
@@ -299,6 +302,8 @@ namespace Cloudless.VlcPlugin
 
                 // subscribe to time changed for precise loop handling
                 _mediaPlayer.TimeChanged += MediaPlayer_TimeChanged;
+                _mediaPlayer.Buffering += MediaPlayer_Buffering;
+                _mediaPlayer.Playing += MediaPlayer_Playing;
 
                 // Apply any desired mute/volume state that was requested before media player existed
                 if (_desiredMute.HasValue)
@@ -359,6 +364,29 @@ namespace Cloudless.VlcPlugin
             {
                 Console.WriteLine($"Error in EndReached handler: {ex.Message}");
             }
+        }
+
+        private void MediaPlayer_Buffering(object? sender, MediaPlayerBufferingEventArgs e)
+        {
+            SetBufferingState(e.Cache < 100 && !_playbackPausedByUser);
+        }
+
+        private void MediaPlayer_Playing(object? sender, EventArgs e)
+        {
+            _playbackPausedByUser = false;
+            SetBufferingState(false);
+        }
+
+        private void SetBufferingState(bool isBuffering)
+        {
+            if (_disposed)
+                return;
+
+            int newState = isBuffering ? 1 : 0;
+            if (Interlocked.Exchange(ref _isBuffering, newState) == newState)
+                return;
+
+            BufferingChanged?.Invoke(this, new VideoBufferingChangedEventArgs(isBuffering));
         }
 
         private void MediaPlayer_TimeChanged(object? sender, MediaPlayerTimeChangedEventArgs e)
@@ -530,6 +558,8 @@ namespace Cloudless.VlcPlugin
                 }
 
                 _currentUri = uri;
+                _playbackPausedByUser = false;
+                SetBufferingState(false);
                 _mediaPlayer?.Play(media);
 
                 if (postPlayTask != null)
@@ -625,6 +655,9 @@ namespace Cloudless.VlcPlugin
                 return;
 
             bool shouldPause = setTo ?? _mediaPlayer.IsPlaying;
+            _playbackPausedByUser = shouldPause;
+            if (shouldPause)
+                SetBufferingState(false);
             if (!shouldPause && _stopAtEnd && _stoppedAtEnd)
             {
                 ResumeFromStopAtEnd();
@@ -896,6 +929,8 @@ namespace Cloudless.VlcPlugin
 
         public void Stop()
         {
+            _playbackPausedByUser = true;
+            SetBufferingState(false);
             if (_mediaPlayer != null)
             {
                 _mediaPlayer.Stop();
@@ -1022,6 +1057,8 @@ namespace Cloudless.VlcPlugin
                 if (_mediaPlayer != null)
                 {
                     _mediaPlayer.TimeChanged -= MediaPlayer_TimeChanged;
+                    _mediaPlayer.Buffering -= MediaPlayer_Buffering;
+                    _mediaPlayer.Playing -= MediaPlayer_Playing;
                     _mediaPlayer.EndReached -= MediaPlayer_EndReached;
                     _mediaPlayer.Stop();
                 }
@@ -1044,6 +1081,7 @@ namespace Cloudless.VlcPlugin
             }
 
             TimeChanged = null;
+            BufferingChanged = null;
 
             // Do NOT dispose the shared LibVLC instance provided by LibVlcProvider; it is shared across players.
             _libVLC = null;

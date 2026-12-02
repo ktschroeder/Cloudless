@@ -223,6 +223,7 @@ namespace Cloudless
             // Stop any running slideshow when a window is closed
             StopSlideshow();
             SetSync(false);
+            SetVideoBufferingPlayer(null);
 
             _filmStripWindow?.Close();
             _commandPaletteWindow?.Close();

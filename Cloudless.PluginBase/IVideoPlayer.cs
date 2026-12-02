@@ -13,6 +13,7 @@ namespace Cloudless.PluginBase
         /// Useful for updating progress indicators smoothly.
         /// </summary>
         event EventHandler<VideoTimeChangedEventArgs>? TimeChanged;
+        event EventHandler<VideoBufferingChangedEventArgs>? BufferingChanged;
 
         Task Play(Uri uri, Task? postPlayTask = null);
         void TogglePause(bool? setTo = null);
@@ -95,6 +96,13 @@ namespace Cloudless.PluginBase
     }
 
     public sealed record MediaTrackInfo(int Id, string Name);
+
+    public sealed class VideoBufferingChangedEventArgs : EventArgs
+    {
+        public VideoBufferingChangedEventArgs(bool isBuffering) => IsBuffering = isBuffering;
+
+        public bool IsBuffering { get; }
+    }
 
     /// <summary>
     /// Event args for video time changed events

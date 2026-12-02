@@ -954,6 +954,7 @@ internal sealed class FakeVideoPlayer : UserControl, IVideoPlayer
     public int FineSeekForwardCount { get; private set; }
     public int FineSeekBackwardCount { get; private set; }
     private EventHandler<VideoTimeChangedEventArgs>? _timeChanged;
+    public event EventHandler<VideoBufferingChangedEventArgs>? BufferingChanged;
     public event EventHandler<VideoTimeChangedEventArgs>? TimeChanged
     {
         add => _timeChanged += value;
@@ -961,6 +962,7 @@ internal sealed class FakeVideoPlayer : UserControl, IVideoPlayer
     }
 
     public Task Play(Uri uri, Task? postPlayTask = null) => Task.CompletedTask;
+    public void RaiseBufferingChanged(bool isBuffering) => BufferingChanged?.Invoke(this, new VideoBufferingChangedEventArgs(isBuffering));
     public void RaiseTimeChanged(long timeMilliseconds) => _timeChanged?.Invoke(this, new VideoTimeChangedEventArgs { TimeMilliseconds = timeMilliseconds });
     public void TogglePause(bool? setTo = null) => Paused = setTo ?? !Paused;
     public void Stop() { }

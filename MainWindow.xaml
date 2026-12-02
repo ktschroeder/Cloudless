@@ -67,6 +67,26 @@ VerticalAlignment="Center">
                 </StackPanel>
             </Border>
 
+            <Border x:Name="VideoBufferingOverlay"
+                    Background="#CC101010"
+                    CornerRadius="10"
+                    Padding="18,12"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Visibility="Collapsed"
+                    IsHitTestVisible="False"
+                    Panel.ZIndex="99999997">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <ProgressBar Width="120" Height="8" IsIndeterminate="True" />
+                    <TextBlock Text="Buffering..."
+                               Foreground="White"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center"
+                               Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+
             <!-- Messages -->
             <StackPanel x:Name="MessageOverlayStack"
                         Orientation="Vertical"
