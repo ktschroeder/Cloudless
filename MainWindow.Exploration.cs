@@ -40,7 +40,22 @@ namespace Cloudless
 
             if (simulateZoomlessBestFit)
             {
+                Vector explorationEntryScale = new(1, 1);
+                if (!isCropMode && !isComicMode && ImageDisplay.Source is BitmapSource bitmap)
+                {
+                    explorationEntryScale = ViewportGeometry.GetExplorationEntryScale(
+                        new Size(bitmap.PixelWidth, bitmap.PixelHeight),
+                        new Size(ActualWidth, ActualHeight),
+                        displayMode);
+                }
+
                 ApplyDisplayMode(true);
+                UpdateLayout();
+                if (!isCropMode && !isComicMode && ImageDisplay.Source is BitmapSource)
+                {
+                    imageScaleTransform.ScaleX = explorationEntryScale.X;
+                    imageScaleTransform.ScaleY = explorationEntryScale.Y;
+                }
             }
 
             isExplorationMode = true;

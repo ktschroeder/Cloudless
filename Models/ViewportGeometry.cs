@@ -17,6 +17,31 @@ internal static class ViewportGeometry
         return new Size(contentWidth * scale, contentHeight * scale);
     }
 
+    internal static Vector GetExplorationEntryScale(Size imageSize, Size viewportSize, string displayMode)
+    {
+        if (!double.IsFinite(imageSize.Width) || !double.IsFinite(imageSize.Height) ||
+            !double.IsFinite(viewportSize.Width) || !double.IsFinite(viewportSize.Height) ||
+            imageSize.Width <= 0 || imageSize.Height <= 0 || viewportSize.Width <= 0 || viewportSize.Height <= 0)
+        {
+            return new Vector(1, 1);
+        }
+
+        double scaleX = viewportSize.Width / imageSize.Width;
+        double scaleY = viewportSize.Height / imageSize.Height;
+        double fitScale = Math.Min(scaleX, scaleY);
+        double zoomlessScale = Math.Min(1, fitScale);
+
+        (double displayScaleX, double displayScaleY) = displayMode switch
+        {
+            "StretchToFit" => (scaleX, scaleY),
+            "ZoomToFill" => (Math.Max(scaleX, scaleY), Math.Max(scaleX, scaleY)),
+            "BestFitWithoutZooming" => (zoomlessScale, zoomlessScale),
+            _ => (fitScale, fitScale)
+        };
+
+        return new Vector(displayScaleX / zoomlessScale, displayScaleY / zoomlessScale);
+    }
+
     internal static double GetWindowResizeScale(Size previousSize, Size newSize)
     {
         if (previousSize.Width <= 0 || previousSize.Height <= 0 || newSize.Width <= 0 || newSize.Height <= 0)

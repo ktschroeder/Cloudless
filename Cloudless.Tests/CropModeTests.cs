@@ -2,6 +2,8 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Xunit;
 
 namespace Cloudless.Tests;
@@ -10,6 +12,51 @@ namespace Cloudless.Tests;
 [Trait("Category", "InteractiveUI")]
 public sealed class CropModeTests
 {
+    [Fact]
+    public void FirstZoomFromBestFitPreservesSmallImageDisplayScale()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            ThemeManager.ApplyThemeGlobalResources("Dark");
+            string originalDisplayMode = Cloudless.Properties.Settings.Default.DisplayMode;
+            bool originalDisableSmartZoom = Cloudless.Properties.Settings.Default.DisableSmartZoom;
+            MainWindow? window = null;
+
+            try
+            {
+                Cloudless.Properties.Settings.Default.DisplayMode = "BestFit";
+                Cloudless.Properties.Settings.Default.DisableSmartZoom = false;
+                window = CreateExplorationWindow();
+                var image = (System.Windows.Controls.Image)typeof(MainWindow)
+                    .GetField("ImageDisplay", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .GetValue(window)!;
+                image.Source = new WriteableBitmap(200, 100, 96, 96, PixelFormats.Bgra32, null);
+                typeof(MainWindow).GetField("isExplorationMode", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(window, false);
+                window.UpdateLayout();
+
+                Vector expectedEntryScale = Cloudless.Models.ViewportGeometry.GetExplorationEntryScale(
+                    new Size(200, 100),
+                    new Size(window.ActualWidth, window.ActualHeight),
+                    "BestFit");
+
+                InvokeZoom(window, new Point(window.ActualWidth / 2, window.ActualHeight / 2), 1.1);
+
+                Assert.Equal(expectedEntryScale.X * 1.1, window.imageScaleTransform!.ScaleX, 5);
+                Assert.Equal(expectedEntryScale.Y * 1.1, window.imageScaleTransform.ScaleY, 5);
+            }
+            finally
+            {
+                window?.Close();
+                Cloudless.Properties.Settings.Default.DisplayMode = originalDisplayMode;
+                Cloudless.Properties.Settings.Default.DisableSmartZoom = originalDisableSmartZoom;
+                ThemeManager.ApplyThemeGlobalResources(string.Empty);
+                app.Shutdown();
+            }
+        });
+    }
+
     [Fact]
     public void CropModePreservesPanAndZoomBeforeAndAfterEntry()
     {

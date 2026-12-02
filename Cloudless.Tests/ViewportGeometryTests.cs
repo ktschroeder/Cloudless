@@ -49,6 +49,30 @@ public class ViewportGeometryTests
         Assert.Equal(expectedScale, scale, 10);
     }
 
+    [Theory]
+    [MemberData(nameof(ExplorationEntryScaleCases))]
+    public void GetExplorationEntryScale_PreservesDisplayModeScaleAcrossExplorationTransition(
+        Size imageSize,
+        Size viewportSize,
+        string displayMode,
+        Vector expectedScale)
+    {
+        var scale = ViewportGeometry.GetExplorationEntryScale(imageSize, viewportSize, displayMode);
+
+        Assert.Equal(expectedScale, scale);
+    }
+
+    [Fact]
+    public void GetExplorationEntryScale_ReturnsUnitScaleForInvalidDimensions()
+    {
+        var scale = ViewportGeometry.GetExplorationEntryScale(
+            new Size(0, 100),
+            new Size(800, 600),
+            "BestFit");
+
+        Assert.Equal(new Vector(1, 1), scale);
+    }
+
     public static IEnumerable<object[]> FitWithinBoundsCases()
     {
         yield return new object[] { 100d, 50d, 200d, 200d, 100d, 50d };
@@ -152,6 +176,15 @@ public class ViewportGeometryTests
         yield return new object[] { new Size(200, 100), new Size(100, 200), 1d };
         yield return new object[] { new Size(80, 60), new Size(160, 90), Math.Sqrt(3) };
         yield return new object[] { new Size(100, 100), new Size(25, 25), 0.25d };
+    }
+
+    public static IEnumerable<object[]> ExplorationEntryScaleCases()
+    {
+        yield return new object[] { new Size(200, 100), new Size(800, 600), "BestFit", new Vector(4, 4) };
+        yield return new object[] { new Size(1600, 900), new Size(800, 600), "BestFit", new Vector(1, 1) };
+        yield return new object[] { new Size(200, 100), new Size(800, 600), "StretchToFit", new Vector(4, 6) };
+        yield return new object[] { new Size(1600, 900), new Size(800, 600), "ZoomToFill", new Vector(4d / 3, 4d / 3) };
+        yield return new object[] { new Size(200, 100), new Size(800, 600), "BestFitWithoutZooming", new Vector(1, 1) };
     }
 
     public static IEnumerable<object[]> InvalidResizeScaleCases()
