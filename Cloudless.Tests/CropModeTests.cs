@@ -13,60 +13,17 @@ namespace Cloudless.Tests;
 public sealed class CropModeTests
 {
     [Fact]
-    public void FirstZoomFromBestFitPreservesSmallImageDisplayScale()
+    public void ZoomAndCropModesPreserveExpectedSmartGuidance()
     {
         RunOnStaThread(() =>
         {
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             ThemeManager.ApplyThemeGlobalResources("Dark");
+            bool originalDisableSmartZoom = Cloudless.Properties.Settings.Default.DisableSmartZoom;
             string originalDisplayMode = Cloudless.Properties.Settings.Default.DisplayMode;
-            bool originalDisableSmartZoom = Cloudless.Properties.Settings.Default.DisableSmartZoom;
-            MainWindow? window = null;
-
-            try
-            {
-                Cloudless.Properties.Settings.Default.DisplayMode = "BestFit";
-                Cloudless.Properties.Settings.Default.DisableSmartZoom = false;
-                window = CreateExplorationWindow();
-                var image = (System.Windows.Controls.Image)typeof(MainWindow)
-                    .GetField("ImageDisplay", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .GetValue(window)!;
-                image.Source = new WriteableBitmap(200, 100, 96, 96, PixelFormats.Bgra32, null);
-                typeof(MainWindow).GetField("isExplorationMode", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(window, false);
-                window.UpdateLayout();
-
-                Vector expectedEntryScale = Cloudless.Models.ViewportGeometry.GetExplorationEntryScale(
-                    new Size(200, 100),
-                    new Size(window.ActualWidth, window.ActualHeight),
-                    "BestFit");
-
-                InvokeZoom(window, new Point(window.ActualWidth / 2, window.ActualHeight / 2), 1.1);
-
-                Assert.Equal(expectedEntryScale.X * 1.1, window.imageScaleTransform!.ScaleX, 5);
-                Assert.Equal(expectedEntryScale.Y * 1.1, window.imageScaleTransform.ScaleY, 5);
-            }
-            finally
-            {
-                window?.Close();
-                Cloudless.Properties.Settings.Default.DisplayMode = originalDisplayMode;
-                Cloudless.Properties.Settings.Default.DisableSmartZoom = originalDisableSmartZoom;
-                ThemeManager.ApplyThemeGlobalResources(string.Empty);
-                app.Shutdown();
-            }
-        });
-    }
-
-    [Fact]
-    public void CropModePreservesPanAndZoomBeforeAndAfterEntry()
-    {
-        RunOnStaThread(() =>
-        {
-            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            ThemeManager.ApplyThemeGlobalResources("Dark");
-            bool originalDisableSmartZoom = Cloudless.Properties.Settings.Default.DisableSmartZoom;
             MainWindow? window = null;
             MainWindow? secondWindow = null;
+            MainWindow? zoomWindow = null;
 
             try
             {
@@ -116,12 +73,63 @@ public sealed class CropModeTests
                 Assert.Equal(expectedScaleY, secondWindow.imageScaleTransform.ScaleY);
                 Assert.Equal(expectedPanX, secondWindow.imageTranslateTransform.X);
                 Assert.Equal(expectedPanY, secondWindow.imageTranslateTransform.Y);
+
+                Cloudless.Properties.Settings.Default.DisplayMode = "BestFit";
+                Cloudless.Properties.Settings.Default.DisableSmartZoom = false;
+                zoomWindow = CreateExplorationWindow();
+                var zoomImage = GetImageDisplay(zoomWindow);
+                zoomImage.Source = new WriteableBitmap(200, 100, 96, 96, PixelFormats.Bgra32, null);
+                typeof(MainWindow).GetField("isExplorationMode", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(zoomWindow, false);
+                zoomWindow.UpdateLayout();
+                Vector expectedEntryScale = Cloudless.Models.ViewportGeometry.GetExplorationEntryScale(
+                    new Size(200, 100),
+                    new Size(zoomWindow.ActualWidth, zoomWindow.ActualHeight),
+                    "BestFit");
+
+                InvokeZoom(zoomWindow, new Point(zoomWindow.ActualWidth / 2, zoomWindow.ActualHeight / 2), 1.1);
+
+                Assert.Equal(expectedEntryScale.X * 1.1, zoomWindow.imageScaleTransform!.ScaleX, 5);
+                Assert.Equal(expectedEntryScale.Y * 1.1, zoomWindow.imageScaleTransform.ScaleY, 5);
+                zoomWindow.Close();
+                zoomWindow = null;
+
+                Cloudless.Properties.Settings.Default.DisplayMode = originalDisplayMode;
+                zoomWindow = CreateExplorationWindow();
+                SetBitmapDimensions(zoomWindow, 800, 600);
+                InvokeZoom(zoomWindow, new Point(0, 0), 20);
+
+                var smartZoomImage = GetImageDisplay(zoomWindow);
+                double maxTranslateX = Math.Max(0, (smartZoomImage.ActualWidth * 10 - zoomWindow.ActualWidth) / 2);
+                double maxTranslateY = Math.Max(0, (smartZoomImage.ActualHeight * 10 - zoomWindow.ActualHeight) / 2);
+                Assert.Equal(10, zoomWindow.imageScaleTransform!.ScaleX);
+                Assert.Equal(10, zoomWindow.imageScaleTransform.ScaleY);
+                Assert.InRange(zoomWindow.imageTranslateTransform!.X, -maxTranslateX, maxTranslateX);
+                Assert.InRange(zoomWindow.imageTranslateTransform.Y, -maxTranslateY, maxTranslateY);
+                zoomWindow.Close();
+
+                Cloudless.Properties.Settings.Default.DisableSmartZoom = true;
+                zoomWindow = CreateExplorationWindow();
+                SetBitmapDimensions(zoomWindow, 800, 600);
+                zoomWindow.imageTranslateTransform!.X = 1000;
+                zoomWindow.imageTranslateTransform.Y = -1000;
+                InvokeZoom(zoomWindow, new Point(zoomWindow.ActualWidth / 2, zoomWindow.ActualHeight / 2), 20);
+
+                var unrestrictedZoomImage = GetImageDisplay(zoomWindow);
+                maxTranslateX = (unrestrictedZoomImage.ActualWidth * 20 - zoomWindow.ActualWidth) / 2;
+                maxTranslateY = (unrestrictedZoomImage.ActualHeight * 20 - zoomWindow.ActualHeight) / 2;
+                Assert.Equal(20, zoomWindow.imageScaleTransform!.ScaleX);
+                Assert.Equal(20, zoomWindow.imageScaleTransform.ScaleY);
+                Assert.True(Math.Abs(zoomWindow.imageTranslateTransform.X) > maxTranslateX);
+                Assert.True(Math.Abs(zoomWindow.imageTranslateTransform.Y) > maxTranslateY);
             }
             finally
             {
                 window?.Close();
                 secondWindow?.Close();
+                zoomWindow?.Close();
                 Cloudless.Properties.Settings.Default.DisableSmartZoom = originalDisableSmartZoom;
+                Cloudless.Properties.Settings.Default.DisplayMode = originalDisplayMode;
                 ThemeManager.ApplyThemeGlobalResources(string.Empty);
                 app.Shutdown();
             }
@@ -137,6 +145,20 @@ public sealed class CropModeTests
             .SetValue(window, true);
         return window;
     }
+
+    private static void SetBitmapDimensions(MainWindow window, int width, int height)
+    {
+        var image = GetImageDisplay(window);
+        image.Source = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
+        image.Width = width;
+        image.Height = height;
+        window.UpdateLayout();
+    }
+
+    private static System.Windows.Controls.Image GetImageDisplay(MainWindow window) =>
+        (System.Windows.Controls.Image)typeof(MainWindow)
+            .GetField("ImageDisplay", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(window)!;
 
     private static void InvokeCropMode(MainWindow window, bool enabled)
     {
