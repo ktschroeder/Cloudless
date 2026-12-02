@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using Cloudless.PluginBase;
 using Xunit;
 
 namespace Cloudless.Tests;
@@ -23,6 +24,43 @@ public sealed class VideoCoordinationUiTests
 
         Assert.Equal(2, MainWindow.FindNextVideoIndex(sortedFiles, 0));
         Assert.Equal(0, MainWindow.FindNextVideoIndex(sortedFiles, 2));
+    }
+
+    [Fact]
+    public void AutomaticSubtitleSelectionWaitsForTracksAndSelectsMatchingTrackCaseInsensitively()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            var windows = new List<MainWindow>();
+            var settings = Cloudless.Properties.Settings.Default;
+            bool originalAutoSelect = settings.AutoSelectSubtitleTrack;
+            string originalTrackNameContains = settings.SubtitleTrackNameContains;
+            try
+            {
+                settings.AutoSelectSubtitleTrack = true;
+                settings.SubtitleTrackNameContains = "english";
+                var window = CreateVideoWindow(windows, pageIndex: 1);
+                var player = Assert.IsType<FakeVideoPlayer>(GetVideoHost(window).Content);
+                player.SubtitleTracks = new[] { new MediaTrackInfo(-1, "English (disabled)") };
+
+                window.RefreshAutomaticSubtitleTrackSelection();
+
+                Assert.Equal(-1, player.CurrentSubtitleTrackId);
+                player.SubtitleTracks = new[] { new MediaTrackInfo(4, "English CC") };
+                player.RaiseTimeChanged(100);
+
+                Assert.Equal(4, player.CurrentSubtitleTrackId);
+            }
+            finally
+            {
+                foreach (var window in windows)
+                    window.Close();
+                settings.AutoSelectSubtitleTrack = originalAutoSelect;
+                settings.SubtitleTrackNameContains = originalTrackNameContains;
+                app.Shutdown();
+            }
+        });
     }
 
     [Fact]

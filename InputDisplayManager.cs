@@ -34,6 +34,10 @@ internal static class InputDisplayManager
 
     internal static void Shutdown() => SetEnabled(false);
 
+    internal static string FormatKeyChord(IEnumerable<int> keys) => InputDisplaySession.FormatKeyChord(keys);
+
+    internal static string GetKeyLabel(int virtualKey) => InputDisplaySession.GetKeyLabel(virtualKey);
+
     private sealed class InputDisplaySession : IDisposable
     {
         private const int WhKeyboardLl = 13;
