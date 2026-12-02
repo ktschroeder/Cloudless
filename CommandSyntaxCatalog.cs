@@ -402,7 +402,8 @@ internal static class CommandSyntaxCatalog
 
         string firstWord = words[0];
         CommandDefinition[] matchingDefinitions = Definitions
-            .Where(definition => definition.Forms.Any(form => form.Tokens[0].CanStartWith(firstWord)))
+            .Where(definition => definition.Forms.Any(form =>
+                form.Tokens[0].CanStartWith(firstWord) || form.Tokens[0].TryMatch(firstWord, out _)))
             .ToArray();
         if (matchingDefinitions.Length == 0)
             return Array.Empty<string>();

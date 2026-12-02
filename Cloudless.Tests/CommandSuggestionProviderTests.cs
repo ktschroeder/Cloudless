@@ -178,6 +178,14 @@ public sealed class CommandSuggestionProviderTests
     }
 
     [Fact]
+    public void SuggestsActionsAfterCustomCommandIndex()
+    {
+        Assert.Equal(
+            new[] { "c12 set", "c12 view", "c12 run" },
+            MainWindow.GetCommandCompletions("c12 ", "c12 ".Length));
+    }
+
+    [Fact]
     public void ReturnsMultipleCommandSuggestionsInPreferredOrder()
     {
         Assert.Equal(
