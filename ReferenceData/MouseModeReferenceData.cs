@@ -24,7 +24,7 @@ namespace Cloudless.ReferenceData
                     new ReferenceItem("Ctrl + Alt + scroll up/down", "Finely zoom in or out."),
                     new ReferenceItem("Scroll up/down", "Load the previous/next image in the current directory/sequence."),
                 }, "The default mode, suitable for general use."),
-                new ReferenceTab("Exploration", new List<ReferenceItem>
+                new ReferenceTab("Mouse Exploration", new List<ReferenceItem>
                 {
                     new ReferenceItem("Left-click + drag", "Pan the image or video."),
                     new ReferenceItem("Scroll up/down", "Zoom in or out."),
@@ -38,7 +38,7 @@ namespace Cloudless.ReferenceData
                     new ReferenceItem("Scroll", "Cycle the Z-order of Cloudless windows under the cursor."),
                     new ReferenceItem("Ctrl + scroll", "Cycle through pages."),
                 }, "Select one or more Cloudless windows, for group operations (commands using the 'sel' keyword act on these windows). Selected windows can be moved together in this mode."),
-                new ReferenceTab("Paging", new List<ReferenceItem>
+                new ReferenceTab("Mouse Paging", new List<ReferenceItem>
                 {
                     new ReferenceItem("Scroll up/down", "Go forward/backward along pages."),
                     new ReferenceItem("Left-click + hold", "Bring the held window (or selection of windows) with you as you switch pages by scrolling. If a selection contains windows on different pages, their page-dimension proximity is retained. Position movement applies only to the window that was clicked on."),

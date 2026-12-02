@@ -66,9 +66,9 @@ internal static class CommandSyntaxCatalog
         "mode",
         IsValidMouseModeValue,
         new LiteralValue("normal"),
-        new LiteralValue("control"),
+        new LiteralValue("mouseexploration", "exploration", "control"),
         new LiteralValue("selection"),
-        new LiteralValue("pagecontrol"),
+        new LiteralValue("mousepaging", "pagecontrol", "page-control", "page"),
         new LiteralValue("arrangement"),
         new LiteralValue("annotation"),
         new LiteralValue("spotlight"),
@@ -609,9 +609,9 @@ internal static class CommandSyntaxCatalog
         mode = token?.ToLowerInvariant() switch
         {
             "normal" or "standard" => CloudlessMouseMode.Normal,
-            "control" or "exploration" or "exploration-control" => CloudlessMouseMode.Exploration,
+            "mouseexploration" or "control" or "exploration" or "exploration-control" => CloudlessMouseMode.Exploration,
             "selection" => CloudlessMouseMode.Selection,
-            "pagecontrol" or "page-control" or "page" => CloudlessMouseMode.Paging,
+            "mousepaging" or "pagecontrol" or "page-control" or "page" => CloudlessMouseMode.Paging,
             "arrangement" => CloudlessMouseMode.Arrangement,
             "annotation" => CloudlessMouseMode.Annotation,
             "spotlight" => CloudlessMouseMode.Spotlight,

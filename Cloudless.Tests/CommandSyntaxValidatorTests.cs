@@ -46,6 +46,8 @@ public sealed class CommandSyntaxValidatorTests
     [InlineData("dm 2")]
     [InlineData("mousemode normal")]
     [InlineData("mm exploration")]
+    [InlineData("mm mouseexploration")]
+    [InlineData("mm mousepaging")]
     [InlineData("mm page-control")]
     [InlineData("mm 8")]
     [InlineData("showinput")]

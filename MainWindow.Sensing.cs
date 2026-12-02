@@ -27,7 +27,7 @@ namespace Cloudless
         private bool selectionDragThresholdCrossed;
         private bool isMarqueeSelectionPending;
         private bool isDraggingMarqueeSelection;
-        private bool isPageControlDragPending;
+        private bool isMousePagingDragPending;
         private bool _annotationMouseCaptured;
         private bool _arrangementCtrlGesturePending;
         private bool _arrangementCtrlDragActive;
@@ -38,9 +38,9 @@ namespace Cloudless
         private long _lastRightClickUpTimestamp = -1;
         private Point _arrangementCtrlDragStartScreenPosition;
         private Point _arrangementCtrlDragInitialWindowPosition;
-        private Point pageControlDragStartScreenPosition;
-        private Point pageControlDragInitialWindowPosition;
-        private MainWindow[] pageControlDragWindows = Array.Empty<MainWindow>();
+        private Point mousePagingDragStartScreenPosition;
+        private Point mousePagingDragInitialWindowPosition;
+        private MainWindow[] mousePagingDragWindows = Array.Empty<MainWindow>();
         internal bool AvoidOverlap { get; private set; }
         private bool IsTemporaryCollisionDragActive => ShouldUseTemporaryCollisionDrag(
             isDraggingWindow,
@@ -186,10 +186,10 @@ namespace Cloudless
             if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Paging && e.ChangedButton == MouseButton.Left)
             {
                 CloseQuickCommandWindow();
-                isPageControlDragPending = true;
-                pageControlDragStartScreenPosition = PointToScreen(e.GetPosition(this));
-                pageControlDragInitialWindowPosition = new Point(Left, Top);
-                pageControlDragWindows = GlobalMouseModeManager.IsSelected(this)
+                isMousePagingDragPending = true;
+                mousePagingDragStartScreenPosition = PointToScreen(e.GetPosition(this));
+                mousePagingDragInitialWindowPosition = new Point(Left, Top);
+                mousePagingDragWindows = GlobalMouseModeManager.IsSelected(this)
                     ? GlobalMouseModeManager.GetSelectedWindows()
                     : new[] { this };
                 LostMouseCapture += Window_LostMouseCapture;
@@ -434,7 +434,7 @@ namespace Cloudless
                 _videoControlsWindow.EnsureZOrderAboveOwner();
             }
 
-            if (isPageControlDragPending && e.ChangedButton == MouseButton.Left)
+            if (isMousePagingDragPending && e.ChangedButton == MouseButton.Left)
                 return;
 
             if (e.ChangedButton == MouseButton.Middle && e.ButtonState == MouseButtonState.Pressed)
@@ -463,7 +463,7 @@ namespace Cloudless
                 {
                     if (!isExplorationMode) EnterExplorationMode();
 
-                    if (!MouseControlMode && !MouseCommandMode)
+                    if (!MouseExplorationMode && !MouseCommandMode)
                         this.Cursor = Cursors.SizeAll;
                     // If a video plugin is active, perform video panning instead
                     if (VideoHost.Content is Cloudless.PluginBase.IVideoPlayer videoPlayer)
@@ -562,12 +562,12 @@ namespace Cloudless
                 return;
             }
 
-            if (isPageControlDragPending && e.LeftButton == MouseButtonState.Pressed)
+            if (isMousePagingDragPending && e.LeftButton == MouseButtonState.Pressed)
             {
                 if (!MainWindow.LayoutLocked && WindowState == WindowState.Normal)
                 {
                     Point currentScreenPosition = PointToScreen(e.GetPosition(this));
-                    Vector mouseDelta = currentScreenPosition - pageControlDragStartScreenPosition;
+                    Vector mouseDelta = currentScreenPosition - mousePagingDragStartScreenPosition;
                     if (Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift))
                     {
                         if (Math.Abs(mouseDelta.X) > Math.Abs(mouseDelta.Y))
@@ -577,8 +577,8 @@ namespace Cloudless
                     }
 
                     RepositionWindow(
-                        pageControlDragInitialWindowPosition.X + mouseDelta.X,
-                        pageControlDragInitialWindowPosition.Y + mouseDelta.Y);
+                        mousePagingDragInitialWindowPosition.X + mouseDelta.X,
+                        mousePagingDragInitialWindowPosition.Y + mouseDelta.Y);
                 }
 
                 return;
@@ -760,9 +760,9 @@ namespace Cloudless
                 return;
             }
 
-            if (isPageControlDragPending && e.ChangedButton == MouseButton.Left)
+            if (isMousePagingDragPending && e.ChangedButton == MouseButton.Left)
             {
-                EndPageControlDrag(releaseCapture: true);
+                EndMousePagingDrag(releaseCapture: true);
                 e.Handled = true;
                 return;
             }
@@ -878,8 +878,8 @@ namespace Cloudless
             _arrangementCtrlGesturePending = false;
             _arrangementCtrlDragActive = false;
             SetWindowDragging(false);
-            if (isPageControlDragPending)
-                EndPageControlDrag(releaseCapture: false);
+            if (isMousePagingDragPending)
+                EndMousePagingDrag(releaseCapture: false);
 
             if (isMarqueeSelectionPending)
                 GlobalMouseModeManager.SetMarqueeSelectionRectangle(this, null);
@@ -926,10 +926,10 @@ namespace Cloudless
             _annotationOverlayWindow?.EndAnnotationInput();
         }
 
-        private void EndPageControlDrag(bool releaseCapture)
+        private void EndMousePagingDrag(bool releaseCapture)
         {
-            isPageControlDragPending = false;
-            pageControlDragWindows = Array.Empty<MainWindow>();
+            isMousePagingDragPending = false;
+            mousePagingDragWindows = Array.Empty<MainWindow>();
             LostMouseCapture -= Window_LostMouseCapture;
             if (releaseCapture)
                 Mouse.Capture(null);
@@ -1842,7 +1842,7 @@ namespace Cloudless
 
             if (key == Key.LeftCtrl || key == Key.RightCtrl)
             {
-                if (_mouseModeRadialWindow == null && !isPanningImage && ImageDisplay.IsMouseOver && !MouseControlMode && !MouseCommandMode)
+                if (_mouseModeRadialWindow == null && !isPanningImage && ImageDisplay.IsMouseOver && !MouseExplorationMode && !MouseCommandMode)
                 {
                     this.Cursor = Cursors.Hand;
                 }
@@ -1954,7 +1954,7 @@ namespace Cloudless
 
             if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Paging)
             {
-                HandlePageControlMouseWheel(e.Delta);
+                HandleMousePagingWheel(e.Delta);
                 e.Handled = true;
                 return;
             }
@@ -2017,7 +2017,7 @@ namespace Cloudless
 
             bool comicScrollMode = Cloudless.Properties.Settings.Default.ComicModeMouseControlScroll;
 
-            if (MouseControlMode && comicScrollMode && isComicMode && imageTranslateTransform != null)
+            if (MouseExplorationMode && comicScrollMode && isComicMode && imageTranslateTransform != null)
             {
                 // In comic scroll mode, mouse wheel scrolls vertically.
                 imageTranslateTransform.Y += e.Delta > 0 ? 100 : -100;
@@ -2029,7 +2029,7 @@ namespace Cloudless
                 }
             }
 
-            else if (IsControlKeyDown() || MouseControlMode)
+            else if (IsControlKeyDown() || MouseExplorationMode)
             {
                 // If a video player is active, delegate zooming to it so it can handle airspace appropriately
                 var maybeVideo = VideoHost.Content as Cloudless.PluginBase.IVideoPlayer;
@@ -2090,7 +2090,7 @@ namespace Cloudless
             }
         }
 
-        internal void HandlePageControlMouseWheel(int delta)
+        internal void HandleMousePagingWheel(int delta)
         {
             if (delta == 0)
                 return;
@@ -2099,9 +2099,9 @@ namespace Cloudless
             int currentPageIndex = GetCurrentPageIndex();
             int targetPageIndex = (currentPageIndex - 1 + pageDirection + 20) % 20 + 1;
 
-            if (isPageControlDragPending)
+            if (isMousePagingDragPending)
             {
-                foreach (MainWindow window in pageControlDragWindows)
+                foreach (MainWindow window in mousePagingDragWindows)
                     window.AdvancePageForMouseCarry(pageDirection);
             }
 

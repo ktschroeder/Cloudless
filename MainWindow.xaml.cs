@@ -811,10 +811,10 @@ namespace Cloudless
             }
         }
 
-        public bool MouseControlMode => GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Exploration;
+        public bool MouseExplorationMode => GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Exploration;
         public bool MouseCommandMode => GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Selection;
         private Cursor? _mouseCommandCursor;
-        private Cursor? _pageControlCursor;
+        private Cursor? _mousePagingCursor;
         private Cursor? _arrangementCursor;
 
         internal static bool ShouldPanImageOnLeftMouseDown(CloudlessMouseMode mode, ModifierKeys modifiers)
@@ -926,7 +926,7 @@ namespace Cloudless
         {
             CloudlessMouseMode.Exploration => Cursors.ScrollAll,
             CloudlessMouseMode.Selection => GetMouseCommandCursor(),
-            CloudlessMouseMode.Paging => GetPageControlCursor(),
+            CloudlessMouseMode.Paging => GetMousePagingCursor(),
             CloudlessMouseMode.Arrangement => GetArrangementCursor(),
             CloudlessMouseMode.Annotation => _annotationOverlayWindow?.AnnotationCursor ?? Cursors.Pen,
             CloudlessMouseMode.Spotlight => GetSpotlightCursor(),
@@ -1022,10 +1022,10 @@ namespace Cloudless
             return _mouseCommandCursor;
         }
 
-        private Cursor GetPageControlCursor()
+        private Cursor GetMousePagingCursor()
         {
-            if (_pageControlCursor != null)
-                return _pageControlCursor;
+            if (_mousePagingCursor != null)
+                return _mousePagingCursor;
 
             try
             {
@@ -1035,14 +1035,14 @@ namespace Cloudless
                     return Cursors.ScrollNS;
 
                 using (streamInfo.Stream)
-                    _pageControlCursor = new Cursor(streamInfo.Stream);
+                    _mousePagingCursor = new Cursor(streamInfo.Stream);
             }
             catch (IOException)
             {
-                _pageControlCursor = Cursors.ScrollNS;
+                _mousePagingCursor = Cursors.ScrollNS;
             }
 
-            return _pageControlCursor;
+            return _mousePagingCursor;
         }
 
         private Cursor GetArrangementCursor()
@@ -1433,9 +1433,9 @@ namespace Cloudless
             string modeName = mode switch
             {
                 CloudlessMouseMode.Normal => "Standard",
-                CloudlessMouseMode.Exploration => "Exploration",
+                CloudlessMouseMode.Exploration => "Mouse Exploration",
                 CloudlessMouseMode.Selection => "Selection",
-                CloudlessMouseMode.Paging => "Paging",
+                CloudlessMouseMode.Paging => "Mouse Paging",
                 CloudlessMouseMode.Arrangement => "Arrangement",
                 CloudlessMouseMode.Annotation => "Annotation",
                 CloudlessMouseMode.Magnifier => "Magnifier",

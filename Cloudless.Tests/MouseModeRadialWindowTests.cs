@@ -8,10 +8,10 @@ public sealed class MouseModeRadialWindowTests
 {
     [Theory]
     [InlineData(0, -80, "Normal")]
-    [InlineData(80, -80, "Control")]
+    [InlineData(80, -80, "Exploration")]
     [InlineData(80, 40, "Selection")]
     [InlineData(0, 80, "Arrangement")]
-    [InlineData(-80, 80, "PageControl")]
+    [InlineData(-80, 80, "Paging")]
     [InlineData(-80, -80, "Annotation")]
     [InlineData(80, 0, "Spotlight")]
     [InlineData(-80, 0, "Magnifier")]
@@ -43,7 +43,7 @@ public sealed class MouseModeRadialWindowTests
 
     [Theory]
     [InlineData(true, "Normal", true)]
-    [InlineData(true, "Control", true)]
+    [InlineData(true, "Exploration", true)]
     [InlineData(true, "Selection", false)]
     [InlineData(false, "Normal", false)]
     public void VideoClickPlaybackIsLimitedToConfiguredMouseModes(bool settingEnabled, string modeName, bool expected)

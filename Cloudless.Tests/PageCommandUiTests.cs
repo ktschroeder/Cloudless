@@ -226,7 +226,7 @@ public sealed class PageCommandUiTests
     }
 
     [Fact]
-    public void PageControlModeWheelCyclesPagesAndWrapsAtTheEnds()
+    public void MousePagingModeWheelCyclesPagesAndWrapsAtTheEnds()
     {
         RunOnStaThread(() =>
         {
@@ -241,13 +241,13 @@ public sealed class PageCommandUiTests
                 var pageOneWindow = CreateMediaWindow(1, "page-one.jpg");
                 GlobalMouseModeManager.SetMode(CloudlessMouseMode.Paging);
 
-                pageTwentyWindow.HandlePageControlMouseWheel(-120);
+                pageTwentyWindow.HandleMousePagingWheel(-120);
 
                 Assert.Equal(1, settings.CurrentPage);
                 Assert.False(pageTwentyWindow.IsVisible);
                 Assert.True(pageOneWindow.IsVisible);
 
-                pageOneWindow.HandlePageControlMouseWheel(120);
+                pageOneWindow.HandleMousePagingWheel(120);
 
                 Assert.Equal(20, settings.CurrentPage);
                 Assert.True(pageTwentyWindow.IsVisible);
@@ -265,7 +265,7 @@ public sealed class PageCommandUiTests
     }
 
     [Fact]
-    public void PageControlModeCarriesSelectionByTheSamePageDelta()
+    public void MousePagingModeCarriesSelectionByTheSamePageDelta()
     {
         RunOnStaThread(() =>
         {
@@ -282,21 +282,21 @@ public sealed class PageCommandUiTests
                 GlobalMouseModeManager.SelectWindow(selectedWindowOnPageOne);
                 GlobalMouseModeManager.SelectWindow(draggedWindowOnPageTwo);
                 GlobalMouseModeManager.SetMode(CloudlessMouseMode.Paging);
-                SetField(draggedWindowOnPageTwo, "isPageControlDragPending", true);
-                SetField(draggedWindowOnPageTwo, "pageControlDragWindows", new[]
+                SetField(draggedWindowOnPageTwo, "isMousePagingDragPending", true);
+                SetField(draggedWindowOnPageTwo, "mousePagingDragWindows", new[]
                 {
                     selectedWindowOnPageOne,
                     draggedWindowOnPageTwo
                 });
 
-                draggedWindowOnPageTwo.HandlePageControlMouseWheel(-120);
+                draggedWindowOnPageTwo.HandleMousePagingWheel(-120);
 
                 Assert.Equal(3, settings.CurrentPage);
                 Assert.Equal(2, GetPageIndex(selectedWindowOnPageOne));
                 Assert.Equal(3, GetPageIndex(draggedWindowOnPageTwo));
                 Assert.Equal(1, GetPageIndex(draggedWindowOnPageTwo) - GetPageIndex(selectedWindowOnPageOne));
 
-                draggedWindowOnPageTwo.HandlePageControlMouseWheel(-120);
+                draggedWindowOnPageTwo.HandleMousePagingWheel(-120);
 
                 Assert.Equal(4, settings.CurrentPage);
                 Assert.Equal(3, GetPageIndex(selectedWindowOnPageOne));

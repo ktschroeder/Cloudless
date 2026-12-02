@@ -333,7 +333,7 @@ namespace Cloudless
                 isPanningImage = false;
                 RefreshGlobalMouseModeCursor();
             }
-            else if (!MouseControlMode && !MouseCommandMode)
+            else if (!MouseExplorationMode && !MouseCommandMode)
             {
                 // Revert to open hand cursor when mouse is released, if still applicable
                 if (Keyboard.Modifiers == ModifierKeys.Control && ImageDisplay.IsMouseOver)

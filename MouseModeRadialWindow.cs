@@ -198,9 +198,9 @@ namespace Cloudless
             canvas.Children.Add(_cursorLine);
 
             AddChoice(canvas, centerPosition, sectorPaths[6], CloudlessMouseMode.Normal, "➤", "Standard", 6);
-            AddChoice(canvas, centerPosition, sectorPaths[7], CloudlessMouseMode.Exploration, "✥", "Exploration", 7);
+            AddChoice(canvas, centerPosition, sectorPaths[7], CloudlessMouseMode.Exploration, "✥", "Mouse Exploration", 7);
             AddChoice(canvas, centerPosition, sectorPaths[1], CloudlessMouseMode.Selection, "⌖", "Selection", 1);
-            AddChoice(canvas, centerPosition, sectorPaths[3], CloudlessMouseMode.Paging, "↕", "Paging", 3);
+            AddChoice(canvas, centerPosition, sectorPaths[3], CloudlessMouseMode.Paging, "↕", "Mouse Paging", 3);
             AddChoice(canvas, centerPosition, sectorPaths[2], CloudlessMouseMode.Arrangement, "✣", "Arrangement", 2);
             AddChoice(canvas, centerPosition, sectorPaths[5], CloudlessMouseMode.Annotation, "✎", "Annotation", 5);
             AddChoice(canvas, centerPosition, sectorPaths[0], CloudlessMouseMode.Spotlight, "◉", "Spotlight", 0);

@@ -99,7 +99,7 @@ namespace Cloudless
             settings.StartOnWindowsStart = configurationWindow.StartOnWindowsStart;
             settings.MouseLongPressMS = configurationWindow.MouseLongHoldMs;
             settings.PreloadImages = configurationWindow.PreloadImages;
-            settings.ComicModeMouseControlScroll = configurationWindow.ComicModeMouseControlScroll;
+            settings.ComicModeMouseControlScroll = configurationWindow.ComicModeMouseExplorationScroll;
             settings.FilmStripCloseAfterward = configurationWindow.FilmStripCloseAfterward;
             settings.FilmStripOpenImageInNewWindow = configurationWindow.FilmStripOpenImageInNewWindow;
             settings.StartVideosMuted = configurationWindow.StartVideosMuted;

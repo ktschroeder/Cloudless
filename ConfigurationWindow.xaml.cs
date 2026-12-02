@@ -47,7 +47,7 @@ namespace Cloudless
         public bool StartOnWindowsStart { get; private set; }
         public int MouseLongHoldMs { get; private set; }
         public bool PreloadImages { get; private set; }
-        public bool ComicModeMouseControlScroll { get; private set; }
+        public bool ComicModeMouseExplorationScroll { get; private set; }
         public bool FilmStripCloseAfterward { get; private set; }
         public bool FilmStripOpenImageInNewWindow { get; private set; }
         public bool StartVideosMuted { get; private set; }
@@ -131,9 +131,9 @@ namespace Cloudless
             PreloadImagesCheckbox.IsChecked = currentPreloadImagesCheckbox;
             PreloadImages = currentPreloadImagesCheckbox;
 
-            var currentComicModeMouseControlScroll = Cloudless.Properties.Settings.Default.ComicModeMouseControlScroll;
-            ComicModeMouseControlScrollCheckbox.IsChecked = currentComicModeMouseControlScroll;
-            ComicModeMouseControlScroll = currentComicModeMouseControlScroll;
+            var currentComicModeMouseExplorationScroll = Cloudless.Properties.Settings.Default.ComicModeMouseControlScroll;
+            ComicModeMouseExplorationScrollCheckbox.IsChecked = currentComicModeMouseExplorationScroll;
+            ComicModeMouseExplorationScroll = currentComicModeMouseExplorationScroll;
 
             var currentFilmStripCloseAfterward = Cloudless.Properties.Settings.Default.FilmStripCloseAfterward;
             FilmStripCloseAfterwardCheckbox.IsChecked = currentFilmStripCloseAfterward;
@@ -440,7 +440,7 @@ namespace Cloudless
             DisableZenMode = DisableZenModeCheckbox.IsChecked ?? false;
             StartOnWindowsStart = StartOnWindowsStartCheckbox.IsChecked ?? false;
             PreloadImages = PreloadImagesCheckbox.IsChecked ?? false;
-            ComicModeMouseControlScroll = ComicModeMouseControlScrollCheckbox.IsChecked ?? false;
+            ComicModeMouseExplorationScroll = ComicModeMouseExplorationScrollCheckbox.IsChecked ?? false;
             FilmStripCloseAfterward = FilmStripCloseAfterwardCheckbox.IsChecked ?? false;
             FilmStripOpenImageInNewWindow = FilmStripOpenImageInNewWindowCheckbox.IsChecked ?? false;
             StartVideosMuted = StartVideosMutedCheckbox.IsChecked ?? false;

@@ -174,7 +174,7 @@ public sealed class ConfigurationWindowSettingsTests
         AssertCheckbox(window, "DisableZenModeCheckbox", true);
         AssertCheckbox(window, "StartOnWindowsStartCheckbox", false);
         AssertCheckbox(window, "PreloadImagesCheckbox", false);
-        AssertCheckbox(window, "ComicModeMouseControlScrollCheckbox", false);
+        AssertCheckbox(window, "ComicModeMouseExplorationScrollCheckbox", false);
         AssertCheckbox(window, "FilmStripCloseAfterwardCheckbox", false);
         AssertCheckbox(window, "FilmStripOpenImageInNewWindowCheckbox", false);
         AssertCheckbox(window, "StartVideosMutedCheckbox", false);
@@ -210,7 +210,7 @@ public sealed class ConfigurationWindowSettingsTests
         SetCheckbox(window, "DisableZenModeCheckbox", false);
         SetCheckbox(window, "StartOnWindowsStartCheckbox", true);
         SetCheckbox(window, "PreloadImagesCheckbox", true);
-        SetCheckbox(window, "ComicModeMouseControlScrollCheckbox", true);
+        SetCheckbox(window, "ComicModeMouseExplorationScrollCheckbox", true);
         SetCheckbox(window, "FilmStripCloseAfterwardCheckbox", true);
         SetCheckbox(window, "FilmStripOpenImageInNewWindowCheckbox", true);
         SetCheckbox(window, "StartVideosMutedCheckbox", true);
@@ -244,7 +244,7 @@ public sealed class ConfigurationWindowSettingsTests
         Assert.True(window.StartOnWindowsStart);
         Assert.Equal(480, window.MouseLongHoldMs);
         Assert.True(window.PreloadImages);
-        Assert.True(window.ComicModeMouseControlScroll);
+        Assert.True(window.ComicModeMouseExplorationScroll);
         Assert.True(window.FilmStripCloseAfterward);
         Assert.True(window.FilmStripOpenImageInNewWindow);
         Assert.True(window.StartVideosMuted);

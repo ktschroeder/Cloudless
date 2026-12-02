@@ -56,7 +56,7 @@ Margin="0,2"/>
                                 <CheckBox x:Name="ResumeVideosFromPreviousPositionCheckbox" Content="Resume videos from their previous position when opened" Margin="0,2"/>
 
                                 <CheckBox x:Name="UseManualVideoControlsCheckbox" Content="Use only manual toggling of video controls UI (disable mouse-activated show)" Margin="0,2"/>
-                                <CheckBox x:Name="ToggleVideoPlaybackOnClickCheckbox" Content="Click video to toggle play/pause (Standard and Exploration Control modes)" Margin="0,2"/>
+                                <CheckBox x:Name="ToggleVideoPlaybackOnClickCheckbox" Content="Click video to toggle play/pause (Standard and Mouse Exploration modes)" Margin="0,2"/>
 
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,6">
                                     <CheckBox x:Name="AutoSelectSubtitleTrackCheckbox" Content="Auto-select first subtitle containing (case-insensitive):" ToolTip="Search subtitle track names case-insensitively." Margin="0,2"/>
@@ -132,8 +132,8 @@ Margin="0,2"/>
     Content="Make secondary windows slightly transparent" Margin="0,2"/>
                                 <CheckBox x:Name="ComicModeTopRightCheckbox" 
     Content="In comic mode, send pan to top-right (e.g. for manga). If this is unchecked, pan is sent to top-left." Margin="0,2"/>
-                                <CheckBox x:Name="ComicModeMouseControlScrollCheckbox" 
-    Content="In comic mode, in mouse control mode, use mousewheel to scroll image vertically (instead of zoom)" Margin="0,2"/>
+                                <CheckBox x:Name="ComicModeMouseExplorationScrollCheckbox"
+    Content="In comic mode, in mouse exploration mode, use mousewheel to scroll image vertically (instead of zoom)" Margin="0,2"/>
 
                                 <CheckBox x:Name="FilmStripCloseAfterwardCheckbox" 
 Content="Close filmstrip after using it to open an image" Margin="0,2"/>
