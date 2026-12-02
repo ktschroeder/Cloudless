@@ -24,6 +24,7 @@ public sealed class CropModeTests
             MainWindow? window = null;
             MainWindow? secondWindow = null;
             MainWindow? zoomWindow = null;
+            MainWindow? cropResizeWindow = null;
 
             try
             {
@@ -122,12 +123,40 @@ public sealed class CropModeTests
                 Assert.Equal(20, zoomWindow.imageScaleTransform.ScaleY);
                 Assert.True(Math.Abs(zoomWindow.imageTranslateTransform.X) > maxTranslateX);
                 Assert.True(Math.Abs(zoomWindow.imageTranslateTransform.Y) > maxTranslateY);
+                zoomWindow.Close();
+                zoomWindow = null;
+
+                cropResizeWindow = CreateExplorationWindow();
+                var cropImage = GetImageDisplay(cropResizeWindow);
+                cropImage.Source = new WriteableBitmap(800, 600, 96, 96, PixelFormats.Bgra32, null);
+                cropImage.Visibility = Visibility.Visible;
+                cropImage.Width = double.NaN;
+                cropImage.Height = double.NaN;
+                cropResizeWindow.imageScaleTransform!.ScaleX = 1.75;
+                cropResizeWindow.imageScaleTransform.ScaleY = 1.75;
+                cropResizeWindow.UpdateLayout();
+
+                InvokeCropMode(cropResizeWindow, true);
+                double cropImageWidth = cropImage.ActualWidth;
+                double cropImageHeight = cropImage.ActualHeight;
+                double cropScaleX = cropResizeWindow.imageScaleTransform.ScaleX;
+                double cropScaleY = cropResizeWindow.imageScaleTransform.ScaleY;
+
+                cropResizeWindow.Width += 160;
+                cropResizeWindow.Height += 100;
+                cropResizeWindow.UpdateLayout();
+
+                Assert.Equal(cropImageWidth, cropImage.ActualWidth, 5);
+                Assert.Equal(cropImageHeight, cropImage.ActualHeight, 5);
+                Assert.Equal(cropScaleX, cropResizeWindow.imageScaleTransform.ScaleX, 5);
+                Assert.Equal(cropScaleY, cropResizeWindow.imageScaleTransform.ScaleY, 5);
             }
             finally
             {
                 window?.Close();
                 secondWindow?.Close();
                 zoomWindow?.Close();
+                cropResizeWindow?.Close();
                 Cloudless.Properties.Settings.Default.DisableSmartZoom = originalDisableSmartZoom;
                 Cloudless.Properties.Settings.Default.DisplayMode = originalDisplayMode;
                 ThemeManager.ApplyThemeGlobalResources(string.Empty);

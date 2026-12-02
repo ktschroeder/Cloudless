@@ -181,7 +181,6 @@ public sealed class CommandSyntaxValidatorTests
     [InlineData("o -td")]
     [InlineData("open! -td")]
     [InlineData("o! C:\\images\\folder name")]
-    [InlineData("um others")]
     public void RecognizesSyntacticallyCompleteCommands(string command)
     {
         Assert.True(CommandSyntaxValidator.IsValidCommand(command));

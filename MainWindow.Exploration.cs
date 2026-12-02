@@ -906,6 +906,16 @@ namespace Cloudless
             else
                 isCropMode = !isCropMode;
 
+            if (isCropMode && ImageDisplay.Source is BitmapSource)
+            {
+                UpdateLayout();
+                if (ImageDisplay.ActualWidth > 0 && ImageDisplay.ActualHeight > 0)
+                {
+                    ImageDisplay.Width = ImageDisplay.ActualWidth;
+                    ImageDisplay.Height = ImageDisplay.ActualHeight;
+                }
+            }
+
             if (!isCropMode && isDrawingSelection)
                 ExitSelectionMode(silent: true);
 
