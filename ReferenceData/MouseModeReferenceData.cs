@@ -55,6 +55,7 @@ namespace Cloudless.ReferenceData
                 new ReferenceTab("Annotation", new List<ReferenceItem>
                 {
                     new ReferenceItem("Left-click and drag", "Draw/erase an annotation on the window."),
+                    new ReferenceItem("Ctrl + left-click and drag", "Draw a straight line segment; add Shift to constrain it horizontally or vertically."),
                     new ReferenceItem("Long-hold right-click", "Open annotation controls window to choose a color or size, use the eraser, clear annotations, or close the controls."),
                     new ReferenceItem("Ctrl Z", "Undo the last annotation action (draw/erase/clear)."),
                     new ReferenceItem("Ctrl Shift Z", "Redo the most recently undone annotation action (draw/erase/clear)."),

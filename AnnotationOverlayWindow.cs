@@ -47,6 +47,7 @@ internal sealed class AnnotationOverlayWindow : Window
     private bool _controlsVisible;
     private bool _sourceInitialized;
     private Polyline? _activeStroke;
+    private readonly List<Point> _activeStrokeSamples = new();
     private List<Stroke>? _eraseGestureOriginalStrokes;
 
     internal AnnotationOverlayWindow(MainWindow owner, Action openControls)
@@ -168,6 +169,7 @@ internal sealed class AnnotationOverlayWindow : Window
         };
         Stroke stroke = new(_activeStroke);
         _activeStroke.Points.Add(point);
+        _activeStrokeSamples.Add(point);
         _strokes.Add(stroke);
         _canvas.Children.Add(_activeStroke);
     }
@@ -180,7 +182,12 @@ internal sealed class AnnotationOverlayWindow : Window
         if (_isErasing)
             EraseAt(point);
         else if (_activeStroke != null)
-            _activeStroke.Points.Add(point);
+        {
+            _activeStrokeSamples.Add(point);
+            _activeStroke.Points.Clear();
+            foreach (Point strokePoint in GetAnnotationStrokePoints(_activeStrokeSamples, Keyboard.Modifiers))
+                _activeStroke.Points.Add(strokePoint);
+        }
     }
 
     internal void EndAnnotationInput()
@@ -199,9 +206,27 @@ internal sealed class AnnotationOverlayWindow : Window
             CommitHistoryAction(new(Array.Empty<StrokeEntry>(), _activeErasedStrokes.ToArray()));
 
         _activeStroke = null;
+        _activeStrokeSamples.Clear();
         _isErasing = false;
         _eraseGestureOriginalStrokes = null;
         _activeErasedStrokes.Clear();
+    }
+
+    internal static Point[] GetAnnotationStrokePoints(IReadOnlyList<Point> samples, ModifierKeys modifiers)
+    {
+        if (samples.Count < 2 || (modifiers & ModifierKeys.Control) == 0)
+            return samples.ToArray();
+
+        Point start = samples[0];
+        Point end = samples[^1];
+        if ((modifiers & ModifierKeys.Shift) != 0)
+        {
+            end = Math.Abs(end.X - start.X) >= Math.Abs(end.Y - start.Y)
+                ? new Point(end.X, start.Y)
+                : new Point(start.X, end.Y);
+        }
+
+        return new[] { start, end };
     }
 
     internal bool Undo()
