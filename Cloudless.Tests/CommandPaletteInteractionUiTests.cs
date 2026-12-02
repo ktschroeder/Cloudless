@@ -85,6 +85,54 @@ public sealed class CommandPaletteInteractionUiTests
     }
 
     [Fact]
+    public void PaletteClosedWithEscapeDoesNotReopenWhenOwnerReturnsFromSlideshowPage()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            var settings = Cloudless.Properties.Settings.Default;
+            var originalCurrentPage = settings.CurrentPage;
+            MainWindow? window = null;
+            try
+            {
+                settings.CurrentPage = 1;
+                window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                window.Show();
+                OpenPalette(window);
+
+                var openPalette = GetPalette(window);
+                Assert.True(openPalette.IsVisible);
+                RaiseKey(GetCommandTextBox(window), Key.Escape);
+                Assert.False(openPalette.IsVisible);
+                Assert.False(GetPalette(window).IsVisible);
+
+                window.HideWindowForPages();
+                window.RevealWindowForPages(fromSlideshow: true);
+                WaitForDispatcherCondition(
+                    () => window.WindowState == WindowState.Normal && !GetPalette(window).IsVisible,
+                    window.Dispatcher,
+                    "the owner to return from a slideshow page without reopening the command palette");
+
+                OpenPalette(window);
+                Assert.True(GetPalette(window).IsVisible);
+                window.HideWindowForPages();
+                window.RevealWindowForPages(fromSlideshow: true);
+                WaitForDispatcherCondition(
+                    () => window.WindowState == WindowState.Normal && GetPalette(window).IsVisible,
+                    window.Dispatcher,
+                    "an open command palette to remain open when its owner returns from a slideshow page");
+            }
+            finally
+            {
+                CloseTestWindows();
+                settings.CurrentPage = originalCurrentPage;
+                settings.Save();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
     public void MacroAutocompleteCyclesSubstringMatchesAndRecencyInBothDirections()
     {
         RunOnStaThread(() =>

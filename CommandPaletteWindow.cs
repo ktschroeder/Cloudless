@@ -12,6 +12,7 @@ namespace Cloudless
         private const int GWL_EXSTYLE = -20;
         private const int WS_EX_TOOLWINDOW = 0x00000080;
         private bool _ownerHandlersAttached;
+        private bool _wasVisibleBeforeOwnerMinimize;
 
         public CommandPaletteWindow(MainWindow mw)
         {
@@ -135,13 +136,17 @@ namespace Cloudless
             if (_ownerWindow == null) return;
             if (_ownerWindow.WindowState == WindowState.Minimized)
             {
+                _wasVisibleBeforeOwnerMinimize = IsVisible;
                 Hide();
                 return;
             }
 
             AlignToOwner(_ownerWindow);
-            if (!IsVisible)
+            if (_wasVisibleBeforeOwnerMinimize)
+            {
+                _wasVisibleBeforeOwnerMinimize = false;
                 Show();
+            }
         }
 
         private static RECT? GetMonitorWorkArea(IntPtr hwnd)
