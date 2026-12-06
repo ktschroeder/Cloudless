@@ -171,6 +171,14 @@ public sealed class CommandSuggestionProviderTests
     }
 
     [Fact]
+    public void SuggestsCommandsAfterThisPageGroupPrefix()
+    {
+        var suggestions = MainWindow.GetCommandCompletions("thispage s", "thispage s".Length);
+
+        Assert.Contains("thispage select", suggestions);
+    }
+
+    [Fact]
     public void DoesNotSuggestCommandValuesForOtherCustomCommandParameters()
     {
         Assert.Null(MainWindow.GetCommandCompletion("c3 set ", "c3 set ".Length));
@@ -189,7 +197,7 @@ public sealed class CommandSuggestionProviderTests
     public void ReturnsMultipleCommandSuggestionsInPreferredOrder()
     {
         Assert.Equal(
-            new[] { "close all", "close others", "close sel", "close empty" },
+            new[] { "close all", "close others", "close thispage", "close sel", "close empty" },
             MainWindow.GetCommandCompletions("close ", "close ".Length));
     }
 

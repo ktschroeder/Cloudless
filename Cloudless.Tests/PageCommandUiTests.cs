@@ -158,6 +158,75 @@ public sealed class PageCommandUiTests
     }
 
     [Fact]
+    public void ThisPageWrapperUsesTheCurrentlyShownPageRatherThanTheInvokerWindowPage()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            var settings = Cloudless.Properties.Settings.Default;
+            var originalCurrentPage = settings.CurrentPage;
+            try
+            {
+                settings.CurrentPage = 2;
+                var invoker = CreateMediaWindow(1, "thispage-invoker.jpg");
+                var firstOnShownPage = CreateMediaWindow(2, "thispage-first.jpg");
+                var secondOnShownPage = CreateMediaWindow(2, "thispage-second.jpg");
+                string? invokerInitialMessage = invoker.LastMessage;
+
+                invoker.ExecuteCommand("thispage echo thispage-wrapper-test").GetAwaiter().GetResult();
+
+                Assert.Equal(invokerInitialMessage, invoker.LastMessage);
+                Assert.Equal("echo: thispage-wrapper-test", firstOnShownPage.LastMessage);
+                Assert.Equal("echo: thispage-wrapper-test", secondOnShownPage.LastMessage);
+            }
+            finally
+            {
+                CloseTestWindows();
+                settings.CurrentPage = originalCurrentPage;
+                settings.Save();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
+    public void ThisPageTargetMinimizesAndUnminimizesOnlyWindowsOnTheCurrentlyShownPage()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            var settings = Cloudless.Properties.Settings.Default;
+            var originalCurrentPage = settings.CurrentPage;
+            try
+            {
+                settings.CurrentPage = 2;
+                var invoker = CreateMediaWindow(1, "thispage-target-invoker.jpg");
+                var onShownPage = CreateMediaWindow(2, "thispage-target-current.jpg");
+                var alsoOnShownPage = CreateMediaWindow(2, "thispage-target-also.jpg");
+
+                invoker.ExecuteCommand("m thispage").GetAwaiter().GetResult();
+
+                Assert.Equal(WindowState.Normal, invoker.WindowState);
+                Assert.Equal(WindowState.Minimized, onShownPage.WindowState);
+                Assert.Equal(WindowState.Minimized, alsoOnShownPage.WindowState);
+
+                invoker.ExecuteCommand("um thispage").GetAwaiter().GetResult();
+
+                Assert.Equal(WindowState.Normal, invoker.WindowState);
+                Assert.Equal(WindowState.Normal, onShownPage.WindowState);
+                Assert.Equal(WindowState.Normal, alsoOnShownPage.WindowState);
+            }
+            finally
+            {
+                CloseTestWindows();
+                settings.CurrentPage = originalCurrentPage;
+                settings.Save();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
     public void SelectionModeWheelCyclesOverlappingWindowsAndCtrlWheelChangesPages()
     {
         RunOnStaThread(() =>

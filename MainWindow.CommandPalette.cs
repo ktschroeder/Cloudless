@@ -18,6 +18,15 @@ namespace Cloudless
 {
     public partial class MainWindow : Window
     {
+        private enum CommandWindowGroup
+        {
+            All,
+            Others,
+            Selected,
+            Origin,
+            ThisPage
+        }
+
         // Current user-defined loop range for video playback. Null means use media bounds.
         private TimeSpan? _videoLoopStart = null;
         private TimeSpan? _videoLoopEnd = null;
@@ -1589,35 +1598,50 @@ namespace Cloudless
         private async Task<bool> ExecuteCommandWrapper(CommandParseResult parsed)
         {
             string command = parsed.GetArgument("wrappedCommand")!;
-            if (parsed.Operation == "command-wrapper-origin")
+            CommandWindowGroup group = parsed.Operation switch
             {
-                if (imageOriginalWorkspaceName == null)
-                {
-                    Message("This window does not have an origin workspace.");
-                    return true;
-                }
+                "command-wrapper-all" => CommandWindowGroup.All,
+                "command-wrapper-others" => CommandWindowGroup.Others,
+                "command-wrapper-origin" => CommandWindowGroup.Origin,
+                "command-wrapper-thispage" => CommandWindowGroup.ThisPage,
+                _ => throw new InvalidOperationException($"Unknown command wrapper: {parsed.Operation}")
+            };
 
-                var originWindows = Application.Current.Windows
-                    .OfType<MainWindow>()
-                    .Where(window => window.imageOriginalWorkspaceName != null &&
-                        window.imageOriginalWorkspaceName.Equals(imageOriginalWorkspaceName))
-                    .ToList();
-                foreach (MainWindow window in originWindows)
-                    await window.ExecuteCommand(command);
+            if (group == CommandWindowGroup.Origin && imageOriginalWorkspaceName == null)
+            {
+                Message("This window does not have an origin workspace.");
                 return true;
             }
 
-            await SendCommandToOthers(command);
-            if (parsed.Operation == "command-wrapper-all")
-                await ExecuteCommand(command);
+            foreach (MainWindow window in GetWindowsInGroup(group))
+                await window.ExecuteCommand(command);
             return true;
         }
 
         private async Task<bool> ExecuteSelectedCommand(string command)
         {
-            foreach (MainWindow window in GlobalMouseModeManager.GetSelectedWindows())
+            foreach (MainWindow window in GetWindowsInGroup(CommandWindowGroup.Selected))
                 await window.ExecuteCommand(command);
             return true;
+        }
+
+        private List<MainWindow> GetWindowsInGroup(CommandWindowGroup group)
+        {
+            List<MainWindow> windows = Application.Current.Windows.OfType<MainWindow>().ToList();
+            IEnumerable<MainWindow> groupWindows = group switch
+            {
+                CommandWindowGroup.All => windows,
+                CommandWindowGroup.Others => windows.Where(window => window != this),
+                CommandWindowGroup.Selected => GlobalMouseModeManager.GetSelectedWindows(),
+                CommandWindowGroup.Origin => windows.Where(window => imageOriginalWorkspaceName != null &&
+                    string.Equals(window.imageOriginalWorkspaceName, imageOriginalWorkspaceName, StringComparison.Ordinal)),
+                CommandWindowGroup.ThisPage => windows.Where(window => window.windowPageIndex == GetCurrentPageIndex()),
+                _ => Enumerable.Empty<MainWindow>()
+            };
+
+            return groupWindows
+                .OrderBy(window => window == this ? 1 : 0)
+                .ToList();
         }
 
         private async Task<bool> ExecuteImageNavigationCommand(CommandParseResult parsed)
@@ -1877,11 +1901,16 @@ namespace Cloudless
                     Close();
                     return true;
                 case "close-others":
-                    CloseAllOtherInstances();
+                    foreach (MainWindow targetWindow in GetWindowsInGroup(CommandWindowGroup.Others))
+                        targetWindow.Close();
+                    return true;
+                case "close-thispage":
+                    foreach (MainWindow targetWindow in GetWindowsInGroup(CommandWindowGroup.ThisPage))
+                        targetWindow.Close();
                     return true;
                 case "close-selected":
-                    foreach (MainWindow selectedWindow in GlobalMouseModeManager.GetSelectedWindows())
-                        selectedWindow.Close();
+                    foreach (MainWindow targetWindow in GetWindowsInGroup(CommandWindowGroup.Selected))
+                        targetWindow.Close();
                     return true;
                 case "close-empty":
                     CloseEmptyInstances();
@@ -1914,14 +1943,19 @@ namespace Cloudless
                     MinimizeWindow();
                     return true;
                 case "minimize-others":
-                    MinimizeAllOtherInstances();
+                    foreach (MainWindow targetWindow in GetWindowsInGroup(CommandWindowGroup.Others))
+                        targetWindow.WindowState = WindowState.Minimized;
+                    return true;
+                case "minimize-thispage":
+                    foreach (MainWindow targetWindow in GetWindowsInGroup(CommandWindowGroup.ThisPage))
+                        targetWindow.MinimizeWindow();
                     return true;
                 case "minimize-origin":
                     MinimizeWorkspaceOriginInstances();
                     return true;
                 case "minimize-selected":
-                    foreach (MainWindow selectedWindow in GlobalMouseModeManager.GetSelectedWindows())
-                        selectedWindow.MinimizeWindow();
+                    foreach (MainWindow targetWindow in GetWindowsInGroup(CommandWindowGroup.Selected))
+                        targetWindow.MinimizeWindow();
                     return true;
                 case "unminimize-all":
                     UnminimizeAllOtherInstances();
@@ -1931,13 +1965,24 @@ namespace Cloudless
                         WindowState = WindowState.Normal;
                     return true;
                 case "unminimize-others":
-                    UnminimizeAllOtherInstances();
+                    foreach (MainWindow targetWindow in GetWindowsInGroup(CommandWindowGroup.Others))
+                    {
+                        if (targetWindow.WindowState == WindowState.Minimized)
+                            targetWindow.WindowState = WindowState.Normal;
+                    }
+                    return true;
+                case "unminimize-thispage":
+                    foreach (MainWindow targetWindow in GetWindowsInGroup(CommandWindowGroup.ThisPage))
+                    {
+                        if (targetWindow.WindowState == WindowState.Minimized)
+                            targetWindow.WindowState = WindowState.Normal;
+                    }
                     return true;
                 case "unminimize-origin":
                     UnminimizeWorkspaceOriginInstances();
                     return true;
                 case "unminimize-selected":
-                    foreach (MainWindow selectedWindow in GlobalMouseModeManager.GetSelectedWindows())
+                    foreach (MainWindow selectedWindow in GetWindowsInGroup(CommandWindowGroup.Selected))
                     {
                         if (selectedWindow.WindowState == WindowState.Minimized)
                             selectedWindow.WindowState = WindowState.Normal;

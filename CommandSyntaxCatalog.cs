@@ -173,6 +173,7 @@ internal static class CommandSyntaxCatalog
     private static readonly CommandToken UnminimizeRoot = CommandToken.LiteralWithHiddenAlias("command", "unminimize", "um");
     private static readonly CommandToken AllAction = CommandToken.Literal("scope", "all");
     private static readonly CommandToken OthersAction = CommandToken.Literal("scope", "others");
+    private static readonly CommandToken ThisPageAction = CommandToken.Literal("scope", "thispage");
     private static readonly CommandToken EmptyAction = CommandToken.Literal("scope", "empty");
     private static readonly CommandToken OriginAction = CommandToken.Literal("scope", "origin");
     private static readonly CommandToken ShutdownRoot = CommandToken.Literal("command", "shutdown", "sd");
@@ -233,6 +234,7 @@ internal static class CommandSyntaxCatalog
     private static readonly CommandToken OthersWrapperRoot = CommandToken.Literal("wrapper", "others");
     private static readonly CommandToken SelectedWrapperRoot = CommandToken.Literal("wrapper", "sel");
     private static readonly CommandToken OriginWrapperRoot = CommandToken.Literal("wrapper", "origin");
+    private static readonly CommandToken ThisPageWrapperRoot = CommandToken.Literal("wrapper", "thispage");
     private static readonly CommandToken WrappedCommand = CommandToken.ArgumentRest("wrappedCommand", value => !string.IsNullOrWhiteSpace(value), displayText: "[command]");
     private static readonly CommandDefinition[] Definitions = CreateDefinitions();
 
@@ -306,7 +308,8 @@ internal static class CommandSyntaxCatalog
 
         int consumedTokens;
         if (AllWrapperRoot.TryMatch(tokens[0], out _) || OthersWrapperRoot.TryMatch(tokens[0], out _) ||
-            SelectedWrapperRoot.TryMatch(tokens[0], out _) || OriginWrapperRoot.TryMatch(tokens[0], out _))
+            SelectedWrapperRoot.TryMatch(tokens[0], out _) || OriginWrapperRoot.TryMatch(tokens[0], out _) ||
+            ThisPageWrapperRoot.TryMatch(tokens[0], out _))
             consumedTokens = 1;
         else if (MacroRoot.TryMatch(tokens[0], out _) && tokens.Length >= 4 && MacroRecord.TryMatch(tokens[1], out _))
             consumedTokens = 3;
@@ -726,6 +729,7 @@ internal static class CommandSyntaxCatalog
             new CommandForm("close-window", "Close this window.", CloseRoot),
             new CommandForm("close-all", "Close all windows.", CloseRoot, AllAction),
             new CommandForm("close-others", "Close all other windows.", CloseRoot, OthersAction),
+            new CommandForm("close-thispage", "Close all windows on the currently shown page.", CloseRoot, ThisPageAction),
             new CommandForm("close-selected", "Close all selected windows.", CloseRoot, SelectedAction),
             new CommandForm("close-empty", "Close all empty windows.", CloseRoot, EmptyAction),
             new CommandForm("close-origin", "Close windows from this window's workspace origin.", CloseOriginRoot, OriginAction),
@@ -740,11 +744,13 @@ internal static class CommandSyntaxCatalog
             new CommandForm("minimize-all", "Minimize all windows.", MinimizeRoot, AllAction),
             new CommandForm("minimize-window", "Minimize this window.", MinimizeRoot),
             new CommandForm("minimize-others", "Minimize all other windows.", MinimizeRoot, OthersAction),
+            new CommandForm("minimize-thispage", "Minimize all windows on the currently shown page.", MinimizeRoot, ThisPageAction),
             new CommandForm("minimize-origin", "Minimize windows from this window's workspace origin.", MinimizeRoot, OriginAction),
             new CommandForm("minimize-selected", "Minimize all selected windows.", MinimizeRoot, SelectedAction),
             new CommandForm("unminimize-all", "Unminimize all windows.", UnminimizeRoot, AllAction),
             new CommandForm("unminimize-window", "Unminimize this window.", UnminimizeRoot),
             new CommandForm("unminimize-others", "Unminimize all other windows.", UnminimizeRoot, OthersAction),
+            new CommandForm("unminimize-thispage", "Unminimize all windows on the currently shown page.", UnminimizeRoot, ThisPageAction),
             new CommandForm("unminimize-origin", "Unminimize windows from this window's workspace origin.", UnminimizeRoot, OriginAction),
             new CommandForm("unminimize-selected", "Unminimize all selected windows.", UnminimizeRoot, SelectedAction),
             new CommandForm("shutdown", "Close all Cloudless instances and shut down the background process.", ShutdownRoot),
@@ -954,7 +960,8 @@ internal static class CommandSyntaxCatalog
         {
             new CommandForm("command-wrapper-all", "Execute the command on each other window and then this window.", AllWrapperRoot, WrappedCommand),
             new CommandForm("command-wrapper-others", "Execute the command on each other window.", OthersWrapperRoot, WrappedCommand),
-            new CommandForm("command-wrapper-origin", "Execute the command on windows from this window's workspace origin.", OriginWrapperRoot, WrappedCommand)
+            new CommandForm("command-wrapper-origin", "Execute the command on windows from this window's workspace origin.", OriginWrapperRoot, WrappedCommand),
+            new CommandForm("command-wrapper-thispage", "Execute the command on windows on the currently shown page.", ThisPageWrapperRoot, WrappedCommand)
         };
 
         return new[]
@@ -1045,7 +1052,7 @@ internal static class CommandSyntaxCatalog
                 customCommandForms),
             new CommandDefinition(
                 "command-wrappers",
-                "Usage: all [command], others [command], or sel [command]",
+                "Usage: all [command], others [command], sel [command], or thispage [command]",
                 commandWrapperForms)
         };
     }
