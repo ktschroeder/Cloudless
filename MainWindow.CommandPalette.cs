@@ -1782,7 +1782,10 @@ namespace Cloudless
                         : SlideshowManager.UseTriggers ? "trigger-based" : "without an interval";
                     string shuffle = SlideshowManager.IsShuffle ? "on" : "off";
                     string triggers = SlideshowManager.UseTriggers ? "on" : "off";
-                    Message($"Slideshow is {state}; interval: {interval}; shuffle: {shuffle}; triggers: {triggers}.");
+                    string nextTrigger = GetNextTriggerCountdown() is string countdown
+                        ? $"; next trigger in {countdown}"
+                        : string.Empty;
+                    Message($"Slideshow is {state}; interval: {interval}; shuffle: {shuffle}; triggers: {triggers}{nextTrigger}.");
                     return true;
                 case "slideshow-stop":
                     StopSlideshow();
@@ -1817,6 +1820,44 @@ namespace Cloudless
                 default:
                     return false;
             }
+        }
+
+        private string? GetNextTriggerCountdown()
+        {
+            if (!SlideshowManager.UseTriggers || SlideshowManager.IsPaused)
+                return null;
+
+            TimeSpan? earliestRemaining = null;
+            foreach (MainWindow triggerWindow in Application.Current.Windows.OfType<MainWindow>())
+            {
+                if (triggerWindow.GetSlideshowTriggerCount() <= 0 ||
+                    triggerWindow.VideoHost.Content is not Cloudless.PluginBase.IVideoPlayer videoPlayer)
+                    continue;
+
+                try
+                {
+                    if (videoPlayer.IsPaused())
+                        continue;
+
+                    TimeSpan triggerEnd = triggerWindow.VideoLoopEnd ?? videoPlayer.GetDuration();
+                    if (triggerEnd <= TimeSpan.Zero)
+                        continue;
+
+                    double remainingMilliseconds = triggerEnd.TotalMilliseconds - videoPlayer.GetPosition().TotalMilliseconds;
+                    if (triggerWindow.SelectedVideoLoopMode == VideoLoopMode.Stop)
+                        remainingMilliseconds -= Math.Min(550, triggerEnd.TotalMilliseconds / 2);
+
+                    TimeSpan remaining = TimeSpan.FromMilliseconds(Math.Max(0, remainingMilliseconds));
+                    if (!earliestRemaining.HasValue || remaining < earliestRemaining.Value)
+                        earliestRemaining = remaining;
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Could not estimate slideshow trigger time: {ex.Message}");
+                }
+            }
+
+            return earliestRemaining.HasValue ? FormatTimeSpan(earliestRemaining.Value) : null;
         }
 
         private bool ExecuteGeneralAction(string? operation)
