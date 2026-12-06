@@ -34,6 +34,7 @@ namespace Cloudless
         private DispatcherTimer? _zOrderRestoreTimer;
         private DispatcherTimer? _liveSeekTimer;
         private double _pendingSeekPositionMs;
+        private double? _lastLiveSeekPositionMs;
         // Track the previous position to detect rising-edge (when video enters end zone)
         private long _previousTriggerDetectionPositionMs = -1;
         private const long TRIGGER_END_THRESHOLD_MS = 50;
@@ -58,7 +59,7 @@ namespace Cloudless
 
             _liveSeekTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
             {
-                Interval = TimeSpan.FromMilliseconds(75)
+                Interval = TimeSpan.FromMilliseconds(50)
             };
             _liveSeekTimer.Tick += LiveSeekTimer_Tick;
             Closed += (_, _) => StopLiveSeekTimer();
@@ -1046,12 +1047,16 @@ namespace Cloudless
 
         private void ScheduleLiveSeek(double value)
         {
-            if (_ownerWindow?.VideoHost.Content is not IVideoPlayer)
+            if (_ownerWindow?.VideoHost.Content is not IVideoPlayer videoPlayer)
                 return;
 
             _pendingSeekPositionMs = Math.Clamp(value, SeekingSlider.Minimum, SeekingSlider.Maximum);
             if (_liveSeekTimer?.IsEnabled == false)
+            {
+                ApplyLiveSeek(videoPlayer, _pendingSeekPositionMs);
+                _lastLiveSeekPositionMs = _pendingSeekPositionMs;
                 _liveSeekTimer.Start();
+            }
         }
 
         private void LiveSeekTimer_Tick(object? sender, EventArgs e)
@@ -1062,14 +1067,24 @@ namespace Cloudless
                 return;
             }
 
-            TimeSpan targetPosition = _ownerWindow.NormalizeVideoSeekTarget(
-                videoPlayer, TimeSpan.FromMilliseconds(_pendingSeekPositionMs));
+            if (_lastLiveSeekPositionMs == _pendingSeekPositionMs)
+                return;
+
+            ApplyLiveSeek(videoPlayer, _pendingSeekPositionMs);
+            _lastLiveSeekPositionMs = _pendingSeekPositionMs;
+        }
+
+        private void ApplyLiveSeek(IVideoPlayer videoPlayer, double positionMilliseconds)
+        {
+            TimeSpan targetPosition = _ownerWindow!.NormalizeVideoSeekTarget(
+                videoPlayer, TimeSpan.FromMilliseconds(positionMilliseconds));
             videoPlayer.SeekTo(targetPosition);
         }
 
         private void StopLiveSeekTimer()
         {
             _liveSeekTimer?.Stop();
+            _lastLiveSeekPositionMs = null;
         }
 
         // Volume control handlers
