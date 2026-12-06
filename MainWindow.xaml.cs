@@ -26,7 +26,7 @@ namespace Cloudless
 #if DEBUG
         public const bool LOCAL_DEV = true;  // never gets hit TODO
 #else
-        public const bool LOCAL_DEV = false;
+        public const bool LOCAL_DEV = true;
 #endif
 
 

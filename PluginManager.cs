@@ -81,9 +81,13 @@ namespace Cloudless
         private static string FindDevelopmentPluginPath(params string[] relativePaths)
         {
             string startDirectory = Path.GetDirectoryName(typeof(PluginManager).Assembly.Location) ?? AppContext.BaseDirectory;
+            string hostConfiguration = Directory.GetParent(startDirectory)?.Name ?? string.Empty;
+            IEnumerable<string> orderedRelativePaths = relativePaths
+                .OrderByDescending(relativePath => relativePath.Split('\\', '/').Contains(hostConfiguration, StringComparer.OrdinalIgnoreCase));
+
             for (var directory = new DirectoryInfo(startDirectory); directory != null; directory = directory.Parent)
             {
-                foreach (var relativePath in relativePaths)
+                foreach (var relativePath in orderedRelativePaths)
                 {
                     string candidate = Path.GetFullPath(Path.Combine(
                         directory.FullName,

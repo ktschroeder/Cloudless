@@ -43,29 +43,29 @@
     </Window.Resources>
 
     <Grid Margin="16">
-    <Border Background="{DynamicResource OverlayBackground}"
+        <Border Background="{DynamicResource OverlayBackground}"
             Padding="8" 
             CornerRadius="4,4,0,0"
             BorderBrush="{DynamicResource ControlBorderBrush}"
             BorderThickness="1,1,1,0">
-        <Border.Effect>
-            <DropShadowEffect Color="Black" BlurRadius="16" ShadowDepth="0" Opacity="0.55"/>
-        </Border.Effect>
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
+            <Border.Effect>
+                <DropShadowEffect Color="Black" BlurRadius="16" ShadowDepth="0" Opacity="0.55"/>
+            </Border.Effect>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-            <!-- Progress Bar -->
-            <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3">
-                <Slider x:Name="SeekingSlider" 
+                <!-- Progress Bar -->
+                <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3">
+                    <Slider x:Name="SeekingSlider" 
                         Minimum="0" 
                         Maximum="100" 
                         Value="0"
@@ -74,29 +74,29 @@
                         PreviewMouseDown="SeekingSlider_PreviewMouseDown"
                         PreviewMouseUp="SeekingSlider_PreviewMouseUp"/>
 
-                <!-- Overlay canvas for static loop start/end markers -->
-                <Canvas x:Name="MarkerCanvas" IsHitTestVisible="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                    <Rectangle x:Name="StartMarker" Width="3" Height="14" Visibility="Collapsed" Fill="{DynamicResource LoopStartIndicatorBrush}" RadiusX="1" RadiusY="1" />
-                    <!-- Flag marker: small gold chevron for quick-seek flag -->
-                    <Polygon x:Name="FlagMarker" Points="0,0 7,7 14,0 11,0 7,4 3,0" Visibility="Collapsed" Fill="{DynamicResource FlagIndicatorBrush}" Width="14" Height="7" IsHitTestVisible="False" Canvas.ZIndex="100" />
-                    <!-- Trigger marker: blue 'T' placed at the trigger time. Placed before EndMarker so EndMarker remains on top when both present. -->
-                    <TextBlock x:Name="TriggerMarker" Text="T" Width="27" Height="27" Visibility="Collapsed" Foreground="{DynamicResource TriggerIndicatorBrush}" FontWeight="Bold" FontSize="27" FontFamily="Segoe UI Black" TextAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
-                    <Rectangle x:Name="EndMarker" Width="3" Height="14" Visibility="Collapsed" Fill="{DynamicResource LoopEndIndicatorBrush}" RadiusX="1" RadiusY="1" />
-                </Canvas>
-            </Grid>
+                    <!-- Overlay canvas for static loop start/end markers -->
+                    <Canvas x:Name="MarkerCanvas" IsHitTestVisible="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                        <Rectangle x:Name="StartMarker" Width="3" Height="14" Visibility="Collapsed" Fill="{DynamicResource LoopStartIndicatorBrush}" RadiusX="1" RadiusY="1" />
+                        <!-- Flag marker: small gold chevron for quick-seek flag -->
+                        <Polygon x:Name="FlagMarker" Points="0,0 7,7 14,0 11,0 7,4 3,0" Visibility="Collapsed" Fill="{DynamicResource FlagIndicatorBrush}" Width="14" Height="7" IsHitTestVisible="False" Canvas.ZIndex="100" />
+                        <!-- Trigger marker: blue 'T' placed at the trigger time. Placed before EndMarker so EndMarker remains on top when both present. -->
+                        <TextBlock x:Name="TriggerMarker" Text="T" Width="27" Height="27" Visibility="Collapsed" Foreground="{DynamicResource TriggerIndicatorBrush}" FontWeight="Bold" FontSize="27" FontFamily="Segoe UI Black" TextAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+                        <Rectangle x:Name="EndMarker" Width="3" Height="14" Visibility="Collapsed" Fill="{DynamicResource LoopEndIndicatorBrush}" RadiusX="1" RadiusY="1" />
+                    </Canvas>
+                </Grid>
 
-            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3"
+                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3"
                         Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <Button x:Name="SeekBack5MinutesButton" Content="5m &lt;&lt;&lt;" Tag="-300" ToolTip="Seek backward 5 minutes" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
-                <Button x:Name="SeekBack30SecondsButton" Content="30s &lt;&lt;" Tag="-30" ToolTip="Seek backward 30 seconds" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
-                <Button x:Name="SeekBack5SecondsButton" Content="5s &lt;" Tag="-5" ToolTip="Seek backward 5 seconds" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
-                <Button x:Name="SeekForward5SecondsButton" Content="&gt; 5s" Tag="5" ToolTip="Seek forward 5 seconds" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
-                <Button x:Name="SeekForward30SecondsButton" Content="&gt;&gt; 30s" Tag="30" ToolTip="Seek forward 30 seconds" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
-                <Button x:Name="SeekForward5MinutesButton" Content="&gt;&gt;&gt; 5m" Tag="300" ToolTip="Seek forward 5 minutes" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
-            </StackPanel>
+                    <Button x:Name="SeekBack5MinutesButton" Content="5m &lt;&lt;&lt;" Tag="-300" ToolTip="Seek backward 5 minutes" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
+                    <Button x:Name="SeekBack30SecondsButton" Content="30s &lt;&lt;" Tag="-30" ToolTip="Seek backward 30 seconds" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
+                    <Button x:Name="SeekBack5SecondsButton" Content="5s &lt;" Tag="-5" ToolTip="Seek backward 5 seconds" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
+                    <Button x:Name="SeekForward5SecondsButton" Content="&gt; 5s" Tag="5" ToolTip="Seek forward 5 seconds" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
+                    <Button x:Name="SeekForward30SecondsButton" Content="&gt;&gt; 30s" Tag="30" ToolTip="Seek forward 30 seconds" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
+                    <Button x:Name="SeekForward5MinutesButton" Content="&gt;&gt;&gt; 5m" Tag="300" ToolTip="Seek forward 5 minutes" Height="20" MinWidth="64" Padding="8,0" Margin="2" Click="SeekRelativeButton_Click"/>
+                </StackPanel>
 
-            <!-- Current Time -->
-            <TextBlock x:Name="CurrentTimeText" 
+                <!-- Current Time -->
+                <TextBlock x:Name="CurrentTimeText" 
                        Grid.Row="2" 
                        Grid.Column="0"
                        Text="0:00"
@@ -105,8 +105,8 @@
                        VerticalAlignment="Center"
                        Margin="0,0,8,0"/>
 
-            <!-- Duration -->
-            <TextBlock x:Name="DurationText" 
+                <!-- Duration -->
+                <TextBlock x:Name="DurationText" 
                        Grid.Row="2" 
                        Grid.Column="2"
                        Text="0:00"
@@ -115,23 +115,23 @@
                        VerticalAlignment="Center"
                        Margin="8,0,0,0"/>
 
-            <!-- Volume controls (center area) -->
-            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0,8,0">
-                <!-- Play/Pause button -->
-                <Button x:Name="PlayPauseButton" Width="65" Height="22" Padding="0" Margin="0,0,6,0" Click="PlayPauseButton_Click" ToolTip="Play/Pause" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">Pause</Button>
-                <ComboBox x:Name="LoopModeComboBox" Width="130" Height="22" Margin="0,0,6,0" SelectionChanged="LoopModeComboBox_SelectionChanged" ToolTip="Video completion behavior" SelectedIndex="0">
-                    <ComboBoxItem Content="Loop at end" Tag="Loop"/>
-                    <ComboBoxItem Content="Stop at end" Tag="Stop"/>
-                    <ComboBoxItem Content="Next file at end" Tag="ContinueAlong"/>
-                </ComboBox>
-                <!-- Mute/Unmute button -->
-                <Button x:Name="MuteButton" Width="65" Height="22" Padding="0" Margin="0,0,6,0" Click="MuteButton_Click" ToolTip="Mute/Unmute">
-                    <TextBlock x:Name="MuteIcon" Text="??" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                </Button>
+                <!-- Volume controls (center area) -->
+                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0,8,0">
+                    <!-- Play/Pause button -->
+                    <Button x:Name="PlayPauseButton" Width="65" Height="22" Padding="0" Margin="0,0,6,0" Click="PlayPauseButton_Click" ToolTip="Play/Pause" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">Pause</Button>
+                    <ComboBox x:Name="LoopModeComboBox" Width="130" Height="22" Margin="0,0,6,0" SelectionChanged="LoopModeComboBox_SelectionChanged" ToolTip="Video completion behavior" SelectedIndex="0">
+                        <ComboBoxItem Content="Loop at end" Tag="Loop"/>
+                        <ComboBoxItem Content="Stop at end" Tag="Stop"/>
+                        <ComboBoxItem Content="Next file at end" Tag="ContinueAlong"/>
+                    </ComboBox>
+                    <!-- Mute/Unmute button -->
+                    <Button x:Name="MuteButton" Width="65" Height="22" Padding="0" Margin="0,0,6,0" Click="MuteButton_Click" ToolTip="Mute/Unmute">
+                        <TextBlock x:Name="MuteIcon" Text="??" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Button>
 
-                <!-- Volume slider gauge -->
-                <Grid Width="160" Height="22" Margin="0,2,6,2">
-                    <Slider x:Name="VolumeSlider"
+                    <!-- Volume slider gauge -->
+                    <Grid Width="160" Height="22" Margin="0,2,6,2">
+                        <Slider x:Name="VolumeSlider"
                             Style="{StaticResource VolumeSliderStyle}"
                             Minimum="0"
                             Maximum="100"
@@ -141,26 +141,26 @@
                             PreviewMouseMove="VolumeSlider_PreviewMouseMove"
                             PreviewMouseUp="VolumeSlider_PreviewMouseUp"
                             SizeChanged="VolumeSlider_SizeChanged"/>
-                    <Canvas IsHitTestVisible="False">
-                        <Rectangle x:Name="Volume100PercentTick"
+                        <Canvas IsHitTestVisible="False">
+                            <Rectangle x:Name="Volume100PercentTick"
                                    Width="2"
                                    Height="12"
                                    Fill="{DynamicResource PrimaryForeground}"
                                    ToolTip="100% reference"
                                    Visibility="Collapsed"/>
-                    </Canvas>
-                </Grid>
+                        </Canvas>
+                    </Grid>
 
-                <!-- Percentage text (read-only) with fixed width to avoid layout shifts -->
-                <TextBlock x:Name="VolumePercentText" Text="100%" Foreground="{DynamicResource PrimaryForeground}" FontSize="12" VerticalAlignment="Center" Width="40" TextAlignment="Center"/>
-                <!-- No audio indicator: shows '??' when video has no audio tracks -->
-                <TextBlock x:Name="NoAudioIndicator" Text="" Foreground="{DynamicResource NoAudioIndicatorBrush}" FontSize="12" VerticalAlignment="Center" Width="20" TextAlignment="Center" ToolTip="No audio track"/>
-                <!-- Sync indicator: shows 'S' when synced, 'S?' when waiting -->
-                <TextBlock x:Name="SyncIndicator" Text="" Foreground="{DynamicResource SyncIndicatorBrush}" FontSize="12" VerticalAlignment="Center" Width="36" TextAlignment="Center" ToolTip="Video sync status"/>
-                <!-- Trigger indicator: shows 'T: X/Y' when this is a trigger window (X current hits, Y required hits) -->
-                <TextBlock x:Name="TriggerIndicator" Text="" Foreground="{DynamicResource TriggerIndicatorBrush}" FontSize="12" VerticalAlignment="Center" Width="45" TextAlignment="Center" ToolTip="Trigger hit counter"/>
-            </StackPanel>
-        </Grid>
-    </Border>
+                    <!-- Percentage text (read-only) with fixed width to avoid layout shifts -->
+                    <TextBlock x:Name="VolumePercentText" Text="100%" Foreground="{DynamicResource PrimaryForeground}" FontSize="12" VerticalAlignment="Center" Width="40" TextAlignment="Center"/>
+                    <!-- No audio indicator: shows '??' when video has no audio tracks -->
+                    <TextBlock x:Name="NoAudioIndicator" Text="" Foreground="{DynamicResource NoAudioIndicatorBrush}" FontSize="12" VerticalAlignment="Center" Width="20" TextAlignment="Center" ToolTip="No audio track"/>
+                    <!-- Sync indicator: shows 'S' when synced, 'S?' when waiting -->
+                    <TextBlock x:Name="SyncIndicator" Text="" Foreground="{DynamicResource SyncIndicatorBrush}" FontSize="12" VerticalAlignment="Center" Width="36" TextAlignment="Center" ToolTip="Video sync status"/>
+                    <!-- Trigger indicator: shows 'T: X/Y' when this is a trigger window (X current hits, Y required hits) -->
+                    <TextBlock x:Name="TriggerIndicator" Text="" Foreground="{DynamicResource TriggerIndicatorBrush}" FontSize="12" VerticalAlignment="Center" Width="45" TextAlignment="Center" ToolTip="Trigger hit counter"/>
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </Window>
