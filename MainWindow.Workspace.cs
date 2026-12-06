@@ -1500,7 +1500,8 @@ namespace Cloudless
                 newlyCreatedWindow.Message($"Created new Cloudless window since page was empty");
             }
 
-            if (currentPageIndex != pageIndex && !WorkspaceLoadInProgress)
+            if (currentPageIndex != pageIndex && !WorkspaceLoadInProgress &&
+                !Cloudless.Properties.Settings.Default.DisablePageTurnNumeralOverlay)
                 PageIndexToastOverlay.Show(pageIndex);
         }
 

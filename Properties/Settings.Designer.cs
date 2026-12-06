@@ -340,6 +340,30 @@ namespace Cloudless.Properties {
                 this["ComicModeMouseControlScroll"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool DisableMouseWheelDirectoryNavigation {
+            get {
+                return ((bool)(this["DisableMouseWheelDirectoryNavigation"]));
+            }
+            set {
+                this["DisableMouseWheelDirectoryNavigation"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool DisablePageTurnNumeralOverlay {
+            get {
+                return ((bool)(this["DisablePageTurnNumeralOverlay"]));
+            }
+            set {
+                this["DisablePageTurnNumeralOverlay"] = value;
+            }
+        }
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]

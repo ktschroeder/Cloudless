@@ -83,6 +83,12 @@
     <Setting Name="ComicModeMouseControlScroll" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
     </Setting>
+    <Setting Name="DisableMouseWheelDirectoryNavigation" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="DisablePageTurnNumeralOverlay" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
     <Setting Name="CurrentPage" Type="System.Int32" Scope="User">
       <Value Profile="(Default)">1</Value>
     </Setting>

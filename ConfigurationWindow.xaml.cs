@@ -48,6 +48,8 @@ namespace Cloudless
         public int MouseLongHoldMs { get; private set; }
         public bool PreloadImages { get; private set; }
         public bool ComicModeMouseExplorationScroll { get; private set; }
+        public bool DisableMouseWheelDirectoryNavigation { get; private set; }
+        public bool DisablePageTurnNumeralOverlay { get; private set; }
         public bool FilmStripCloseAfterward { get; private set; }
         public bool FilmStripOpenImageInNewWindow { get; private set; }
         public bool StartVideosMuted { get; private set; }
@@ -134,6 +136,12 @@ namespace Cloudless
             var currentComicModeMouseExplorationScroll = Cloudless.Properties.Settings.Default.ComicModeMouseControlScroll;
             ComicModeMouseExplorationScrollCheckbox.IsChecked = currentComicModeMouseExplorationScroll;
             ComicModeMouseExplorationScroll = currentComicModeMouseExplorationScroll;
+
+            DisableMouseWheelDirectoryNavigation = Cloudless.Properties.Settings.Default.DisableMouseWheelDirectoryNavigation;
+            DisableMouseWheelDirectoryNavigationCheckbox.IsChecked = DisableMouseWheelDirectoryNavigation;
+
+            DisablePageTurnNumeralOverlay = Cloudless.Properties.Settings.Default.DisablePageTurnNumeralOverlay;
+            DisablePageTurnNumeralOverlayCheckbox.IsChecked = DisablePageTurnNumeralOverlay;
 
             var currentFilmStripCloseAfterward = Cloudless.Properties.Settings.Default.FilmStripCloseAfterward;
             FilmStripCloseAfterwardCheckbox.IsChecked = currentFilmStripCloseAfterward;
@@ -441,6 +449,8 @@ namespace Cloudless
             StartOnWindowsStart = StartOnWindowsStartCheckbox.IsChecked ?? false;
             PreloadImages = PreloadImagesCheckbox.IsChecked ?? false;
             ComicModeMouseExplorationScroll = ComicModeMouseExplorationScrollCheckbox.IsChecked ?? false;
+            DisableMouseWheelDirectoryNavigation = DisableMouseWheelDirectoryNavigationCheckbox.IsChecked ?? false;
+            DisablePageTurnNumeralOverlay = DisablePageTurnNumeralOverlayCheckbox.IsChecked ?? false;
             FilmStripCloseAfterward = FilmStripCloseAfterwardCheckbox.IsChecked ?? false;
             FilmStripOpenImageInNewWindow = FilmStripOpenImageInNewWindowCheckbox.IsChecked ?? false;
             StartVideosMuted = StartVideosMutedCheckbox.IsChecked ?? false;

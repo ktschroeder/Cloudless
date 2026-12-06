@@ -135,10 +135,16 @@ Margin="0,2"/>
                                 <CheckBox x:Name="ComicModeMouseExplorationScrollCheckbox"
     Content="In comic mode, in mouse exploration mode, use mousewheel to scroll image vertically (instead of zoom)" Margin="0,2"/>
 
+                                <CheckBox x:Name="DisableMouseWheelDirectoryNavigationCheckbox"
+    Content="Disable mouse-wheel directory navigation in Normal mode" Margin="0,2"/>
+
                                 <CheckBox x:Name="FilmStripCloseAfterwardCheckbox" 
 Content="Close filmstrip after using it to open an image" Margin="0,2"/>
                                 <CheckBox x:Name="FilmStripOpenImageInNewWindowCheckbox" 
 Content="When clicking a thumbnail in the filmstrip, open it in a new window" Margin="0,2"/>
+
+                                <CheckBox x:Name="DisablePageTurnNumeralOverlayCheckbox"
+    Content="Disable the large page-number overlay when switching pages" Margin="0,2"/>
 
 
                                 <TextBlock Text="Background:" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryForeground}" Margin="0,10,0,6"/>

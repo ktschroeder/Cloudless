@@ -100,6 +100,8 @@ namespace Cloudless
             settings.MouseLongPressMS = configurationWindow.MouseLongHoldMs;
             settings.PreloadImages = configurationWindow.PreloadImages;
             settings.ComicModeMouseControlScroll = configurationWindow.ComicModeMouseExplorationScroll;
+            settings.DisableMouseWheelDirectoryNavigation = configurationWindow.DisableMouseWheelDirectoryNavigation;
+            settings.DisablePageTurnNumeralOverlay = configurationWindow.DisablePageTurnNumeralOverlay;
             settings.FilmStripCloseAfterward = configurationWindow.FilmStripCloseAfterward;
             settings.FilmStripOpenImageInNewWindow = configurationWindow.FilmStripOpenImageInNewWindow;
             settings.StartVideosMuted = configurationWindow.StartVideosMuted;

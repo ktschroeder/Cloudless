@@ -2077,6 +2077,11 @@ namespace Cloudless
                     e.Handled = true;
                 }
             }
+            else if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Normal &&
+                     Cloudless.Properties.Settings.Default.DisableMouseWheelDirectoryNavigation)
+            {
+                e.Handled = true;
+            }
             else
             {
                 if (e.Delta > 0)
