@@ -337,12 +337,15 @@ namespace Cloudless
                     throw new Exception("Path not specified for image.");
                 string selectedImagePath = imagePath;
 
-                currentDirectory = Path.GetDirectoryName(selectedImagePath) ?? "";
-                var retrievedImageFiles = Directory.GetFiles(currentDirectory, "*.*")
-                                      .Where(s => supportedFileTypes.Contains(Path.GetExtension(s)));
-                imageFiles = retrievedImageFiles.ToArray();
-
-                SortImageFilesArray();
+                string directory = Path.GetDirectoryName(selectedImagePath) ?? "";
+                currentDirectory = directory;
+                string[] supportedExtensions = supportedFileTypes.ToArray();
+                string sortOrder = Cloudless.Properties.Settings.Default.ImageDirectorySortOrder;
+                imageFiles = await Task.Run(() => SortImageFiles(
+                    Directory.GetFiles(directory, "*.*")
+                        .Where(path => supportedExtensions.Contains(Path.GetExtension(path)))
+                        .ToArray(),
+                    sortOrder));
 
                 currentImageIndex = Array.IndexOf(imageFiles, selectedImagePath);
                 
@@ -362,6 +365,24 @@ namespace Cloudless
                 Message($"Failed to load the image at path \"{imagePath ?? "[null]"}\": {ex.Message}");
             }
         }
+
+        private async Task<BitmapImage> LoadFrozenBitmapAsync(Uri uri)
+        {
+            if (_preloadManager != null && _preloadManager.TryGet(uri.LocalPath, out var cachedImage) && cachedImage != null)
+                return cachedImage;
+
+            return await Task.Run(() =>
+            {
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.UriSource = uri;
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.EndInit();
+                bitmap.Freeze();
+                return bitmap;
+            });
+        }
+
         private async Task DisplayImage(int index, bool openedThroughApp)
         {
             RemoveZen();
@@ -424,21 +445,7 @@ namespace Cloudless
                         ShowLoadingOverlay($"Loading GIF... ({(int)fileSizeMB} MB)", $"{Path.GetFileName(uri.AbsolutePath)}");
                         await Dispatcher.Yield(DispatcherPriority.Background);
 
-                        BitmapImage bitmap;
-                        if (_preloadManager != null && _preloadManager.TryGet(uri.LocalPath, out var cachedGif))
-                        {
-                            bitmap = cachedGif;
-                        }
-                        else
-                        {
-                            var tmp = new BitmapImage();
-                            tmp.BeginInit();
-                            tmp.UriSource = uri;
-                            tmp.CacheOption = BitmapCacheOption.OnLoad;
-                            tmp.EndInit();
-                            tmp.Freeze();
-                            bitmap = tmp;
-                        }
+                        BitmapImage bitmap = await LoadFrozenBitmapAsync(uri);
 
 
                         ImageDisplay.Source = bitmap;  // setting this to the bitmap instead of null enables the window resizing to work properly, else the Source is at first considered null, specifically when a GIF is opened directly.
@@ -601,21 +608,7 @@ namespace Cloudless
                 }
                 else if (uri.AbsolutePath.ToLower().EndsWith(".webp"))
                 {
-                    BitmapImage bitmap;
-                    if (_preloadManager != null && _preloadManager.TryGet(uri.LocalPath, out var cachedWebp))
-                    {
-                        bitmap = cachedWebp;
-                    }
-                    else
-                    {
-                        var tmp = new BitmapImage();
-                        tmp.BeginInit();
-                        tmp.UriSource = uri;
-                        tmp.CacheOption = BitmapCacheOption.OnLoad;
-                        tmp.EndInit();
-                        tmp.Freeze();
-                        bitmap = tmp;
-                    }
+                    BitmapImage bitmap = await LoadFrozenBitmapAsync(uri);
 
                     ImageDisplay.Source = bitmap;  // setting this to the bitmap instead of null enables the window resizing to work properly, else the Source is at first considered null, specifically when a GIF is opened directly.
 
@@ -635,27 +628,13 @@ namespace Cloudless
                 {
                     if (uri.AbsolutePath.ToLower().EndsWith(".png"))
                     {
-                        BitmapImage bitmap;
-                        if (_preloadManager != null && _preloadManager.TryGet(uri.LocalPath, out var cachedPng))
-                        {
-                            bitmap = cachedPng;
-                        }
-                        else
-                        {
-                            var tmp = new BitmapImage();
-                            tmp.BeginInit();
-                            tmp.UriSource = uri;
-                            tmp.CacheOption = BitmapCacheOption.OnLoad;
-                            tmp.EndInit();
-                            tmp.Freeze();
-                            bitmap = tmp;
-                        }
+                        BitmapImage bitmap = await LoadFrozenBitmapAsync(uri);
 
                         // Detect whether this PNG is actually an APNG (animated PNG).
                         bool pngAnimated = false;
                         try
                         {
-                            pngAnimated = IsPngAnimated(uri.LocalPath);
+                            pngAnimated = await Task.Run(() => IsPngAnimated(uri.LocalPath));
                         }
                         catch { }
 
@@ -678,21 +657,7 @@ namespace Cloudless
                     }
                     else
                     {
-                        BitmapImage bitmap;
-                        if (_preloadManager != null && _preloadManager.TryGet(uri.LocalPath, out var cachedImg))
-                        {
-                            bitmap = cachedImg;
-                        }
-                        else
-                        {
-                            var tmp = new BitmapImage();
-                            tmp.BeginInit();
-                            tmp.UriSource = uri;
-                            tmp.CacheOption = BitmapCacheOption.OnLoad;
-                            tmp.EndInit();
-                            tmp.Freeze();
-                            bitmap = tmp;
-                        }
+                        BitmapImage bitmap = await LoadFrozenBitmapAsync(uri);
 
                         ImageBehavior.SetAnimatedSource(ImageDisplay, null);
                         ImageDisplay.Source = bitmap;
@@ -726,6 +691,18 @@ namespace Cloudless
 
                 Message($"Failed to display image: {ex.Message}");
             }
+        }
+
+        private static string[] SortImageFiles(string[] files, string sortOrder)
+        {
+            return sortOrder switch
+            {
+                "DateModifiedAscending" => files.OrderBy(path => File.GetLastWriteTime(path)).ToArray(),
+                "DateModifiedDescending" => files.OrderByDescending(path => File.GetLastWriteTime(path)).ToArray(),
+                "FileNameAscending" => files.OrderBy(path => path, new NaturalStringComparer()).ToArray(),
+                "FileNameDescending" => files.OrderByDescending(path => path, new NaturalStringComparer()).ToArray(),
+                _ => files.ToArray()
+            };
         }
 
         private void ReleaseDisplayedImage()

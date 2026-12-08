@@ -149,12 +149,47 @@ namespace Cloudless
         // returns (window count saved, distinct page count, error message if applicable). Former int can be negative for errors.
         public (int, int, string?) SaveWorkspace(string workspaceName = "MainWorkspace", bool allowOverwrite = false, bool isSystem = false)
         {
+            var snapshot = CaptureWorkspaceForSave(workspaceName, allowOverwrite, isSystem);
+            if (snapshot.WindowCount < 0)
+                return (snapshot.WindowCount, snapshot.PageCount, snapshot.Error);
+
+            try
+            {
+                WorkspacePersistence.Save(snapshot.FilePath!, snapshot.Workspace!);
+                return (snapshot.WindowCount, snapshot.PageCount, null);
+            }
+            catch (Exception e)
+            {
+                return (-1, 0, e.Message);
+            }
+        }
+
+        private async Task<(int, int, string?)> SaveWorkspaceAsync(string workspaceName, bool allowOverwrite, bool isSystem)
+        {
+            var snapshot = CaptureWorkspaceForSave(workspaceName, allowOverwrite, isSystem);
+            if (snapshot.WindowCount < 0)
+                return (snapshot.WindowCount, snapshot.PageCount, snapshot.Error);
+
+            try
+            {
+                await WorkspacePersistence.SaveAsync(snapshot.FilePath!, snapshot.Workspace!);
+                return (snapshot.WindowCount, snapshot.PageCount, null);
+            }
+            catch (Exception e)
+            {
+                return (-1, 0, e.Message);
+            }
+        }
+
+        private (int WindowCount, int PageCount, string? Error, string? FilePath, CloudlessWorkspace? Workspace) CaptureWorkspaceForSave(
+            string workspaceName,
+            bool allowOverwrite,
+            bool isSystem)
+        {
             try
             {
                 if (!isSystem && IsReservedWorkspaceName(workspaceName))
-                {
-                    return (-3, 0, null);  // TODO should clean up this error reporting
-                }
+                    return (-3, 0, null, null, null);
 
                 if (!Directory.Exists(workspaceFilesPath))
                     Directory.CreateDirectory(workspaceFilesPath);
@@ -162,14 +197,11 @@ namespace Cloudless
                 if (!IsHomeWorkspaceName(workspaceName))
                     UpdateRecentlySavedAndLoadedWorkspaceNames(workspaceName);
 
-                var workspace = new CloudlessWorkspace { WorkspaceName = workspaceName };
                 string workspaceFilePath = Path.Combine(workspaceFilesPath, workspaceName + ".cloudless");
-
                 if (!allowOverwrite && File.Exists(workspaceFilePath))
-                {
-                    return (-2, 0, null);
-                }
+                    return (-2, 0, null, null, null);
 
+                var workspace = new CloudlessWorkspace { WorkspaceName = workspaceName };
                 if (AutoSlideshowConfiguration.Command is string autoSlideshowCommand)
                 {
                     if (CommandSyntaxValidator.TryParseAutoSlideshowCommand(autoSlideshowCommand, out _))
@@ -183,35 +215,33 @@ namespace Cloudless
                     }
                 }
 
-                var zs = GetZOrderForCurrentProcessWindows();
+                var zOrder = GetZOrderForCurrentProcessWindows();
                 foreach (var window in Application.Current.Windows.OfType<MainWindow>())
                 {
-                    CloudlessWindowState cws;
+                    CloudlessWindowState state;
                     if (window.WindowState == WindowState.Minimized)
-                    {  // "WindowState" on this line refers to Windows's window state (maximied, e.g.), not CloudlessWindowState
-                        cws = window.stateUponMinimizing;
-                        cws.IsMinimized = true;
-                        cws.Topmost = window.Topmost;
-                        cws.Bottommost = window.Bottommost;
-                        cws = window.UpdateWindowStateWithVideoInfo(cws);  // ensure we capture any video info that may have changed since the window was minimized, such as set triggers, or loop range
+                    {
+                        state = window.stateUponMinimizing.Clone();
+                        state.IsMinimized = true;
+                        state.Topmost = window.Topmost;
+                        state.Bottommost = window.Bottommost;
+                        state = window.UpdateWindowStateWithVideoInfo(state);
                     }
                     else
-                        cws = window.GetWindowState(zs);
+                    {
+                        state = window.GetWindowState(zOrder);
+                    }
 
-                    workspace.CloudlessWindows.Add(cws);
+                    workspace.CloudlessWindows.Add(state);
                 }
 
                 workspace.CurrentPageIndex = GetCurrentPageIndex();
-
-                WorkspacePersistence.Save(workspaceFilePath, workspace);
-
-                int distinctPages = workspace.CloudlessWindows.Select(w => w.PageIndex).Distinct().Count();
-
-                return (workspace.CloudlessWindows.Count, distinctPages, null);
+                int distinctPages = workspace.CloudlessWindows.Select(state => state.PageIndex).Distinct().Count();
+                return (workspace.CloudlessWindows.Count, distinctPages, null, workspaceFilePath, workspace);
             }
             catch (Exception e)
             {
-                return (-1, 0, e.Message);
+                return (-1, 0, e.Message, null, null);
             }
         }
 
@@ -615,7 +645,7 @@ namespace Cloudless
                     UNDOCLOSEALL_NAME => UNDOCLOSEALL_SLOT_NAME,
                     _ => UNDOLOAD_NAME
                 };
-                (int snapshotWindowCount, _, string? snapshotError) = SaveWorkspace(
+                (int snapshotWindowCount, _, string? snapshotError) = await SaveWorkspaceAsync(
                     snapshotName,
                     allowOverwrite: true,
                     isSystem: true);
@@ -640,7 +670,7 @@ namespace Cloudless
 
                 string workspaceFilePath = Path.Combine(workspaceFilesPath, workspaceName + ".cloudless");
                 // TODO I think this fails if user has the file open for reading in a text editor?
-                var workspace = WorkspacePersistence.Load(workspaceFilePath);
+                var workspace = await WorkspacePersistence.LoadAsync(workspaceFilePath);
 
                 if (workspace == null)
                 {
@@ -668,6 +698,7 @@ namespace Cloudless
                     this.CloseAllOtherInstances();
                     //Thread.Sleep(150); // brief grace period (optional but helps UX)
                     MinimizeWindow();
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
                     await CreateWindowsForWorkspace(workspace);
                     this.Close();
                 }
@@ -776,6 +807,7 @@ namespace Cloudless
 
             foreach (var state in zOrderedWindows)
             {
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
                 var window = await CreateWindowForWorkspace(state, workspace.WorkspaceName, workspace.CurrentPageIndex);
                 createdWindowsWithStates.Add((window, state));
             }
@@ -1948,6 +1980,8 @@ namespace Cloudless
 
     public class CloudlessWindowState
     {
+        public CloudlessWindowState Clone() => (CloudlessWindowState)MemberwiseClone();
+
         public string ImagePath { get; set; } = "";
 
         // Window placement

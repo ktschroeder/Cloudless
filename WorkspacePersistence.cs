@@ -33,6 +33,9 @@ internal static class WorkspacePersistence
         }
     }
 
+    internal static Task SaveAsync(string filePath, CloudlessWorkspace workspace) =>
+        Task.Run(() => Save(filePath, workspace));
+
     internal static CloudlessWorkspace? Load(string filePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
@@ -46,4 +49,7 @@ internal static class WorkspacePersistence
 
         return workspace;
     }
+
+    internal static Task<CloudlessWorkspace?> LoadAsync(string filePath) =>
+        Task.Run(() => Load(filePath));
 }
