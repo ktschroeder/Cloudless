@@ -258,9 +258,10 @@ internal sealed class MultifunctionalOverlayWindow : Window
     private void RefreshVisibility()
     {
         _selectionVisual.Visibility = _isSelected ? Visibility.Visible : Visibility.Collapsed;
-        _cropBorderVisual.Visibility = _isCropMode ? Visibility.Visible : Visibility.Collapsed;
+        bool showCropBorder = _isCropMode && !_owner.WorkspaceLoadInProgress;
+        _cropBorderVisual.Visibility = showCropBorder ? Visibility.Visible : Visibility.Collapsed;
 
-        if ((!_isSelected && !_isCropMode && !_hasCropSelection) || !_owner.IsVisible || _owner.WindowState == WindowState.Minimized)
+        if ((!_isSelected && !showCropBorder && !_hasCropSelection) || !_owner.IsVisible || _owner.WindowState == WindowState.Minimized)
         {
             Hide();
             return;
