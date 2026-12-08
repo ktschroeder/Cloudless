@@ -2862,6 +2862,57 @@ namespace Cloudless
             }
         }
 
+        private void UpdateRecentCommandsMenu(MenuItem recentCommandsMenu)
+        {
+            LoadCommandHistory();
+            recentCommandsMenu.Items.Clear();
+
+            var recentCommands = CommandHistory
+                .AsEnumerable()
+                .Reverse()
+                .Where(command => !string.IsNullOrWhiteSpace(command))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(20)
+                .ToArray();
+
+            foreach (string command in recentCommands)
+            {
+                var commandItem = new MenuItem { Header = command };
+                commandItem.Click += async (_, _) => await ExecuteCommand(command);
+                recentCommandsMenu.Items.Add(commandItem);
+            }
+
+            if (recentCommands.Length == 0)
+            {
+                recentCommandsMenu.Items.Add(new MenuItem { Header = "No Recent Commands", IsEnabled = false });
+                return;
+            }
+
+            recentCommandsMenu.Items.Add(CreateFullWidthSeparator());
+            var clearHistoryItem = new MenuItem { Header = "Clear History" };
+            clearHistoryItem.Click += (_, _) =>
+            {
+                ClearCommandHistory();
+                UpdateRecentCommandsMenu(recentCommandsMenu);
+            };
+            recentCommandsMenu.Items.Add(clearHistoryItem);
+        }
+
+        private void RecentCommandsMenu_SubmenuOpened(object sender, RoutedEventArgs e)
+        {
+            if (sender is MenuItem recentCommandsMenu)
+                UpdateRecentCommandsMenu(recentCommandsMenu);
+        }
+
+        private void ClearCommandHistory()
+        {
+            CommandHistory.Clear();
+            CommandHistoryIndex = 0;
+            _commandHistoryDraft = null;
+            Cloudless.Properties.Settings.Default.CommandHistory = new StringCollection();
+            Cloudless.Properties.Settings.Default.Save();
+        }
+
         private void CommitCommand(string command)
         {
             if (string.IsNullOrWhiteSpace(command))

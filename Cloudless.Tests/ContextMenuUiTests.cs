@@ -161,6 +161,78 @@ public sealed class ContextMenuUiTests
     }
 
     [Fact]
+    public void RecentCommandsSubmenuShowsUniqueRecentCommandsExecutesAndClearsHistory()
+    {
+        RunOnStaThread(() =>
+        {
+            ResetWpfApplicationSingletonForTestIsolation();
+            App.SuppressStartupForUiTests = true;
+            var app = new App();
+            app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ThemeManager.ApplyThemeGlobalResources("Dark");
+
+            var settings = Cloudless.Properties.Settings.Default;
+            var originalCurrentPage = settings.CurrentPage;
+            var originalHistory = settings.CommandHistory?.Cast<string>().ToArray() ?? Array.Empty<string>();
+            MainWindow? window = null;
+            try
+            {
+                settings.CurrentPage = 1;
+                settings.CommandHistory = ToStringCollection(
+                    Enumerable.Range(0, 22).Select(index => $"echo c{index}").Append("echo c5").ToArray());
+                settings.Save();
+
+                window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                window.Show();
+
+                var moreMenu = Assert.Single(GetContextMenu(window).Items.OfType<MenuItem>(), item => item.Header?.ToString() == "More...");
+                var recentCommandsMenu = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Recent commands");
+                recentCommandsMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent, recentCommandsMenu));
+
+                var commandHeaders = recentCommandsMenu.Items.OfType<MenuItem>()
+                    .Select(item => item.Header?.ToString())
+                    .Where(header => header != null && header != "Clear History")
+                    .ToArray();
+                var expectedCommands = new[] { "echo c5" }
+                    .Concat(Enumerable.Range(6, 16).Reverse().Select(index => $"echo c{index}"))
+                    .Concat(new[] { "echo c4", "echo c3", "echo c2" })
+                    .ToArray();
+                Assert.Equal(expectedCommands, commandHeaders);
+                Assert.Single(recentCommandsMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Clear History");
+                Assert.Single(recentCommandsMenu.Items.OfType<MenuItem>(), item => item.Tag?.ToString() == "FULL_WIDTH_SEPARATOR");
+
+                var commandItem = Assert.Single(recentCommandsMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "echo c21");
+                commandItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, commandItem));
+                WaitForDispatcherCondition(
+                    () => window.LastMessage == "echo: c21",
+                    window.Dispatcher,
+                    "the selected recent command to execute");
+                Assert.Equal("echo c21", settings.CommandHistory!.Cast<string>().Last());
+
+                var clearHistoryItem = Assert.Single(recentCommandsMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Clear History");
+                clearHistoryItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, clearHistoryItem));
+                Assert.Empty(settings.CommandHistory!.Cast<string>());
+                Assert.Empty(window.CommandHistory);
+                Assert.Equal(
+                    new[] { "No Recent Commands" },
+                    recentCommandsMenu.Items.OfType<MenuItem>().Select(item => item.Header?.ToString()).ToArray());
+            }
+            finally
+            {
+                foreach (var windowToClose in Application.Current.Windows.OfType<Window>().ToArray())
+                    windowToClose.Close();
+                settings.CurrentPage = originalCurrentPage;
+                settings.CommandHistory = ToStringCollection(originalHistory);
+                settings.Save();
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
+            }
+        });
+    }
+
+    [Fact]
     public void AudioAndSubtitleTrackContextSubmenusListAndApplyAllTrackChoices()
     {
         RunOnStaThread(() =>
@@ -239,6 +311,13 @@ public sealed class ContextMenuUiTests
     }
 
     private static ContextMenu GetContextMenu(MainWindow window) => GetPrivateField<ContextMenu>(window, "ImageContextMenu");
+
+    private static System.Collections.Specialized.StringCollection ToStringCollection(string[] values)
+    {
+        var collection = new System.Collections.Specialized.StringCollection();
+        collection.AddRange(values);
+        return collection;
+    }
 
     private static void RaiseRightMouseEvent(UIElement target, RoutedEvent routedEvent)
     {

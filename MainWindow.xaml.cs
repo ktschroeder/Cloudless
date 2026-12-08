@@ -1267,6 +1267,12 @@ namespace Cloudless
             sysMsgHistoryItem.Click += OpenMessageHistory_Click;
             moreMenu.Items.Add(sysMsgHistoryItem);
 
+            var recentCommandsMenu = new MenuItem { Header = "Recent commands" };
+            recentCommandsMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
+            recentCommandsMenu.Items.Add(new MenuItem { Header = "No Recent Commands", IsEnabled = false });
+            recentCommandsMenu.SubmenuOpened += RecentCommandsMenu_SubmenuOpened;
+            moreMenu.Items.Add(recentCommandsMenu);
+
             moreMenu.Items.Add(CreateFullWidthSeparator());
 
             var closeAllWindowsItem = new MenuItem { Header = "Close All Cloudless Windows" };
