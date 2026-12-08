@@ -168,6 +168,19 @@ namespace Cloudless
                     return (-2, 0, null);
                 }
 
+                if (AutoSlideshowConfiguration.Command is string autoSlideshowCommand)
+                {
+                    if (CommandSyntaxValidator.TryParseAutoSlideshowCommand(autoSlideshowCommand, out _))
+                    {
+                        workspace.AutoSlideshowCommand = autoSlideshowCommand;
+                    }
+                    else
+                    {
+                        AutoSlideshowConfiguration.Clear();
+                        Message("Invalid auto-slideshow command was not saved.");
+                    }
+                }
+
                 var zs = GetZOrderForCurrentProcessWindows();
                 foreach (var window in Application.Current.Windows.OfType<MainWindow>())
                 {
@@ -436,6 +449,65 @@ namespace Cloudless
             }
         }
 
+        private bool RunAutoSlideshow()
+        {
+            if (AutoSlideshowConfiguration.Command == null)
+            {
+                Message("No auto-slideshow is configured.");
+                return true;
+            }
+
+            if (!AutoSlideshowConfiguration.TryGetParsedCommand(out CommandParseResult? parsed))
+            {
+                Message("Invalid auto-slideshow command. It was not run.");
+                return false;
+            }
+
+            return ExecuteSlideshowCommand(parsed!);
+        }
+
+        internal bool RunConfiguredAutoSlideshow()
+        {
+            return RunAutoSlideshow();
+        }
+
+        private bool SetAutoSlideshow(string command)
+        {
+            if (!AutoSlideshowConfiguration.TrySet(command))
+            {
+                Message("Invalid auto-slideshow command. Provide a slideshow-start command only, such as 'ss shuffle 180' or 'ss triggers'.");
+                return false;
+            }
+
+            Message($"Auto-slideshow set: {AutoSlideshowConfiguration.Command}");
+            return true;
+        }
+
+        private bool ViewAutoSlideshow()
+        {
+            if (AutoSlideshowConfiguration.Command == null)
+            {
+                Message("No auto-slideshow is configured.");
+                return true;
+            }
+
+            if (!AutoSlideshowConfiguration.TryGetParsedCommand(out _))
+            {
+                Message("Invalid auto-slideshow command. It is not displayed as a valid command.");
+                return false;
+            }
+
+            Message($"Auto-slideshow: {AutoSlideshowConfiguration.Command}");
+            return true;
+        }
+
+        private bool ClearAutoSlideshow()
+        {
+            AutoSlideshowConfiguration.Clear();
+            Message("Auto-slideshow cleared.");
+            return true;
+        }
+
         public bool RenameWorkspace(string[] workspaceNames)  // TODO should update "recent workspaces" logic to be smart about this renaming
         {
             try
@@ -600,6 +672,29 @@ namespace Cloudless
                 else
                 {
                     await CreateWindowsForWorkspace(workspace);
+                }
+
+                loadingWindow?.Close();
+                loadingWindow = null;
+
+                bool autoSlideshowIsValid = AutoSlideshowConfiguration.Load(workspace.AutoSlideshowCommand);
+                MainWindow? commandWindow = Application.Current.Windows.OfType<MainWindow>()
+                    .FirstOrDefault(window => window.IsVisible && window.windowPageIndex == workspace.CurrentPageIndex)
+                    ?? Application.Current.Windows.OfType<MainWindow>().FirstOrDefault(window => window.IsVisible);
+
+                if (!autoSlideshowIsValid)
+                {
+                    if (commandWindow != null)
+                        commandWindow.Message($"Invalid auto-slideshow command in workspace '{workspaceName}'. It was not run.");
+                    else
+                        MessageBox.Show($"Invalid auto-slideshow command in workspace '{workspaceName}'. It was not run.", "Cloudless", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                else if (AutoSlideshowConfiguration.Command != null)
+                {
+                    if (commandWindow != null)
+                        commandWindow.RunConfiguredAutoSlideshow();
+                    else
+                        MessageBox.Show($"Auto-slideshow for workspace '{workspaceName}' could not start because no windows were loaded.", "Cloudless", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
 
                 return true;
@@ -1814,6 +1909,7 @@ namespace Cloudless
         public List<CloudlessWindowState> CloudlessWindows { get; set; } = new();
         public string? WorkspaceName { get; set; }
         public int CurrentPageIndex { get; set; } = 1;
+        public string? AutoSlideshowCommand { get; set; }
     }
 
     public class CloudlessWindowState

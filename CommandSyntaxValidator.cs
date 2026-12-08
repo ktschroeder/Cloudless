@@ -3,6 +3,24 @@ namespace Cloudless;
 
 internal static class CommandSyntaxValidator
 {
+    internal static bool TryParseAutoSlideshowCommand(string? input, out CommandParseResult? slideshowCommand)
+    {
+        slideshowCommand = null;
+        if (string.IsNullOrWhiteSpace(input))
+            return false;
+
+        CommandParseResult parsed = CommandSyntaxCatalog.Parse(input.Trim());
+        if (!parsed.IsComplete || parsed.DefinitionId != "slideshow" || parsed.Operation is not (
+            "slideshow-start-interval" or
+            "slideshow-start-interval-shuffle" or
+            "slideshow-start-triggers" or
+            "slideshow-start-triggers-shuffle"))
+            return false;
+
+        slideshowCommand = parsed;
+        return true;
+    }
+
     internal static bool IsValidCommand(string input)
     {
         if (string.IsNullOrWhiteSpace(input))

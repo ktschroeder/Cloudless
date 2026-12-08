@@ -196,6 +196,12 @@ internal static class CommandSyntaxCatalog
     private static readonly CommandToken SlideshowResume = CommandToken.Literal("action", "resume");
     private static readonly CommandToken SlideshowResumeShort = CommandToken.Literal("action", "resume", "r");
     private static readonly CommandToken SlideshowStatus = CommandToken.Literal("action", "status");
+    private static readonly CommandToken SlideshowAuto = CommandToken.Literal("action", "autoss", "auto-slideshow");
+    private static readonly CommandToken SlideshowAutoSet = CommandToken.Literal("action", "set");
+    private static readonly CommandToken SlideshowAutoView = CommandToken.Literal("action", "view");
+    private static readonly CommandToken SlideshowAutoClear = CommandToken.Literal("action", "clear");
+    private static readonly CommandToken SlideshowAutoCommand = CommandToken.ArgumentRest(
+        "autossCommand", value => !string.IsNullOrWhiteSpace(value), displayText: "[slideshow start command]");
     private static readonly CommandToken SlideshowInterval = CommandToken.Argument("seconds", IsPositiveSeconds);
     private static readonly CommandToken TagRoot = CommandToken.Literal("command", "tag", "t");
     private static readonly CommandToken TagAdd = CommandToken.Literal("action", "add", "a");
@@ -1087,6 +1093,11 @@ internal static class CommandSyntaxCatalog
         forms.Add(new CommandForm("slideshow-start-interval", "Start an interval slideshow.", root, SlideshowInterval));
         forms.Add(new CommandForm("slideshow-start-interval-shuffle", "Start an interval slideshow with shuffled pages.", root, SlideshowInterval, SlideshowShuffle));
         forms.Add(new CommandForm("slideshow-start-interval-shuffle", "Start an interval slideshow with shuffled pages.", root, SlideshowShuffle, SlideshowInterval));
+
+        forms.Add(new CommandForm("slideshow-autoss-run", "Run this window's origin workspace auto-slideshow.", root, SlideshowAuto));
+        forms.Add(new CommandForm("slideshow-autoss-set", "Set the origin workspace auto-slideshow command.", root, SlideshowAuto, SlideshowAutoSet, SlideshowAutoCommand));
+        forms.Add(new CommandForm("slideshow-autoss-view", "Show the origin workspace auto-slideshow command.", root, SlideshowAuto, SlideshowAutoView));
+        forms.Add(new CommandForm("slideshow-autoss-clear", "Clear the origin workspace auto-slideshow command.", root, SlideshowAuto, SlideshowAutoClear));
     }
 
     private static bool TryMatchComplete(CommandForm form, string[] words, out Dictionary<string, List<string>> arguments)

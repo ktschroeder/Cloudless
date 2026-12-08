@@ -12,6 +12,7 @@ public class WorkspaceSerializationTests
         {
             WorkspaceName = "Review",
             CurrentPageIndex = 3,
+            AutoSlideshowCommand = "ss shuffle 180",
             CloudlessWindows =
             {
                 new CloudlessWindowState
@@ -39,6 +40,7 @@ public class WorkspaceSerializationTests
         Assert.Equal(workspace.SchemaVersion, restored.SchemaVersion);
         Assert.Equal(workspace.WorkspaceName, restored.WorkspaceName);
         Assert.Equal(workspace.CurrentPageIndex, restored.CurrentPageIndex);
+        Assert.Equal(workspace.AutoSlideshowCommand, restored.AutoSlideshowCommand);
         var window = Assert.Single(restored.CloudlessWindows);
         Assert.Equal(@"C:\Images\sample.mp4", window.ImagePath);
         Assert.Equal(2, window.PageIndex);
@@ -86,6 +88,7 @@ public class WorkspaceSerializationTests
         Assert.Equal(1, restored.CurrentPageIndex);
         Assert.Empty(restored.CloudlessWindows);
         Assert.Null(restored.WorkspaceName);
+        Assert.Null(restored.AutoSlideshowCommand);
     }
 
     [Fact]

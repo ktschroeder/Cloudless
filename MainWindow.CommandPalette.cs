@@ -1773,6 +1773,14 @@ namespace Cloudless
         {
             switch (parsed.Operation)
             {
+                case "slideshow-autoss-run":
+                    return RunAutoSlideshow();
+                case "slideshow-autoss-set":
+                    return SetAutoSlideshow(parsed.GetArgument("autossCommand") ?? string.Empty);
+                case "slideshow-autoss-view":
+                    return ViewAutoSlideshow();
+                case "slideshow-autoss-clear":
+                    return ClearAutoSlideshow();
                 case "slideshow-next":
                     SlideshowManager.NextSlideshowPage();
                     return true;

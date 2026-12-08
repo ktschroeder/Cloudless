@@ -133,6 +133,10 @@ public sealed class CommandSyntaxValidatorTests
     [InlineData("ss p")]
     [InlineData("slideshow resume")]
     [InlineData("ss status")]
+    [InlineData("ss autoss")]
+    [InlineData("ss autoss view")]
+    [InlineData("ss autoss clear")]
+    [InlineData("ss autoss set ss shuffle 180")]
     [InlineData("ss r")]
     [InlineData("ss s")]
     [InlineData("slideshow n")]
@@ -184,6 +188,43 @@ public sealed class CommandSyntaxValidatorTests
     public void RecognizesSyntacticallyCompleteCommands(string command)
     {
         Assert.True(CommandSyntaxValidator.IsValidCommand(command));
+    }
+
+    [Theory]
+    [InlineData("ss 20")]
+    [InlineData("slideshow shuffle triggers")]
+    [InlineData("ss 120 shuffle")]
+    [InlineData("ss triggers")]
+    public void AcceptsOnlySlideshowStartCommandsForAutoSlideshow(string command)
+    {
+        Assert.True(CommandSyntaxValidator.TryParseAutoSlideshowCommand(command, out CommandParseResult? parsed));
+        Assert.NotNull(parsed);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("ss status")]
+    [InlineData("ss stop")]
+    [InlineData("ss autoss")]
+    [InlineData("all ss 20")]
+    [InlineData("ss 0")]
+    [InlineData("ss 20; close")]
+    [InlineData("close; ss 20")]
+    public void RejectsNonStartOrMultiOperationAutoSlideshowCommands(string command)
+    {
+        Assert.False(CommandSyntaxValidator.TryParseAutoSlideshowCommand(command, out _));
+    }
+
+    [Theory]
+    [InlineData("ss autoss set ss 300 shuffle", "ss 300 shuffle")]
+    [InlineData("slideshow autoss set slideshow shuffle triggers", "slideshow shuffle triggers")]
+    public void AutoSlideshowSetCapturesTheEntireNestedCommand(string input, string expected)
+    {
+        CommandParseResult parsed = CommandSyntaxCatalog.Parse(input);
+
+        Assert.True(parsed.IsComplete);
+        Assert.Equal("slideshow-autoss-set", parsed.Operation);
+        Assert.Equal(expected, parsed.GetArgument("autossCommand"));
     }
 
     [Theory]
