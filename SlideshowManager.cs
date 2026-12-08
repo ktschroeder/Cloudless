@@ -26,6 +26,7 @@ namespace Cloudless
         // Guard against rapid duplicate triggers: store the last trigger time in ms
         private static long _lastTriggerTickMs = 0;
         private static long _lastTriggerTimeMs = long.MinValue;
+        private static long _nextTransitionTickMs;
         // Reentrancy guard for OnTimerTick (non-zero while a tick is in progress).
         private static int _tickInProgress = 0;
 
@@ -35,8 +36,34 @@ namespace Cloudless
         public static bool IsShuffle => _slideshowShuffle;
         public static double CurrentIntervalSeconds => _slideshowIntervalSeconds;
         public static List<int>? CurrentPages => _slideshowPages;
+        public static TimeSpan? TimeUntilNextTransition
+        {
+            get
+            {
+                if (!IsRunning || IsPaused || UseTriggers || _slideshowTimer == null || _slideshowIntervalSeconds <= 0)
+                    return null;
+
+                return TimeSpan.FromMilliseconds(Math.Max(0, _nextTransitionTickMs - Environment.TickCount64));
+            }
+        }
         // The page selected by the last timer tick (if any). Manager sets this when it chooses the next page.
         public static int? SelectedPage { get; private set; } = null;
+
+        private static void ResetNextTransitionCountdown()
+        {
+            if (!IsRunning || IsPaused || UseTriggers || _slideshowIntervalSeconds <= 0 || _slideshowTimer == null)
+            {
+                _nextTransitionTickMs = 0;
+                return;
+            }
+
+            double intervalMilliseconds = _slideshowIntervalSeconds * 1000;
+            long intervalMs = intervalMilliseconds >= long.MaxValue
+                ? long.MaxValue
+                : Math.Max(1, (long)Math.Ceiling(intervalMilliseconds));
+            long now = Environment.TickCount64;
+            _nextTransitionTickMs = intervalMs > long.MaxValue - now ? long.MaxValue : now + intervalMs;
+        }
 
         public static void Initialize(double intervalSeconds, List<int> activePages, int startingPageIndex, Dispatcher dispatcher, Action onTick, bool shuffle = false, bool useTriggers = false)
         {
@@ -76,10 +103,14 @@ namespace Cloudless
                 _slideshowTimer.Tick += (sender, e) =>
                 {
                     if (!IsPaused)
+                    {
                         OnTimerTick();
+                        ResetNextTransitionCountdown();
+                    }
                 };
 
                 _slideshowTimer.Start();
+                ResetNextTransitionCountdown();
             }
 
             // Raise event to notify all windows
@@ -127,6 +158,7 @@ namespace Cloudless
             }
 
             _slideshowIntervalSeconds = 0;
+            _nextTransitionTickMs = 0;
             // clear shuffle-related state
             _slideshowShuffle = false;
             UseTriggers = false;
@@ -159,6 +191,7 @@ namespace Cloudless
             {
                 _slideshowTimer.Stop();
                 _slideshowTimer.Start();
+                ResetNextTransitionCountdown();
             }
 
             OnTimerTick();
@@ -214,6 +247,7 @@ namespace Cloudless
                 {
                     _slideshowTimer.Stop();
                     _slideshowTimer.Start();
+                    ResetNextTransitionCountdown();
                 }
                 OnTimerTick(fromTrigger: true);
             }

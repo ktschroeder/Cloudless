@@ -1814,10 +1814,14 @@ namespace Cloudless
                         : SlideshowManager.UseTriggers ? "trigger-based" : "without an interval";
                     string shuffle = SlideshowManager.IsShuffle ? "on" : "off";
                     string triggers = SlideshowManager.UseTriggers ? "on" : "off";
-                    string nextTrigger = GetNextTriggerCountdown() is string countdown
-                        ? $"; next trigger in {countdown}"
-                        : string.Empty;
-                    Message($"Slideshow is {state}; interval: {interval}; shuffle: {shuffle}; triggers: {triggers}{nextTrigger}.");
+                    string nextTransition = SlideshowManager.UseTriggers
+                        ? GetNextTriggerCountdown() is string triggerCountdown
+                            ? $"; next trigger in {triggerCountdown}"
+                            : string.Empty
+                        : SlideshowManager.TimeUntilNextTransition is TimeSpan timeUntilTransition
+                            ? $"; next transition in {FormatTimeSpan(timeUntilTransition)}"
+                            : string.Empty;
+                    Message($"Slideshow is {state}; interval: {interval}; shuffle: {shuffle}; triggers: {triggers}{nextTransition}.");
                     return true;
                 case "slideshow-stop":
                     StopSlideshow();

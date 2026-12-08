@@ -100,6 +100,25 @@ public sealed class SlideshowManagerTests : IDisposable
     }
 
     [Fact]
+    public void TimedSlideshow_ReportsTimeUntilNextTransitionAndResetsCountdown()
+    {
+        Start(new List<int> { 10, 20 }, intervalSeconds: 120);
+
+        TimeSpan initialCountdown = Assert.IsType<TimeSpan>(SlideshowManager.TimeUntilNextTransition);
+        Assert.InRange(initialCountdown.TotalSeconds, 119, 120);
+
+        SlideshowManager.NextSlideshowPage();
+
+        TimeSpan resetCountdown = Assert.IsType<TimeSpan>(SlideshowManager.TimeUntilNextTransition);
+        Assert.InRange(resetCountdown.TotalSeconds, 119, 120);
+
+        Assert.True(SlideshowManager.Pause());
+        Assert.Null(SlideshowManager.TimeUntilNextTransition);
+        Assert.True(SlideshowManager.Resume());
+        Assert.InRange(SlideshowManager.TimeUntilNextTransition!.Value.TotalSeconds, 119, 120);
+    }
+
+    [Fact]
     public void PausedTriggerSlideshow_IgnoresTriggersUntilResumed()
     {
         var tickCount = 0;
@@ -162,6 +181,7 @@ public sealed class SlideshowManagerTests : IDisposable
 
         Assert.True(SlideshowManager.IsRunning);
         Assert.Equal(0, SlideshowManager.CurrentIntervalSeconds);
+        Assert.Null(SlideshowManager.TimeUntilNextTransition);
         Assert.Equal(20, SlideshowManager.SelectedPage);
         SlideshowManager.NextSlideshowPage();
 
