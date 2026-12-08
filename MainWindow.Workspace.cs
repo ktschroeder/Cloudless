@@ -13,6 +13,7 @@ namespace Cloudless
     public partial class MainWindow : Window
     {
         private double? _opacityBeforeWorkspaceLoad;
+        private bool _shutdownInProgress;
 
         private const int GWL_EXSTYLE = -20;
         private const int WS_EX_TOOLWINDOW = 0x00000080;
@@ -245,29 +246,65 @@ namespace Cloudless
             }
         }
 
-        private void Shutdown()
+        private async Task ShutdownAsync()
         {
-            if (!SaveWorkspaceBeforeCloseAll())
+            if (_shutdownInProgress)
                 return;
 
+            _shutdownInProgress = true;
+            LoadingWindow? loadingWindow = null;
+            bool shutdownStarted = false;
             try
             {
-                var loading = new LoadingWindow();
-                loading.SetMessage("Shutting down Cloudless...", "Please wait while Cloudless exits.", provideVlcDetail: false);
-                loading.Show();
-                // Allow it to render
-                Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+                try
+                {
+                    loadingWindow = new LoadingWindow();
+                    loadingWindow.SetMessage("Shutting down Cloudless...", "Saving undo snapshot...");
+                    loadingWindow.Show();
+                    await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Failed to show shutdown loading window: {ex}");
+                    loadingWindow?.Close();
+                    loadingWindow = null;
+                }
+
+                (int windowCount, _, string? error) = await SaveWorkspaceAsync(
+                    UNDOCLOSEALL_NAME,
+                    allowOverwrite: true,
+                    isSystem: true);
+                if (windowCount < 0)
+                {
+                    Message("Failed to save workspace before closing all windows: " + (error ?? "Unexpected error."));
+                    return;
+                }
+
+                var windowsToClose = Application.Current.Windows
+                    .OfType<MainWindow>()
+                    .Where(window => window != this)
+                    .ToArray();
+                for (int index = 0; index < windowsToClose.Length; index++)
+                {
+                    loadingWindow?.SetMessage(
+                        "Shutting down Cloudless...",
+                        $"Closing other windows {index + 1} of {windowsToClose.Length}...");
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                    windowsToClose[index].Close();
+                }
+
+                loadingWindow?.SetMessage("Shutting down Cloudless...", "Stopping background services...");
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+
+                shutdownStarted = true;
+                Application.Current.Shutdown();
             }
-            catch (Exception ex)
+            finally
             {
-                System.Diagnostics.Debug.WriteLine($"Failed to show shutdown loading window: {ex}");
+                loadingWindow?.Close();
+                if (!shutdownStarted)
+                    _shutdownInProgress = false;
             }
-
-            CloseAllOtherInstances();
-
-            var app = Application.Current;
-            // Trigger normal shutdown (OnExit will run and cleanup)
-            app.Shutdown();
         }
 
         private async Task<bool> ResetWorkspace()

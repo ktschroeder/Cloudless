@@ -1424,7 +1424,7 @@ namespace Cloudless
         private async void MoreCloseAllWindows_Click(object sender, RoutedEventArgs e) =>
             await ExecuteCommand("close all");
 
-        private void MoreShutdownCloudless_Click(object sender, RoutedEventArgs e) => Shutdown();
+        private async void MoreShutdownCloudless_Click(object sender, RoutedEventArgs e) => await ShutdownAsync();
 
         private MenuItem CreateMouseModeMenuItem(CloudlessMouseMode mode)
         {

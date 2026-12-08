@@ -1495,7 +1495,7 @@ namespace Cloudless
                 return await ExecuteSelectedCommand(parsed.GetArgument("wrappedCommand")!);
 
             if (parsed.DefinitionId == "general-actions")
-                return ExecuteGeneralAction(parsed.Operation);
+                return await ExecuteGeneralAction(parsed.Operation);
 
             if (parsed.DefinitionId == "slideshow")
                 return ExecuteSlideshowCommand(parsed);
@@ -1946,7 +1946,7 @@ namespace Cloudless
             }
         }
 
-        private bool ExecuteGeneralAction(string? operation)
+        private async Task<bool> ExecuteGeneralAction(string? operation)
         {
             switch (operation)
             {
@@ -2051,7 +2051,7 @@ namespace Cloudless
                     }
                     return true;
                 case "shutdown":
-                    Shutdown();
+                    await ShutdownAsync();
                     return true;
                 case "deflash":
                     Deflash();
