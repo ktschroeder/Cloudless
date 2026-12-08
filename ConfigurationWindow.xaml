@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Preferences"
-        Height="520"
+        Height="560"
         Width="632"
         WindowStyle="None"
         ResizeMode="NoResize"
@@ -11,6 +11,22 @@
         KeyDown="Window_KeyDown"
         PreviewMouseWheel="Window_PreviewMouseWheel"
         AllowsTransparency="True">
+
+    <Window.Resources>
+        <Style TargetType="CheckBox">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Window.Resources>
 
     <Grid Margin="16">
     <Border Background="{DynamicResource WindowBackground}"
@@ -32,11 +48,13 @@
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource PrimaryForeground}"/>
             </Border>
-            <StackPanel Margin="12">
+            <Grid Margin="12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-                <StackPanel Height="398">
-
-                    <TabControl x:Name="PreferencesTabControl" Background="Transparent" BorderThickness="0">
+                    <TabControl x:Name="PreferencesTabControl" Grid.Row="0" Background="Transparent" BorderThickness="0">
 
                         <TabItem Header="General">
                             <StackPanel Margin="12" VerticalAlignment="Top">
@@ -58,57 +76,83 @@ Margin="0,2"/>
                                 <CheckBox x:Name="UseManualVideoControlsCheckbox" Content="Use only manual toggling of video controls UI (disable mouse-activated show)" Margin="0,2"/>
                                 <CheckBox x:Name="ToggleVideoPlaybackOnClickCheckbox" Content="Click video to toggle play/pause (Standard and Mouse Exploration modes)" Margin="0,2"/>
 
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,6">
-                                    <CheckBox x:Name="AutoSelectSubtitleTrackCheckbox" Content="Auto-select first subtitle containing (case-insensitive):" ToolTip="Search subtitle track names case-insensitively." Margin="0,2"/>
-                                    <TextBox x:Name="SubtitleTrackNameContainsTextBox" Width="100" Margin="8,0,0,0" VerticalAlignment="Center"
+                                <Grid VerticalAlignment="Center" Margin="0,4,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox x:Name="AutoSelectSubtitleTrackCheckbox" Grid.Column="0" Content="Auto-select first subtitle containing (case-insensitive):" ToolTip="Search subtitle track names case-insensitively." Margin="0,2"/>
+                                    <TextBox x:Name="SubtitleTrackNameContainsTextBox" Grid.Column="1" Width="100" Margin="8,0,0,0" VerticalAlignment="Center"
                                              IsEnabled="{Binding IsChecked, ElementName=AutoSelectSubtitleTrackCheckbox}"/>
-                                </StackPanel>
+                                </Grid>
 
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,6">
-                                    <TextBlock Text="Maximum video volume:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
-                                    <ComboBox x:Name="MaxVideoVolumeDropdown" Width="90" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <Grid VerticalAlignment="Center" Margin="0,4,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Maximum video volume:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
+                                    <ComboBox x:Name="MaxVideoVolumeDropdown" Grid.Column="1" Width="90" Margin="10,0,0,0" VerticalAlignment="Center">
                                         <ComboBoxItem Content="100%" Tag="100" />
                                         <ComboBoxItem Content="125%" Tag="125" />
                                         <ComboBoxItem Content="150%" Tag="150" />
                                         <ComboBoxItem Content="200%" Tag="200" />
                                     </ComboBox>
-                                </StackPanel>
+                                </Grid>
 
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,6">
-                                    <TextBlock Text="Max size (MBs) when compressed copying image (CTRL ALT C):" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
-                                    <TextBox x:Name="MaxCompressedCopySizeMBTextBox" Width="50" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                                </StackPanel>
+                                <Grid VerticalAlignment="Center" Margin="0,4,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Max size (MBs) when compressed copying image (CTRL ALT C):" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
+                                    <TextBox x:Name="MaxCompressedCopySizeMBTextBox" Grid.Column="1" Width="50" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                </Grid>
 
-                                <Button Content="Open Windows settings to manually configure Cloudless as default image viewer"
-                Click="SetDefaultButton_Click" 
+                                <Button Click="SetDefaultButton_Click"
                 Margin="0,6,0,6"
-                Style="{StaticResource CloudlessButton}"/>
+                HorizontalContentAlignment="Stretch"
+                Style="{StaticResource CloudlessButton}">
+                                    <TextBlock Text="Open Windows settings to manually configure Cloudless as default image viewer" TextWrapping="Wrap" />
+                                </Button>
 
                                 <TextBlock Text="Cloudless supports: .jpg, .jpeg, .png, .bmp, .gif, .jfif, .webp, and (with plugins) .webm, .mkv., mp4" 
                    Foreground="{DynamicResource SecondaryForeground}" Margin="0,0,0,10"/>
 
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,6">
-                                    <TextBlock Text="ImgBB key (can be created for free; needed to enable reverse-image search):" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
-                                    <TextBox x:Name="ImgBBKeyTextBox" Width="100" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                                </StackPanel>
+                                <Grid VerticalAlignment="Center" Margin="0,4,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="ImgBB key (can be created for free; needed to enable reverse-image search):" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
+                                    <TextBox x:Name="ImgBBKeyTextBox" Grid.Column="1" Width="100" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                </Grid>
 
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,6">
-                                    <TextBlock Text="Theme:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
-                                    <ComboBox x:Name="ThemeDropdown" SelectedIndex="0" Width="140" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <Grid VerticalAlignment="Center" Margin="0,6,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Theme:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
+                                    <ComboBox x:Name="ThemeDropdown" Grid.Column="1" SelectedIndex="0" Width="140" Margin="10,0,0,0" VerticalAlignment="Center">
                                         <ComboBoxItem Content="Light" />
                                         <ComboBoxItem Content="Dark" />
                                     </ComboBox>
-                                </StackPanel>
+                                </Grid>
 
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,6">
-                                    <TextBlock Text="Valid command indicator:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
-                                    <ComboBox x:Name="CommandPaletteValidCommandIndicatorDropdown" SelectedIndex="0" Width="210" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <Grid VerticalAlignment="Center" Margin="0,6,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Valid command indicator:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
+                                    <ComboBox x:Name="CommandPaletteValidCommandIndicatorDropdown" Grid.Column="1" SelectedIndex="0" Width="210" Margin="10,0,0,0" VerticalAlignment="Center">
                                         <ComboBoxItem Content="None" Tag="None" />
                                         <ComboBoxItem Content="Green text" Tag="TextGreen" />
                                         <ComboBoxItem Content="Green border" Tag="GreenBorder" />
                                         <ComboBoxItem Content="Green checkmark" Tag="Checkmark" />
                                     </ComboBox>
-                                </StackPanel>
+                                </Grid>
 
                             </StackPanel>
                         </TabItem>
@@ -117,12 +161,16 @@ Margin="0,2"/>
 
                         <TabItem Header="Window">
                             <StackPanel Margin="12" VerticalAlignment="Top">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
-                                    <CheckBox x:Name="ForAutoWindowSizingLeaveSpaceAroundBoundsIfNearScreenSizeAndToggleCheckbox" 
+                                <Grid VerticalAlignment="Center" Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox x:Name="ForAutoWindowSizingLeaveSpaceAroundBoundsIfNearScreenSizeAndToggleCheckbox" Grid.Column="0"
         Content="When opening image, leave space around window bounds when near screen size (px:)"/>
-                                    <TextBox x:Name="SpaceAroundBoundsTextBox" Width="50" Margin="10,0,0,0" VerticalAlignment="Center" 
+                                    <TextBox x:Name="SpaceAroundBoundsTextBox" Grid.Column="1" Width="50" Margin="10,0,0,0" VerticalAlignment="Center"
        ToolTip="# pixels space around window"/>
-                                </StackPanel>
+                                </Grid>
 
                                 <CheckBox x:Name="ResizeWindowToNewImageWhenOpeningThroughAppCheckbox" 
     Content="Resize window to match new image when opening in app" Margin="0,2"/>
@@ -151,7 +199,9 @@ Content="When clicking a thumbnail in the filmstrip, open it in a new window" Ma
                                 <ComboBox x:Name="BackgroundDropdown" SelectedIndex="0" Margin="0,0,0,10">
                                     <ComboBoxItem Content="Black" />
                                     <ComboBoxItem Content="White" />
-                                    <ComboBoxItem Content="Transparent through window (may impact clicking/resizing)"/>
+                                    <ComboBoxItem>
+                                        <TextBlock Text="Transparent through window (may impact clicking/resizing)" TextWrapping="Wrap" />
+                                    </ComboBoxItem>
                                 </ComboBox>
                             </StackPanel>
                         </TabItem>
@@ -220,18 +270,21 @@ Content="When clicking a thumbnail in the filmstrip, open it in a new window" Ma
     Content="Hide workspace windows until loading completes (keep the loading overlay visible)"
     Margin="0,2"/>
 
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,6">
-                                    <TextBlock Text="Detection time for middle-click and right-click long-hold, in milliseconds:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
-                                    <TextBox x:Name="MouseLongHoldMSTextBox" Width="50" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                                </StackPanel>
+                                <Grid VerticalAlignment="Center" Margin="0,4,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Detection time for middle-click and right-click long-hold, in milliseconds:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
+                                    <TextBox x:Name="MouseLongHoldMSTextBox" Grid.Column="1" Width="50" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                </Grid>
 
                             </StackPanel>
                         </TabItem>
                     </TabControl>
-                </StackPanel>
 
                 <!-- Buttons -->
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
                     <Button Content="Cancel"
     Style="{StaticResource CloudlessButton}"
     Click="Cancel_Click"
@@ -244,7 +297,7 @@ Content="When clicking a thumbnail in the filmstrip, open it in a new window" Ma
     Width="60"/>
                 </StackPanel>
 
-            </StackPanel>
+            </Grid>
 
         </DockPanel>
     </Border>

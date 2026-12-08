@@ -46,6 +46,9 @@ public sealed class ConfigurationWindowSettingsTests
                 mainWindow = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
                 configurationWindow = new ConfigurationWindow(mainWindow);
 
+                Assert.All(
+                    Get<TabControl>(configurationWindow, "PreferencesTabControl").Items.OfType<TabItem>(),
+                    tab => Assert.IsType<StackPanel>(tab.Content));
                 AssertLoadedControlValues(configurationWindow);
                 SetEditedControlValues(configurationWindow);
                 configurationWindow.ReadSettingsFromControls();
