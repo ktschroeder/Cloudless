@@ -2,6 +2,9 @@ using System.Collections.Specialized;
 using System.IO;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 using Xunit;
 
 namespace Cloudless.Tests;
@@ -58,6 +61,162 @@ public sealed class HomeWorkspaceUiTests
                 ResetWpfApplicationSingletonForTestIsolation();
             }
         });
+    }
+
+    [Fact]
+    public void HomeHotkeyAndContextMenuLoadHomeWithoutAddingACommandToHistory()
+    {
+        RunOnStaThread(() =>
+        {
+            ResetWpfApplicationSingletonForTestIsolation();
+            App.SuppressStartupForUiTests = true;
+            var app = new App();
+            app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ThemeManager.ApplyThemeGlobalResources("Dark");
+
+            var settings = Cloudless.Properties.Settings.Default;
+            int originalCurrentPage = settings.CurrentPage;
+            string[] originalHistory = settings.CommandHistory?.Cast<string>().ToArray() ?? Array.Empty<string>();
+            string[] originalRecentWorkspaces = settings.RecentWorkspaces?.Cast<string>().ToArray() ?? Array.Empty<string>();
+            string homePath = Path.Combine(MainWindow.workspaceFilesPath, "home.cloudless");
+            string undoLoadPath = Path.Combine(MainWindow.workspaceFilesPath, "_system_undoload.cloudless");
+            string undoLoadSlotPath = Path.Combine(MainWindow.workspaceFilesPath, "_system_undoload_slot.cloudless");
+            string recentFilesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cloudless", "recent_files.json");
+            byte[]? originalHomeWorkspace = File.Exists(homePath) ? File.ReadAllBytes(homePath) : null;
+            byte[]? originalUndoLoadWorkspace = File.Exists(undoLoadPath) ? File.ReadAllBytes(undoLoadPath) : null;
+            byte[]? originalUndoLoadSlotWorkspace = File.Exists(undoLoadSlotPath) ? File.ReadAllBytes(undoLoadSlotPath) : null;
+            byte[]? originalRecentFiles = File.Exists(recentFilesPath) ? File.ReadAllBytes(recentFilesPath) : null;
+            string? originalAutoSlideshowCommand = AutoSlideshowConfiguration.Command;
+            var closedWindowsHistoryField = typeof(ClosedWindowsHistory).GetField("_closedWindows", BindingFlags.Static | BindingFlags.NonPublic)!;
+            var originalClosedWindowsHistory = ((List<CloudlessWindowState>)closedWindowsHistoryField.GetValue(null)!).ToList();
+            MainWindow? window = null;
+
+            try
+            {
+                settings.CurrentPage = 1;
+                settings.Save();
+                window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                window.Show();
+                window.ExecuteCommand("ws save home").GetAwaiter().GetResult();
+
+                string[] expectedHistory = { "echo prior command" };
+                settings.CommandHistory = ToStringCollection(expectedHistory);
+                settings.Save();
+
+                settings.CurrentPage = 2;
+                settings.Save();
+                var previousSynchronizationContext = SynchronizationContext.Current;
+                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
+                try
+                {
+                    WaitForDispatcherTask(
+                        window.SimulateKeyEvent(Key.H, shift: true, control: true, alt: true),
+                        window.Dispatcher,
+                        "the home hotkey to load the home workspace");
+                }
+                finally
+                {
+                    SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
+                }
+
+                Assert.Equal(1, settings.CurrentPage);
+                Assert.Equal(expectedHistory, settings.CommandHistory!.Cast<string>());
+
+                settings.CurrentPage = 2;
+                settings.Save();
+                var contextMenu = (ContextMenu)typeof(MainWindow)
+                    .GetField("ImageContextMenu", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!
+                    .GetValue(window)!;
+                var moreMenu = Assert.Single(contextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "More...");
+                var goHomeItem = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Go to Home workspace");
+                previousSynchronizationContext = SynchronizationContext.Current;
+                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
+                try
+                {
+                    goHomeItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, goHomeItem));
+                    WaitForDispatcherCondition(
+                        () => settings.CurrentPage == 1,
+                        window.Dispatcher,
+                        "the context-menu item to load the home workspace");
+                }
+                finally
+                {
+                    SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
+                }
+
+                Assert.Equal(expectedHistory, settings.CommandHistory!.Cast<string>());
+            }
+            finally
+            {
+                foreach (Window openWindow in app.Windows.OfType<Window>().ToArray())
+                    openWindow.Close();
+                settings.CurrentPage = originalCurrentPage;
+                settings.CommandHistory = ToStringCollection(originalHistory);
+                settings.RecentWorkspaces = ToStringCollection(originalRecentWorkspaces);
+                settings.Save();
+                RestoreFile(homePath, originalHomeWorkspace);
+                RestoreFile(undoLoadPath, originalUndoLoadWorkspace);
+                RestoreFile(undoLoadSlotPath, originalUndoLoadSlotWorkspace);
+                RestoreFile(recentFilesPath, originalRecentFiles);
+                AutoSlideshowConfiguration.Load(originalAutoSlideshowCommand);
+                closedWindowsHistoryField.SetValue(null, originalClosedWindowsHistory);
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
+            }
+        });
+    }
+
+    private static System.Collections.Specialized.StringCollection ToStringCollection(string[] values)
+    {
+        var collection = new System.Collections.Specialized.StringCollection();
+        collection.AddRange(values);
+        return collection;
+    }
+
+    private static void WaitForDispatcherTask(Task task, Dispatcher dispatcher, string operation)
+    {
+        if (!task.IsCompleted)
+        {
+            var frame = new DispatcherFrame();
+            var timeout = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromSeconds(30) };
+            timeout.Tick += (_, _) => frame.Continue = false;
+            task.ContinueWith(_ => dispatcher.BeginInvoke(new Action(() => frame.Continue = false)), TaskScheduler.Default);
+            timeout.Start();
+            Dispatcher.PushFrame(frame);
+            timeout.Stop();
+        }
+
+        if (!task.IsCompleted)
+            throw new TimeoutException($"Timed out waiting for {operation}.");
+        task.GetAwaiter().GetResult();
+    }
+
+    private static void WaitForDispatcherCondition(Func<bool> condition, Dispatcher dispatcher, string operation)
+    {
+        if (condition())
+            return;
+
+        var frame = new DispatcherFrame();
+        bool completed = false;
+        var check = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromMilliseconds(50) };
+        var timeout = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromSeconds(30) };
+        check.Tick += (_, _) =>
+        {
+            if (condition())
+            {
+                completed = true;
+                frame.Continue = false;
+            }
+        };
+        timeout.Tick += (_, _) => frame.Continue = false;
+        check.Start();
+        timeout.Start();
+        Dispatcher.PushFrame(frame);
+        check.Stop();
+        timeout.Stop();
+        Assert.True(completed, $"Timed out waiting for {operation}.");
     }
 
     private static void RestoreFile(string path, byte[]? originalContents)

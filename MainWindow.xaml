@@ -148,6 +148,7 @@ VerticalAlignment="Center">
                         <MenuItem Header="Hotkey Reference" Click="HotkeyRef_Click" />
                         <MenuItem Header="Command Palette Reference" Click="CommandPaletteRef_Click" />
                         <MenuItem Header="System Message History" Click="OpenMessageHistory_Click" />
+                        <MenuItem Header="Go to Home workspace" Click="GoHomeWorkspace_Click" />
                         <MenuItem Header="Recent commands" SubmenuOpened="RecentCommandsMenu_SubmenuOpened">
                             <MenuItem Header="No Recent Commands" IsEnabled="False" />
                         </MenuItem>

@@ -2113,7 +2113,7 @@ namespace Cloudless
                     await LoadWorkspace(workspaceName);
                     return true;
                 case "workspace-home":
-                    await LoadWorkspace(HOME_WORKSPACE_NAME);
+                    await LoadHomeWorkspace();
                     return true;
                 case "workspace-merge":
                     if (await LoadWorkspace(workspaceName, true))

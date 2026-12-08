@@ -1175,6 +1175,10 @@ namespace Cloudless
         private static bool IsHomeWorkspaceName(string? workspaceName) =>
             string.Equals(workspaceName?.Trim(), HOME_WORKSPACE_NAME, StringComparison.OrdinalIgnoreCase);
 
+        private Task<bool> LoadHomeWorkspace() => LoadWorkspace(HOME_WORKSPACE_NAME);
+
+        private async void GoHomeWorkspace_Click(object sender, RoutedEventArgs e) => await LoadHomeWorkspace();
+
         private bool Quicksave()  // returns whether successful
         {
             (int windowCount, int pageCount, string? error) = SaveWorkspace(QUICKSAVE_NAME, allowOverwrite: true, isSystem: true);

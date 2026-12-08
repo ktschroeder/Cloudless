@@ -1054,6 +1054,12 @@ namespace Cloudless
                 return;
             }
 
+            if (control && alt && shift && key == Key.H)
+            {
+                await LoadHomeWorkspace();
+                return;
+            }
+
             if (shift && !alt && !control && key >= Key.D0 && key <= Key.D9)
             {
                 switch (key)

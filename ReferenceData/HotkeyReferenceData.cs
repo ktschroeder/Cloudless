@@ -94,6 +94,7 @@ namespace Cloudless.ReferenceData
                     new ReferenceItem("H", "Open Hotkey Reference window"),
                     new ReferenceItem("Ctrl H", "Open Command Palette Reference window"),
                     new ReferenceItem("Shift H", "Open Mouse Mode Reference window"),
+                    new ReferenceItem("Ctrl Alt Shift H", "Load the saved home workspace"),
                     new ReferenceItem("I", "Open Image Info window (if one is loaded)"),
                     new ReferenceItem("Ctrl R", "Open Recent Images Gallery"),
                     new ReferenceItem("Ctrl Shift M", "Open System Messages window"),

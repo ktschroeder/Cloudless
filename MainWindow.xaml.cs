@@ -22,7 +22,7 @@ namespace Cloudless
         // This is a global flag respected by all MainWindow instances.
         public static bool LayoutLocked = false;
 
-        public const string CURRENT_VERSION = "0.16.0.020";
+        public const string CURRENT_VERSION = "0.16.0.030";
 #if DEBUG
         public const bool LOCAL_DEV = true;  // never gets hit TODO
 #else
@@ -1266,6 +1266,10 @@ namespace Cloudless
             var sysMsgHistoryItem = new MenuItem { Header = "System Message History" };
             sysMsgHistoryItem.Click += OpenMessageHistory_Click;
             moreMenu.Items.Add(sysMsgHistoryItem);
+
+            var goHomeWorkspaceItem = new MenuItem { Header = "Go to Home workspace" };
+            goHomeWorkspaceItem.Click += GoHomeWorkspace_Click;
+            moreMenu.Items.Add(goHomeWorkspaceItem);
 
             var recentCommandsMenu = new MenuItem { Header = "Recent commands" };
             recentCommandsMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
