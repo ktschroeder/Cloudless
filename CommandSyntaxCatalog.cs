@@ -180,6 +180,10 @@ internal static class CommandSyntaxCatalog
     private static readonly CommandToken DeflashRoot = CommandToken.Literal("command", "deflash", "df");
     private static readonly CommandToken StackRoot = CommandToken.Literal("command", "stack");
     private static readonly CommandToken FlattenRoot = CommandToken.Literal("command", "flatten");
+    private static readonly CommandToken AlwaysOnTopRoot = CommandToken.Literal("command", "alwaysontop", "aot");
+    private static readonly CommandToken AlwaysOnBottomRoot = CommandToken.Literal("command", "alwaysonbottom", "aob");
+    private static readonly CommandToken AlwaysOnValue = CommandToken.LiteralOptions(
+        "state", "on/off", new LiteralValue("on"), new LiteralValue("off"));
     private static readonly CommandToken CopyImagePathRoot = CommandToken.Literal("command", "cip");
     private static readonly CommandToken RevealImageRoot = CommandToken.Literal("command", "rev");
     private static readonly CommandToken HelpRoot = CommandToken.Literal("command", "help", "h");
@@ -768,6 +772,14 @@ internal static class CommandSyntaxCatalog
             new CommandForm("help", "Open the command palette reference window.", HelpRoot)
         };
 
+        var windowZOrderForms = new[]
+        {
+            new CommandForm("always-on-top-query", "Show whether this window is always on top.", AlwaysOnTopRoot),
+            new CommandForm("always-on-top-set", "Set whether this window is always on top.", AlwaysOnTopRoot, AlwaysOnValue),
+            new CommandForm("always-on-bottom-query", "Show whether this window is always on bottom.", AlwaysOnBottomRoot),
+            new CommandForm("always-on-bottom-set", "Set whether this window is always on bottom.", AlwaysOnBottomRoot, AlwaysOnValue)
+        };
+
         var videoPositionForms = new[]
         {
             new CommandForm("clear-selection", "Clear the selection from all windows.", ClearSelectionRoot, SelectedAction),
@@ -980,6 +992,10 @@ internal static class CommandSyntaxCatalog
                 "general-actions",
                 "Improper usage, consult command palette reference",
                 generalActionForms),
+            new CommandDefinition(
+                "window-z-order",
+                "Usage: alwaysontop|aot [on|off] or alwaysonbottom|aob [on|off]",
+                windowZOrderForms),
             new CommandDefinition(
                 "page",
                 "Usage: p [target], p arrange, or p [target] send|bring|clear|swap ...",

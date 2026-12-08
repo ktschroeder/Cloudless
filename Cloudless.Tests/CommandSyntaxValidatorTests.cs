@@ -35,6 +35,12 @@ public sealed class CommandSyntaxValidatorTests
     [InlineData("shutdown")]
     [InlineData("df")]
     [InlineData("stack")]
+    [InlineData("alwaysontop")]
+    [InlineData("aot on")]
+    [InlineData("aot off")]
+    [InlineData("alwaysonbottom")]
+    [InlineData("aob on")]
+    [InlineData("aob off")]
     [InlineData("flatten")]
     [InlineData("cip")]
     [InlineData("rev")]
@@ -233,6 +239,15 @@ public sealed class CommandSyntaxValidatorTests
     [InlineData("mousemode 9")]
     [InlineData("mm sideways")]
     public void RejectsInvalidMouseModeCommands(string command)
+    {
+        Assert.False(CommandSyntaxValidator.IsValidCommand(command));
+    }
+
+    [Theory]
+    [InlineData("aot toggle")]
+    [InlineData("aob yes")]
+    [InlineData("alwaysontop on extra")]
+    public void RejectsInvalidAlwaysOnCommands(string command)
     {
         Assert.False(CommandSyntaxValidator.IsValidCommand(command));
     }

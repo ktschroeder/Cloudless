@@ -1515,6 +1515,9 @@ namespace Cloudless
             if (parsed.DefinitionId == "command-wrappers")
                 return await ExecuteCommandWrapper(parsed);
 
+            if (parsed.DefinitionId == "window-z-order")
+                return ExecuteWindowZOrderCommand(parsed);
+
             if (parsed.DefinitionId == "open-path")
             {
                 if (parsed.Operation == "open-tag-query")
@@ -1894,6 +1897,53 @@ namespace Cloudless
             }
 
             return earliestRemaining.HasValue ? FormatTimeSpan(earliestRemaining.Value) : null;
+        }
+
+        private bool ExecuteWindowZOrderCommand(CommandParseResult parsed)
+        {
+            switch (parsed.Operation)
+            {
+                case "always-on-top-query":
+                    Message($"Always on top is {(Topmost ? "on" : "off")}.");
+                    return true;
+                case "always-on-top-set":
+                    bool setOnTop = parsed.GetArgument("state") == "on";
+                    if (setOnTop)
+                    {
+                        Bottommost = false;
+                        Topmost = true;
+                    }
+                    else
+                    {
+                        Topmost = false;
+                    }
+
+                    Message($"Always on top {(Topmost ? "enabled" : "disabled")}.");
+                    return true;
+                case "always-on-bottom-query":
+                    Message($"Always on bottom is {(Bottommost ? "on" : "off")}.");
+                    return true;
+                case "always-on-bottom-set":
+                    bool setOnBottom = parsed.GetArgument("state") == "on";
+                    if (setOnBottom)
+                    {
+                        if (!Bottommost || Topmost)
+                        {
+                            Topmost = false;
+                            SendWindowToBack();
+                            Bottommost = true;
+                        }
+                    }
+                    else
+                    {
+                        Bottommost = false;
+                    }
+
+                    Message($"Always on bottom {(Bottommost ? "enabled" : "disabled")}.");
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         private bool ExecuteGeneralAction(string? operation)
