@@ -16,7 +16,7 @@ public sealed class ConfigurationWindowSettingsTests
         "ComicModeTopRight", "LoopGifs", "MuteMessages", "AlwaysOnTopByDefault", "MaxCompressedCopySizeMB",
         "Background", "ImageDirectorySortOrder", "CommandPaletteValidCommandIndicator", "DisableSmartZoom", "DisableZenMode", "ImgBBKey",
         "StartOnWindowsStart", "MouseLongPressMS", "PreloadImages", "ComicModeMouseControlScroll",
-        "DisableMouseWheelDirectoryNavigation", "DisablePageTurnNumeralOverlay",
+        "DisableMouseWheelDirectoryNavigation", "DisablePageTurnNumeralOverlay", "HideWorkspaceWindowsDuringLoad",
         "FilmStripCloseAfterward", "FilmStripOpenImageInNewWindow", "StartVideosMuted",
         "ResumeVideosFromPreviousPosition", "UseManualVideoControls", "ToggleVideoPlaybackOnClick", "MaxVideoVolume",
         "AutoSelectSubtitleTrack", "SubtitleTrackNameContains", "Theme"
@@ -140,6 +140,7 @@ public sealed class ConfigurationWindowSettingsTests
         settings.ComicModeMouseControlScroll = false;
         settings.DisableMouseWheelDirectoryNavigation = false;
         settings.DisablePageTurnNumeralOverlay = false;
+        settings.HideWorkspaceWindowsDuringLoad = false;
         settings.FilmStripCloseAfterward = false;
         settings.FilmStripOpenImageInNewWindow = false;
         settings.StartVideosMuted = false;
@@ -180,6 +181,7 @@ public sealed class ConfigurationWindowSettingsTests
         AssertCheckbox(window, "ComicModeMouseExplorationScrollCheckbox", false);
         AssertCheckbox(window, "DisableMouseWheelDirectoryNavigationCheckbox", false);
         AssertCheckbox(window, "DisablePageTurnNumeralOverlayCheckbox", false);
+        AssertCheckbox(window, "HideWorkspaceWindowsDuringLoadCheckbox", false);
         AssertCheckbox(window, "FilmStripCloseAfterwardCheckbox", false);
         AssertCheckbox(window, "FilmStripOpenImageInNewWindowCheckbox", false);
         AssertCheckbox(window, "StartVideosMutedCheckbox", false);
@@ -218,6 +220,7 @@ public sealed class ConfigurationWindowSettingsTests
         SetCheckbox(window, "ComicModeMouseExplorationScrollCheckbox", true);
         SetCheckbox(window, "DisableMouseWheelDirectoryNavigationCheckbox", true);
         SetCheckbox(window, "DisablePageTurnNumeralOverlayCheckbox", true);
+        SetCheckbox(window, "HideWorkspaceWindowsDuringLoadCheckbox", true);
         SetCheckbox(window, "FilmStripCloseAfterwardCheckbox", true);
         SetCheckbox(window, "FilmStripOpenImageInNewWindowCheckbox", true);
         SetCheckbox(window, "StartVideosMutedCheckbox", true);
@@ -254,6 +257,7 @@ public sealed class ConfigurationWindowSettingsTests
         Assert.True(window.ComicModeMouseExplorationScroll);
         Assert.True(window.DisableMouseWheelDirectoryNavigation);
         Assert.True(window.DisablePageTurnNumeralOverlay);
+        Assert.True(window.HideWorkspaceWindowsDuringLoad);
         Assert.True(window.FilmStripCloseAfterward);
         Assert.True(window.FilmStripOpenImageInNewWindow);
         Assert.True(window.StartVideosMuted);
@@ -290,6 +294,7 @@ public sealed class ConfigurationWindowSettingsTests
         Assert.True(settings.ComicModeMouseControlScroll);
         Assert.True(settings.DisableMouseWheelDirectoryNavigation);
         Assert.True(settings.DisablePageTurnNumeralOverlay);
+        Assert.True(settings.HideWorkspaceWindowsDuringLoad);
         Assert.True(settings.FilmStripCloseAfterward);
         Assert.True(settings.FilmStripOpenImageInNewWindow);
         Assert.True(settings.StartVideosMuted);

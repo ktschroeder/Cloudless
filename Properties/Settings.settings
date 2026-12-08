@@ -89,6 +89,9 @@
     <Setting Name="DisablePageTurnNumeralOverlay" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
     </Setting>
+    <Setting Name="HideWorkspaceWindowsDuringLoad" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
     <Setting Name="CurrentPage" Type="System.Int32" Scope="User">
       <Value Profile="(Default)">1</Value>
     </Setting>

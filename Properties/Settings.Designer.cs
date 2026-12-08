@@ -364,6 +364,18 @@ namespace Cloudless.Properties {
                 this["DisablePageTurnNumeralOverlay"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool HideWorkspaceWindowsDuringLoad {
+            get {
+                return ((bool)(this["HideWorkspaceWindowsDuringLoad"]));
+            }
+            set {
+                this["HideWorkspaceWindowsDuringLoad"] = value;
+            }
+        }
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]

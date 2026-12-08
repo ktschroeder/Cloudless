@@ -12,6 +12,8 @@ namespace Cloudless
 {
     public partial class MainWindow : Window
     {
+        private double? _opacityBeforeWorkspaceLoad;
+
         private const int GWL_EXSTYLE = -20;
         private const int WS_EX_TOOLWINDOW = 0x00000080;
         private const int WS_EX_APPWINDOW = 0x00040000;
@@ -713,6 +715,12 @@ namespace Cloudless
             }
             finally
             {
+                if (Application.Current != null)
+                {
+                    foreach (MainWindow window in Application.Current.Windows.OfType<MainWindow>())
+                        window.RestoreWorkspaceLoadVisibility();
+                }
+
                 // Close loading window when done (if it's still open)
                 loadingWindow?.Close();
             }
@@ -743,6 +751,24 @@ namespace Cloudless
             return window;
         }
 
+        private void SuppressWorkspaceLoadVisibility()
+        {
+            if (!Cloudless.Properties.Settings.Default.HideWorkspaceWindowsDuringLoad || _opacityBeforeWorkspaceLoad.HasValue)
+                return;
+
+            _opacityBeforeWorkspaceLoad = Opacity;
+            Opacity = 0;
+        }
+
+        internal void RestoreWorkspaceLoadVisibility()
+        {
+            if (_opacityBeforeWorkspaceLoad is not double opacity)
+                return;
+
+            Opacity = opacity;
+            _opacityBeforeWorkspaceLoad = null;
+        }
+
         public async Task CreateWindowsForWorkspace(CloudlessWorkspace workspace)
         {
             var zOrderedWindows = workspace.CloudlessWindows.OrderByDescending(w => w.ZOrder).ToList();
@@ -757,6 +783,7 @@ namespace Cloudless
             // Show all windows on UI thread
             foreach (var (window, state) in createdWindowsWithStates.OrderByDescending(w => w.Item1.WorkspaceLoadZOrder))
             {
+                window.SuppressWorkspaceLoadVisibility();
                 window.Show();
             }
 
@@ -819,6 +846,9 @@ namespace Cloudless
                 .Where(entry => entry.Item2.Bottommost && !entry.Item2.Topmost)
                 .OrderByDescending(entry => entry.Item1.WorkspaceLoadZOrder))
                 window.SendWindowToBack();
+
+            foreach (var (window, _) in createdWindowsWithStates)
+                window.RestoreWorkspaceLoadVisibility();
         }
 
         public async Task ApplyWindowState(CloudlessWindowState state)

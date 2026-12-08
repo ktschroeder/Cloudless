@@ -216,6 +216,10 @@ Content="When clicking a thumbnail in the filmstrip, open it in a new window" Ma
     Content="Pre-load prior 2 and next 5 images in directory, for faster navigation (will increase memory usage)" 
     Margin="0,2"/>
 
+                                <CheckBox x:Name="HideWorkspaceWindowsDuringLoadCheckbox"
+    Content="Hide workspace windows until loading completes (keep the loading overlay visible)"
+    Margin="0,2"/>
+
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,6">
                                     <TextBlock Text="Detection time for middle-click and right-click long-hold, in milliseconds:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
                                     <TextBox x:Name="MouseLongHoldMSTextBox" Width="50" Margin="10,0,0,0" VerticalAlignment="Center"/>
