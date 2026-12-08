@@ -184,7 +184,7 @@ namespace Cloudless
         {
             // Use a temporary TextBlock to measure text width
             double maxWidth = 0;
-            var tempTb = new TextBlock { FontWeight = FontWeights.Bold };
+            var tempTb = new TextBlock();
 
             foreach (var item in items)
             {

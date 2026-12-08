@@ -59,8 +59,7 @@ namespace Cloudless
                         TextBlock descBlock = new TextBlock 
                         { 
                             Text = item.Description,
-                            TextWrapping = TextWrapping.Wrap,
-                            MaxWidth = Math.Min(col2Width, 500)
+                            TextWrapping = TextWrapping.Wrap
                         };
                         Grid.SetColumn(descBlock, 1);
                         Grid.SetRow(descBlock, rowIndex);
@@ -71,9 +70,9 @@ namespace Cloudless
 
                     measureGrid.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
                     maxTabContentWidth = Math.Max(maxTabContentWidth, measureGrid.DesiredSize.Width);
+
                 }
 
-                // Cap the width to a reasonable maximum
                 // Cap the width to a reasonable maximum
                 maxTabContentWidth = Math.Min(maxTabContentWidth + 28, maxContentWidth);
 
@@ -85,7 +84,8 @@ namespace Cloudless
                     ScrollViewer scrollViewer = new ScrollViewer 
                     { 
                         Margin = new Thickness(12), 
-                        VerticalScrollBarVisibility = ScrollBarVisibility.Auto 
+                        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
                     };
 
                     StackPanel stackPanel = new StackPanel();
@@ -103,13 +103,13 @@ namespace Cloudless
                     }
 
                     Grid grid = new Grid();
+                    grid.Width = maxTabContentWidth - 28;
 
 
                     double col1Width = CalculateKeyColumnWidth(tabData.Items);
-                    double col2Width = CalculateDescriptionColumnWidth(tabData.Items);
 
                     ColumnDefinition col1 = new ColumnDefinition { Width = new GridLength(col1Width, GridUnitType.Pixel) };
-                    ColumnDefinition col2 = new ColumnDefinition { Width = new GridLength(col2Width, GridUnitType.Pixel) };
+                    ColumnDefinition col2 = new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) };
                     grid.ColumnDefinitions.Add(col1);
                     grid.ColumnDefinitions.Add(col2);
 
@@ -132,8 +132,7 @@ namespace Cloudless
                         TextBlock cmdDescBlock = new TextBlock 
                         { 
                             Text = item.Description,
-                            TextWrapping = TextWrapping.Wrap,
-                            MaxWidth = Math.Max(maxTabContentWidth - col1Width - 24 - 40, 300)
+                            TextWrapping = TextWrapping.Wrap
                         };
                         Grid.SetColumn(cmdDescBlock, 1);
                         Grid.SetRow(cmdDescBlock, rowIndex);
@@ -208,17 +207,14 @@ namespace Cloudless
 
         private double CalculateDescriptionColumnWidth(List<ReferenceItem> items)
         {
-            // Use a temporary TextBlock to measure text width
-            // but constrain to a reasonable maximum to force text wrapping
             double maxWidth = 0;
-            const double maxDescriptionWidth = 500; // Maximum width before forcing wrap
-            var tempTb = new TextBlock { FontWeight = FontWeights.Bold };
+            const double maxDescriptionWidth = 800;
+            var tempTb = new TextBlock { TextWrapping = TextWrapping.NoWrap };
 
             foreach (var item in items)
             {
                 tempTb.Text = item.Description;
-                // Measure with a max constraint to account for text wrapping
-                tempTb.Measure(new System.Windows.Size(maxDescriptionWidth, double.PositiveInfinity));
+                tempTb.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
                 maxWidth = Math.Max(maxWidth, Math.Min(tempTb.DesiredSize.Width, maxDescriptionWidth));
             }
 
