@@ -272,26 +272,76 @@ namespace Cloudless
 
         private async Task<bool> ResetWorkspace()
         {
-            if (!SaveWorkspaceBeforeCloseAll())
-                return false;
+            LoadingWindow? loadingWindow = null;
+            try
+            {
+                try
+                {
+                    loadingWindow = new LoadingWindow();
+                    loadingWindow.SetMessage("Resetting workspace...", "Saving undo snapshot...");
+                    loadingWindow.Show();
+                    await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Failed to show reset loading window: {ex}");
+                    loadingWindow?.Close();
+                    loadingWindow = null;
+                }
 
-            await ExecuteCommand("p 1");  // TODO maybe replace with direct invocation for cleaner history
+                LoadingWindow? progressWindow = loadingWindow;
+                IProgress<LoadingStatus>? progress = progressWindow == null
+                    ? null
+                    : new Progress<LoadingStatus>(status =>
+                    {
+                        if (progressWindow.IsVisible)
+                            progressWindow.SetMessage(status.Title, status.Detail, status.ProvideVlcDetail);
+                    });
 
-            SlideshowManager.Stop();
-            SlideshowManager.ClearTriggers();
-            InputDisplayManager.Shutdown();
-            GlobalMouseModeManager.Reset();
-            LayoutLocked = false;
+                (int windowCount, _, string? error) = await SaveWorkspaceAsync(
+                    UNDOCLOSEALL_NAME,
+                    allowOverwrite: true,
+                    isSystem: true);
+                if (windowCount < 0)
+                {
+                    Message("Failed to save workspace before closing all windows: " + (error ?? "Unexpected error."));
+                    return false;
+                }
 
-            foreach (MainWindow window in Application.Current.Windows.OfType<MainWindow>().ToArray())
-                window.Close();
+                progress?.Report(new LoadingStatus("Resetting workspace...", "Switching to page 1..."));
+                await ExecuteCommand("p 1");  // TODO maybe replace with direct invocation for cleaner history
 
-            var freshWindow = new MainWindow(null, startUp: false);
-            Application.Current.MainWindow = freshWindow;
-            freshWindow.Show();
-            freshWindow.Activate();
-            freshWindow.Message("Reset done. Undo with 'ws undocloseall'.");
-            return true;
+                SlideshowManager.Stop();
+                SlideshowManager.ClearTriggers();
+                InputDisplayManager.Shutdown();
+                GlobalMouseModeManager.Reset();
+                LayoutLocked = false;
+
+                var windowsToClose = Application.Current.Windows.OfType<MainWindow>().ToArray();
+                for (int index = 0; index < windowsToClose.Length; index++)
+                {
+                    progress?.Report(new LoadingStatus(
+                        "Resetting workspace...",
+                        $"Closing window {index + 1} of {windowsToClose.Length}..."));
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                    windowsToClose[index].Close();
+                }
+
+                progress?.Report(new LoadingStatus("Resetting workspace...", "Creating a fresh window..."));
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                var freshWindow = new MainWindow(null, startUp: false);
+                Application.Current.MainWindow = freshWindow;
+                freshWindow.Show();
+                freshWindow.Activate();
+                loadingWindow?.Close();
+                loadingWindow = null;
+                freshWindow.Message("Reset done. Undo with 'ws undocloseall'.");
+                return true;
+            }
+            finally
+            {
+                loadingWindow?.Close();
+            }
         }
 
         internal static bool SaveWorkspaceBeforeCloseAll()
@@ -625,7 +675,7 @@ namespace Cloudless
 
                 // Show loading window. Set initial title to avoid a later resize that moves the window.
                 loadingWindow = new LoadingWindow();
-                loadingWindow.SetMessage("Loading workspace...", "");
+                loadingWindow.SetMessage("Loading workspace...", "Saving undo snapshot...");
                 loadingWindow.Show();
 
                 // Allow the window to render
@@ -636,9 +686,19 @@ namespace Cloudless
                 // If loading window fails to show, continue anyway
             }
 
+            LoadingWindow? progressWindow = loadingWindow;
+            IProgress<LoadingStatus>? progress = progressWindow == null
+                ? null
+                : new Progress<LoadingStatus>(status =>
+                {
+                    if (progressWindow.IsVisible)
+                        progressWindow.SetMessage(status.Title, status.Detail, status.ProvideVlcDetail);
+                });
+
             // if loading undoload, we want to save to undoload_slot, load undoload, then delete undoload and replace it with renamed undoload_slot.
             try
             {
+                progress?.Report(new LoadingStatus("Loading workspace...", "Saving undo snapshot..."));
                 string snapshotName = workspaceName switch
                 {
                     UNDOLOAD_NAME => UNDOLOAD_SLOT_NAME,
@@ -668,6 +728,7 @@ namespace Cloudless
                 if (!IsHomeWorkspaceName(workspaceName))
                     UpdateRecentlySavedAndLoadedWorkspaceNames(workspaceName);
 
+                progress?.Report(new LoadingStatus("Loading workspace...", "Reading workspace file..."));
                 string workspaceFilePath = Path.Combine(workspaceFilesPath, workspaceName + ".cloudless");
                 // TODO I think this fails if user has the file open for reading in a text editor?
                 var workspace = await WorkspacePersistence.LoadAsync(workspaceFilePath);
@@ -687,11 +748,11 @@ namespace Cloudless
                     return ext == ".webm" || ext == ".mkv" || ext == ".mp4";
                 });
 
-                if (hasVideoFiles)
-                {
-                    loadingWindow?.SetMessage("Loading workspace...", "", provideVlcDetail: true);
-                }
-
+                progress?.Report(new LoadingStatus(
+                    "Loading workspace...",
+                    merge ? "Preparing to merge workspace..." : "Closing existing windows...",
+                    hasVideoFiles));
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
                 if (!merge)
                 {
                     //Application.Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -699,21 +760,27 @@ namespace Cloudless
                     //Thread.Sleep(150); // brief grace period (optional but helps UX)
                     MinimizeWindow();
                     await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
-                    await CreateWindowsForWorkspace(workspace);
+                    await CreateWindowsForWorkspace(workspace, progress, hasVideoFiles);
                     this.Close();
                 }
                 else
                 {
-                    await CreateWindowsForWorkspace(workspace);
+                    await CreateWindowsForWorkspace(workspace, progress, hasVideoFiles);
                 }
-
-                loadingWindow?.Close();
-                loadingWindow = null;
 
                 bool autoSlideshowIsValid = AutoSlideshowConfiguration.Load(workspace.AutoSlideshowCommand);
                 MainWindow? commandWindow = Application.Current.Windows.OfType<MainWindow>()
                     .FirstOrDefault(window => window.IsVisible && window.windowPageIndex == workspace.CurrentPageIndex)
                     ?? Application.Current.Windows.OfType<MainWindow>().FirstOrDefault(window => window.IsVisible);
+
+                progress?.Report(new LoadingStatus(
+                    "Loading workspace...",
+                    autoSlideshowIsValid && AutoSlideshowConfiguration.Command != null
+                        ? "Starting configured slideshow..."
+                        : "Finishing workspace setup..."));
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                loadingWindow?.Close();
+                loadingWindow = null;
 
                 if (!autoSlideshowIsValid)
                 {
@@ -800,17 +867,34 @@ namespace Cloudless
             _opacityBeforeWorkspaceLoad = null;
         }
 
-        public async Task CreateWindowsForWorkspace(CloudlessWorkspace workspace)
+        public Task CreateWindowsForWorkspace(CloudlessWorkspace workspace) =>
+            CreateWindowsForWorkspace(workspace, null, false);
+
+        private async Task CreateWindowsForWorkspace(
+            CloudlessWorkspace workspace,
+            IProgress<LoadingStatus>? progress = null,
+            bool provideVlcDetail = false)
         {
             var zOrderedWindows = workspace.CloudlessWindows.OrderByDescending(w => w.ZOrder).ToList();
             List<(MainWindow, CloudlessWindowState)> createdWindowsWithStates = new List<(MainWindow, CloudlessWindowState)>();
 
-            foreach (var state in zOrderedWindows)
+            for (int index = 0; index < zOrderedWindows.Count; index++)
             {
+                var state = zOrderedWindows[index];
+                string fileName = Path.GetFileName(state.ImagePath);
+                if (fileName.Length > 48)
+                    fileName = fileName[..45] + "...";
+                string detail = string.IsNullOrEmpty(fileName)
+                    ? $"Loading window {index + 1} of {zOrderedWindows.Count}..."
+                    : $"Loading window {index + 1} of {zOrderedWindows.Count}: {fileName}";
+                progress?.Report(new LoadingStatus("Loading workspace...", detail, provideVlcDetail));
                 await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
                 var window = await CreateWindowForWorkspace(state, workspace.WorkspaceName, workspace.CurrentPageIndex);
                 createdWindowsWithStates.Add((window, state));
             }
+
+            progress?.Report(new LoadingStatus("Loading workspace...", "Showing restored windows...", provideVlcDetail));
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
 
             // Show all windows on UI thread
             foreach (var (window, state) in createdWindowsWithStates.OrderByDescending(w => w.Item1.WorkspaceLoadZOrder))
@@ -860,6 +944,9 @@ namespace Cloudless
             }
             SaveRecentFiles();
 
+            progress?.Report(new LoadingStatus("Loading workspace...", "Restoring layout and page...", provideVlcDetail));
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+
             // Wait for all per-window post-processing to finish before swapping pages.
             if (postProcessTasks.Count > 0)
                 await Task.WhenAll(postProcessTasks);
@@ -881,6 +968,8 @@ namespace Cloudless
 
             foreach (var (window, _) in createdWindowsWithStates)
                 window.RestoreWorkspaceLoadVisibility();
+
+            progress?.Report(new LoadingStatus("Loading workspace...", "Workspace ready."));
         }
 
         public async Task ApplyWindowState(CloudlessWindowState state)

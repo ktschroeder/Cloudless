@@ -168,6 +168,70 @@ public sealed class HomeWorkspaceUiTests
         });
     }
 
+    [Fact]
+    public void ResetShowsAndClosesItsLoadingWindowWhileCreatingAFreshWindow()
+    {
+        RunOnStaThread(() =>
+        {
+            ResetWpfApplicationSingletonForTestIsolation();
+            App.SuppressStartupForUiTests = true;
+            var app = new App();
+            app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ThemeManager.ApplyThemeGlobalResources("Dark");
+
+            var settings = Cloudless.Properties.Settings.Default;
+            int originalCurrentPage = settings.CurrentPage;
+            string[] originalHistory = settings.CommandHistory?.Cast<string>().ToArray() ?? Array.Empty<string>();
+            string[] originalRecentWorkspaces = settings.RecentWorkspaces?.Cast<string>().ToArray() ?? Array.Empty<string>();
+            string undoCloseAllPath = Path.Combine(MainWindow.workspaceFilesPath, "_system_undocloseall.cloudless");
+            byte[]? originalUndoCloseAll = File.Exists(undoCloseAllPath) ? File.ReadAllBytes(undoCloseAllPath) : null;
+            var closedWindowsHistoryField = typeof(ClosedWindowsHistory).GetField("_closedWindows", BindingFlags.Static | BindingFlags.NonPublic)!;
+            var originalClosedWindowsHistory = ((List<CloudlessWindowState>)closedWindowsHistoryField.GetValue(null)!).ToList();
+
+            try
+            {
+                settings.CurrentPage = 1;
+                settings.Save();
+                var window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                window.Show();
+
+                var previousSynchronizationContext = SynchronizationContext.Current;
+                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
+                try
+                {
+                    WaitForDispatcherTask(
+                        window.ExecuteCommand("reset"),
+                        window.Dispatcher,
+                        "reset to create a fresh window");
+                }
+                finally
+                {
+                    SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
+                }
+
+                var freshWindow = Assert.Single(app.Windows.OfType<MainWindow>());
+                Assert.NotSame(window, freshWindow);
+                Assert.Equal("Reset done. Undo with 'ws undocloseall'.", freshWindow.LastMessage);
+                Assert.Empty(app.Windows.OfType<LoadingWindow>());
+            }
+            finally
+            {
+                foreach (Window openWindow in app.Windows.OfType<Window>().ToArray())
+                    openWindow.Close();
+                settings.CurrentPage = originalCurrentPage;
+                settings.CommandHistory = ToStringCollection(originalHistory);
+                settings.RecentWorkspaces = ToStringCollection(originalRecentWorkspaces);
+                settings.Save();
+                RestoreFile(undoCloseAllPath, originalUndoCloseAll);
+                closedWindowsHistoryField.SetValue(null, originalClosedWindowsHistory);
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
+            }
+        });
+    }
+
     private static System.Collections.Specialized.StringCollection ToStringCollection(string[] values)
     {
         var collection = new System.Collections.Specialized.StringCollection();

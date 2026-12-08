@@ -4,8 +4,14 @@ using System.Windows.Threading;
 
 namespace Cloudless
 {
+    internal sealed record LoadingStatus(string Title, string Detail, bool ProvideVlcDetail = false);
+
     public partial class LoadingWindow : Window
     {
+        private string _detailMessage = string.Empty;
+        private bool _showVlcDetail;
+        private DispatcherTimer? _vlcCheck;
+
         public LoadingWindow()
         {
             InitializeComponent();
@@ -17,50 +23,37 @@ namespace Cloudless
             _vlcCheck?.Stop();
         }
 
-        DispatcherTimer _vlcCheck;
-
         /// <summary>
         /// Set the loading window message. If provideVlcDetail is true and VLC is not initialized,
-        /// a detail message will be shown and it will be hidden automatically once the plugin is ready.
+        /// initialization details are appended until the plugin is ready.
         /// </summary>
         public void SetMessage(string title = "Loading...", string detail = "", bool provideVlcDetail = false)
         {
             try
             {
                 if (!string.IsNullOrEmpty(title))
-                {
                     TitleTextBlock.Text = title;
-                }
 
-                if (!string.IsNullOrEmpty(detail))
+                _detailMessage = detail;
+                _showVlcDetail = provideVlcDetail && !PluginInitializationState.IsVlcInitialized;
+
+                // If requested, show VLC detail message while plugin is initializing
+                if (_showVlcDetail)
                 {
-                    DetailMessage.Text = detail;
-                    DetailMessage.Visibility = Visibility.Visible;
+                    if (_vlcCheck == null)
+                    {
+                        _vlcCheck = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+                        _vlcCheck.Tick += (_, _) => RefreshDetailMessage();
+                    }
+                    _vlcCheck.Start();
                 }
                 else
                 {
-                    DetailMessage.Text = string.Empty;
-                    DetailMessage.Visibility = Visibility.Collapsed;
+                    _vlcCheck?.Stop();
+                    _vlcCheck = null;
                 }
 
-                // If requested, show VLC detail message while plugin is initializing
-                if (provideVlcDetail && !PluginInitializationState.IsVlcInitialized)
-                {
-                    DetailMessage.Text = "Initializing VLC plugin...\nThis can take several seconds.\nIt only needs to be done once, until Cloudless is shutdown.";
-                    DetailMessage.Visibility = Visibility.Visible;
-
-                    _vlcCheck = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
-                    _vlcCheck.Tick += (s, args) =>
-                    {
-                        if (PluginInitializationState.IsVlcInitialized)
-                        {
-                            DetailMessage.Visibility = Visibility.Collapsed;
-                            DetailMessage.Text = string.Empty;
-                            _vlcCheck.Stop();
-                        }
-                    };
-                    _vlcCheck.Start();
-                }
+                RefreshDetailMessage();
 
                 // Re-center window after content/layout changes so it remains centered on screen
                 this.Dispatcher.BeginInvoke((Action)(() =>
@@ -87,6 +80,26 @@ namespace Cloudless
             {
                 System.Diagnostics.Debug.WriteLine($"LoadingWindow.SetMessage failed: {ex}");
             }
+        }
+
+        private void RefreshDetailMessage()
+        {
+            if (_showVlcDetail && PluginInitializationState.IsVlcInitialized)
+            {
+                _showVlcDetail = false;
+                _vlcCheck?.Stop();
+                _vlcCheck = null;
+            }
+
+            string detail = _detailMessage;
+            if (_showVlcDetail)
+            {
+                const string vlcDetail = "Initializing VLC plugin...\nThis can take several seconds.\nIt only needs to be done once, until Cloudless is shutdown.";
+                detail = string.IsNullOrEmpty(detail) ? vlcDetail : $"{detail}\n\n{vlcDetail}";
+            }
+
+            DetailMessage.Text = detail;
+            DetailMessage.Visibility = string.IsNullOrEmpty(detail) ? Visibility.Collapsed : Visibility.Visible;
         }
     }
 }
