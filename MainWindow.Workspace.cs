@@ -941,7 +941,7 @@ namespace Cloudless
                 createdWindowsWithStates.Add((window, state));
             }
 
-            progress?.Report(new LoadingStatus("Loading workspace...", "Showing restored windows...", provideVlcDetail));
+            progress?.Report(new LoadingStatus("Loading workspace...", "Restoring windows...", provideVlcDetail));
             await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
 
             // Show all windows on UI thread
