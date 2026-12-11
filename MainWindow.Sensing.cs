@@ -36,6 +36,8 @@ namespace Cloudless
         private bool _rightClickFineZoomed;
         private bool _rightDoubleClickModeSwapPending;
         private long _lastRightClickUpTimestamp = -1;
+        private DateTime _lastLayoutLockRestrictionMessageAt = DateTime.MinValue;
+        private bool _layoutLockMovePending;
         private Point _arrangementCtrlDragStartScreenPosition;
         private Point _arrangementCtrlDragInitialWindowPosition;
         private Point mousePagingDragStartScreenPosition;
@@ -87,6 +89,19 @@ namespace Cloudless
 
             isDraggingWindow = isDragging;
             SpotlightOverlayWindow.SetWindowDragging(this, isDragging);
+        }
+
+        private void NotifyLayoutLockRestriction()
+        {
+            if (!MainWindow.LayoutLocked)
+                return;
+
+            DateTime now = DateTime.UtcNow;
+            if (now - _lastLayoutLockRestrictionMessageAt < TimeSpan.FromSeconds(2))
+                return;
+
+            _lastLayoutLockRestrictionMessageAt = now;
+            Message("Layout lock is enabled. Press Ctrl+Alt+F to disable it.");
         }
 
         private void ToggleAvoidOverlapWithFeedback()
@@ -428,6 +443,9 @@ namespace Cloudless
 
         private void Window_MouseDown(object sender, MouseButtonEventArgs e)
         {
+            if (e.ChangedButton == MouseButton.Left)
+                _layoutLockMovePending = false;
+
             // Ensure video controls window stays on top if it's currently visible
             if (_videoControlsVisible && _videoControlsWindow != null)
             {
@@ -498,6 +516,8 @@ namespace Cloudless
                     // Prevent user-initiated moves when layout lock is enabled
                     if (MainWindow.LayoutLocked)
                     {
+                        _layoutLockMovePending = true;
+                        initialMouseScreenPosition = PointToScreen(e.GetPosition(this));
                         return;
                     }
 
@@ -527,6 +547,27 @@ namespace Cloudless
             ShowCursorIfHidden();
             RefreshGlobalMouseModeCursor();
 
+            if (_layoutLockMovePending)
+            {
+                if (e.LeftButton != MouseButtonState.Pressed)
+                {
+                    _layoutLockMovePending = false;
+                }
+                else
+                {
+                    Point currentMouseScreenPosition = PointToScreen(e.GetPosition(this));
+                    Vector mouseDelta = currentMouseScreenPosition - initialMouseScreenPosition;
+                    if (Math.Abs(mouseDelta.X) >= SystemParameters.MinimumHorizontalDragDistance ||
+                        Math.Abs(mouseDelta.Y) >= SystemParameters.MinimumVerticalDragDistance)
+                    {
+                        _layoutLockMovePending = false;
+                        NotifyLayoutLockRestriction();
+                    }
+
+                    return;
+                }
+            }
+
             if (_mouseModeRadialWindow != null && _middleClickCaptureActive)
             {
                 _mouseModeRadialWindow.UpdateHighlight(PointToScreen(e.GetPosition(this)));
@@ -544,6 +585,8 @@ namespace Cloudless
                 {
                     _arrangementCtrlDragActive = true;
                     SetWindowDragging(true);
+                    if (MainWindow.LayoutLocked)
+                        NotifyLayoutLockRestriction();
                 }
 
                 if (_arrangementCtrlDragActive && !MainWindow.LayoutLocked && WindowState == WindowState.Normal)
@@ -580,6 +623,10 @@ namespace Cloudless
                         mousePagingDragInitialWindowPosition.X + mouseDelta.X,
                         mousePagingDragInitialWindowPosition.Y + mouseDelta.Y);
                 }
+                else if (MainWindow.LayoutLocked)
+                {
+                    NotifyLayoutLockRestriction();
+                }
 
                 return;
             }
@@ -610,7 +657,13 @@ namespace Cloudless
                     selectionDragThresholdCrossed = true;
                 }
 
-                if (MainWindow.LayoutLocked || WindowState != WindowState.Normal)
+                if (MainWindow.LayoutLocked)
+                {
+                    NotifyLayoutLockRestriction();
+                    return;
+                }
+
+                if (WindowState != WindowState.Normal)
                     return;
 
                 if (selectionDragWindowWasSelected)
@@ -732,6 +785,9 @@ namespace Cloudless
         // MouseUp: Stop Dragging
         private async void Window_MouseUp(object sender, MouseButtonEventArgs e)
         {
+            if (e.ChangedButton == MouseButton.Left)
+                _layoutLockMovePending = false;
+
             if (_arrangementCtrlGesturePending && e.ChangedButton == MouseButton.Left)
             {
                 if (!_arrangementCtrlDragActive)
@@ -1031,6 +1087,7 @@ namespace Cloudless
             {
                 if (MainWindow.LayoutLocked)
                 {
+                    NotifyLayoutLockRestriction();
                     return;
                 }
                 int dx = 0, dy = 0;
@@ -1129,7 +1186,7 @@ namespace Cloudless
             // Ctrl+Alt+F toggles global layout lock (prevents moving/resizing)
             if (control && alt && !shift && key == Key.F)
             {
-                MainWindow.LayoutLocked = !MainWindow.LayoutLocked;
+                MainWindow.ApplyLayoutLockState(!MainWindow.LayoutLocked);
                 string status = MainWindow.LayoutLocked ? "enabled" : "disabled";
                 // Message all windows
                 foreach (Window w in Application.Current.Windows)
@@ -1137,8 +1194,6 @@ namespace Cloudless
                     if (w is MainWindow mw)
                     {
                         mw.Message($"Layout lock {status}");
-                        // Also set ResizeMode on each window to prevent border resize when locked
-                        mw.ResizeMode = MainWindow.LayoutLocked ? ResizeMode.NoResize : ResizeMode.CanResize;
                     }
                 }
 
@@ -1980,7 +2035,13 @@ namespace Cloudless
             {  // scale window up or down from center as anchor
                 e.Handled = true;
 
-                if (MainWindow.LayoutLocked || WindowState != WindowState.Normal)
+                if (MainWindow.LayoutLocked)
+                {
+                    NotifyLayoutLockRestriction();
+                    return;
+                }
+
+                if (WindowState != WindowState.Normal)
                     return;
 
                 double currentWidth = ActualWidth;

@@ -202,7 +202,11 @@ namespace Cloudless
                 if (!allowOverwrite && File.Exists(workspaceFilePath))
                     return (-2, 0, null, null, null);
 
-                var workspace = new CloudlessWorkspace { WorkspaceName = workspaceName };
+                var workspace = new CloudlessWorkspace
+                {
+                    WorkspaceName = workspaceName,
+                    LayoutLocked = LayoutLocked
+                };
                 if (AutoSlideshowConfiguration.Command is string autoSlideshowCommand)
                 {
                     if (CommandSyntaxValidator.TryParseAutoSlideshowCommand(autoSlideshowCommand, out _))
@@ -789,6 +793,7 @@ namespace Cloudless
                 }
 
                 workspace.WorkspaceName = workspaceName;
+                ApplyLayoutLockState(workspace.LayoutLocked);
 
                 bool hasVideoFiles = workspace.CloudlessWindows.Any(w =>
                 {
@@ -2126,11 +2131,12 @@ namespace Cloudless
 
     public class CloudlessWorkspace
     {
-        public int SchemaVersion { get; set; } = 7;
+        public int SchemaVersion { get; set; } = 8;
         public List<CloudlessWindowState> CloudlessWindows { get; set; } = new();
         public string? WorkspaceName { get; set; }
         public int CurrentPageIndex { get; set; } = 1;
         public string? AutoSlideshowCommand { get; set; }
+        public bool LayoutLocked { get; set; }
     }
 
     public class CloudlessWindowState

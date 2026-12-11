@@ -22,7 +22,7 @@ namespace Cloudless
         // This is a global flag respected by all MainWindow instances.
         public static bool LayoutLocked = false;
 
-        public const string CURRENT_VERSION = "0.16.0.042";
+        public const string CURRENT_VERSION = "0.16.0.043";
 #if DEBUG
         public const bool LOCAL_DEV = true;  // never gets hit TODO
 #else
@@ -329,6 +329,7 @@ namespace Cloudless
         private void Setup(bool workspaceLoad = false)
         {
             InitializeComponent();
+            ResizeMode = LayoutLocked ? ResizeMode.NoResize : ResizeMode.CanResize;
             var moreMenu = ImageContextMenu.Items.OfType<MenuItem>()
                 .FirstOrDefault(item => item.Header?.ToString() == "More...");
             _audioTrackMenu = moreMenu?.Items.OfType<MenuItem>()

@@ -1512,6 +1512,17 @@ namespace Cloudless
             RepositionWindow(newLeft, newTop);
         }
 
+        internal static void ApplyLayoutLockState(bool isLocked)
+        {
+            LayoutLocked = isLocked;
+            if (Application.Current == null)
+                return;
+
+            ResizeMode resizeMode = isLocked ? ResizeMode.NoResize : ResizeMode.CanResize;
+            foreach (MainWindow window in Application.Current.Windows.OfType<MainWindow>())
+                window.ResizeMode = resizeMode;
+        }
+
         // Native structures for Monitor info
         [StructLayout(LayoutKind.Sequential)]
         public struct RECT { public int Left, Top, Right, Bottom; }

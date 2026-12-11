@@ -730,6 +730,11 @@ public sealed class PageCommandUiTests
                 Assert.True(MainWindow.LayoutLocked);
                 Assert.Equal(ResizeMode.NoResize, window.ResizeMode);
 
+                var restrictionMessageMethod = typeof(MainWindow).GetMethod("NotifyLayoutLockRestriction", BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.NotNull(restrictionMessageMethod);
+                restrictionMessageMethod!.Invoke(window, null);
+                Assert.Contains("Ctrl+Alt+F", window.LastMessage);
+
                 window.SimulateKeyEvent(System.Windows.Input.Key.F, shift: false, control: true, alt: true).GetAwaiter().GetResult();
 
                 Assert.False(MainWindow.LayoutLocked);

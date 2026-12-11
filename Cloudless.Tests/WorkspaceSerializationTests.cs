@@ -13,6 +13,7 @@ public class WorkspaceSerializationTests
             WorkspaceName = "Review",
             CurrentPageIndex = 3,
             AutoSlideshowCommand = "ss shuffle 180",
+            LayoutLocked = true,
             CloudlessWindows =
             {
                 new CloudlessWindowState
@@ -41,6 +42,7 @@ public class WorkspaceSerializationTests
         Assert.Equal(workspace.WorkspaceName, restored.WorkspaceName);
         Assert.Equal(workspace.CurrentPageIndex, restored.CurrentPageIndex);
         Assert.Equal(workspace.AutoSlideshowCommand, restored.AutoSlideshowCommand);
+        Assert.True(restored.LayoutLocked);
         var window = Assert.Single(restored.CloudlessWindows);
         Assert.Equal(@"C:\Images\sample.mp4", window.ImagePath);
         Assert.Equal(2, window.PageIndex);
@@ -65,6 +67,7 @@ public class WorkspaceSerializationTests
         Assert.NotNull(restored);
         Assert.Equal(2, restored.SchemaVersion);
         Assert.Equal(4, restored.CurrentPageIndex);
+        Assert.False(restored.LayoutLocked);
         var window = Assert.Single(restored.CloudlessWindows);
         Assert.Equal("legacy.jpg", window.ImagePath);
         Assert.Equal(1, window.PageIndex);
@@ -84,11 +87,12 @@ public class WorkspaceSerializationTests
         var restored = JsonSerializer.Deserialize<CloudlessWorkspace>("{}");
 
         Assert.NotNull(restored);
-        Assert.Equal(7, restored.SchemaVersion);
+        Assert.Equal(8, restored.SchemaVersion);
         Assert.Equal(1, restored.CurrentPageIndex);
         Assert.Empty(restored.CloudlessWindows);
         Assert.Null(restored.WorkspaceName);
         Assert.Null(restored.AutoSlideshowCommand);
+        Assert.False(restored.LayoutLocked);
     }
 
     [Fact]
