@@ -493,17 +493,28 @@ namespace Cloudless
 
             foreach (var w in windowsToUnminimize)
             {
-                if (w.WindowState == WindowState.Minimized)
-                    w.WindowState = WindowState.Normal;
+                w.UnminimizeWindow();
             }
+        }
+
+        private void UnminimizeWindow()
+        {
+            if (WindowState != WindowState.Minimized)
+                return;
+
+            windowWasMinimizedPriorToHidingForPage = false;
+            if (!IsVisible)
+                return;
+
+            WindowState = WindowState.Normal;
         }
 
         private void UnminimizeWorkspaceOriginInstances()
         {
             foreach (var window in Application.Current.Windows.OfType<MainWindow>())
             {
-                if (window.imageOriginalWorkspaceName != null && window.imageOriginalWorkspaceName.Equals(this.imageOriginalWorkspaceName) && window.WindowState == WindowState.Minimized)
-                    window.WindowState = WindowState.Normal;
+                if (window.imageOriginalWorkspaceName != null && window.imageOriginalWorkspaceName.Equals(this.imageOriginalWorkspaceName))
+                    window.UnminimizeWindow();
             }
         }
 

@@ -2023,21 +2023,18 @@ namespace Cloudless
                     UnminimizeAllOtherInstances();
                     return true;
                 case "unminimize-window":
-                    if (WindowState == WindowState.Minimized)
-                        WindowState = WindowState.Normal;
+                    UnminimizeWindow();
                     return true;
                 case "unminimize-others":
                     foreach (MainWindow targetWindow in GetWindowsInGroup(CommandWindowGroup.Others))
                     {
-                        if (targetWindow.WindowState == WindowState.Minimized)
-                            targetWindow.WindowState = WindowState.Normal;
+                        targetWindow.UnminimizeWindow();
                     }
                     return true;
                 case "unminimize-thispage":
                     foreach (MainWindow targetWindow in GetWindowsInGroup(CommandWindowGroup.ThisPage))
                     {
-                        if (targetWindow.WindowState == WindowState.Minimized)
-                            targetWindow.WindowState = WindowState.Normal;
+                        targetWindow.UnminimizeWindow();
                     }
                     return true;
                 case "unminimize-origin":
@@ -2046,8 +2043,7 @@ namespace Cloudless
                 case "unminimize-selected":
                     foreach (MainWindow selectedWindow in GetWindowsInGroup(CommandWindowGroup.Selected))
                     {
-                        if (selectedWindow.WindowState == WindowState.Minimized)
-                            selectedWindow.WindowState = WindowState.Normal;
+                        selectedWindow.UnminimizeWindow();
                     }
                     return true;
                 case "shutdown":

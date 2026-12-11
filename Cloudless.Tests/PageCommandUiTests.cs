@@ -79,6 +79,46 @@ public sealed class PageCommandUiTests
     }
 
     [Fact]
+    public void UnminimizeAllPreventsHiddenWindowsFromBeingReminimizedOnPageReveal()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            var settings = Cloudless.Properties.Settings.Default;
+            var originalCurrentPage = settings.CurrentPage;
+            try
+            {
+                settings.CurrentPage = 1;
+                var firstPageWindow = CreateMediaWindow(1, "first-page.jpg");
+                var secondPageWindow = CreateMediaWindow(2, "second-page.jpg");
+                var thirdPageWindow = CreateMediaWindow(3, "third-page.jpg");
+
+                firstPageWindow.SwapViewToPage(2);
+                Assert.Equal(WindowState.Minimized, firstPageWindow.WindowState);
+
+                secondPageWindow.ExecuteCommand("m all").GetAwaiter().GetResult();
+                Assert.Equal(WindowState.Minimized, firstPageWindow.WindowState);
+
+                secondPageWindow.ExecuteCommand("um all").GetAwaiter().GetResult();
+                Assert.Equal(WindowState.Minimized, firstPageWindow.WindowState);
+                Assert.False(firstPageWindow.ShowInTaskbar);
+
+                secondPageWindow.SwapViewToPage(3);
+                thirdPageWindow.SwapViewToPage(1);
+
+                Assert.Equal(WindowState.Normal, firstPageWindow.WindowState);
+            }
+            finally
+            {
+                CloseTestWindows();
+                settings.CurrentPage = originalCurrentPage;
+                settings.Save();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
     public void SelectedScopeMinimizesAndUnminimizesOnlySelectedWindows()
     {
         RunOnStaThread(() =>
