@@ -45,6 +45,46 @@ public sealed class PageCommandUiTests
     }
 
     [Fact]
+    public void PageTransitionPreservesZOrderOfAlwaysOnBottomWindows()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            var settings = Cloudless.Properties.Settings.Default;
+            var originalCurrentPage = settings.CurrentPage;
+            try
+            {
+                settings.CurrentPage = 1;
+                var pageOneWindow = CreateMediaWindow(1, "page-one.jpg");
+                var firstBottommostWindow = CreateMediaWindow(2, "first-bottommost.jpg");
+                var secondBottommostWindow = CreateMediaWindow(2, "second-bottommost.jpg");
+                firstBottommostWindow.Bottommost = true;
+                secondBottommostWindow.Bottommost = true;
+
+                pageOneWindow.SwapViewToPage(2, fromSlideshow: true);
+                firstBottommostWindow.SendWindowToBack();
+                secondBottommostWindow.SendWindowToBack();
+                Assert.Same(firstBottommostWindow, GetTopmostWindow(firstBottommostWindow, secondBottommostWindow));
+
+                firstBottommostWindow.SwapViewToPage(1, fromSlideshow: true);
+                pageOneWindow.SwapViewToPage(2, fromSlideshow: true);
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(
+                    new Action(() => { }),
+                    System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+
+                Assert.Same(firstBottommostWindow, GetTopmostWindow(firstBottommostWindow, secondBottommostWindow));
+            }
+            finally
+            {
+                CloseTestWindows();
+                settings.CurrentPage = originalCurrentPage;
+                settings.Save();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
     public void StandaloneMinimizeCommandsOnlyAffectTheCurrentWindow()
     {
         RunOnStaThread(() =>

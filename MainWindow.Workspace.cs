@@ -1785,6 +1785,24 @@ namespace Cloudless
                 w.RevealWindowForPages(fromSlideshow);
             }
 
+            var bottommostWindows = windowsToReveal
+                .Where(w => w.Bottommost)
+                .OrderBy(w => w.ZIndexBeforePageSwap)
+                .ToList();
+            if (bottommostWindows.Count > 0)
+            {
+                Application.Current.Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Background,
+                    new Action(() =>
+                    {
+                        if (GetCurrentPageIndex() != pageIndex)
+                            return;
+
+                        foreach (var window in bottommostWindows.Where(w => w.IsVisible && w.Bottommost))
+                            window.SendWindowToBack();
+                    }));
+            }
+
             // update current page index in settings
             SetCurrentPageIndex(pageIndex);
 
