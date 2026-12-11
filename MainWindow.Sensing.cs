@@ -2614,8 +2614,6 @@ namespace Cloudless
                 if (Bottommost && !SendWindowToBackInProgress)
                 {
                     wp.flags |= SWP_NOZORDER;
-                    if (MainWindow.LayoutLocked)
-                        wp.flags |= SWP_NOSIZE | SWP_NOMOVE;
                     needsWriteBack = true;
                 }
 
