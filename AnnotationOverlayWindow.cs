@@ -89,6 +89,8 @@ internal sealed class AnnotationOverlayWindow : Window
 
     internal bool IsEraseMode => _eraseMode;
     internal Cursor AnnotationCursor => _eraseMode ? EraserCursor : Cursors.Pen;
+    internal Color StrokeColor => _strokeBrush is SolidColorBrush solidBrush ? solidBrush.Color : Colors.Red;
+    internal double StrokeSize => _strokeSize;
 
     internal void SetAnnotationMode(bool enabled)
     {

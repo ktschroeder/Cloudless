@@ -1,9 +1,10 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
+using System.Windows.Shapes;
 
 namespace Cloudless;
 
@@ -12,6 +13,9 @@ internal sealed class AnnotationControlWindow : Window
     private readonly MainWindow _owner;
     private readonly AnnotationOverlayWindow _overlay;
     private readonly Button _eraserButton;
+    private readonly Dictionary<Color, Button> _colorButtons = new();
+    private readonly Ellipse _sizePreview;
+    private Color _selectedColor;
 
     internal AnnotationControlWindow(MainWindow owner, AnnotationOverlayWindow overlay)
     {
@@ -53,6 +57,7 @@ internal sealed class AnnotationControlWindow : Window
         StackPanel panel = new() { Margin = new Thickness(12) };
         panel.Children.Add(new TextBlock { Text = "Color", Margin = new Thickness(0, 0, 0, 6) });
 
+        _selectedColor = _overlay.StrokeColor;
         WrapPanel colors = new() { Margin = new Thickness(0, 0, 0, 10) };
         AddColorButton(colors, Colors.Red);
         AddColorButton(colors, Colors.DodgerBlue);
@@ -61,6 +66,7 @@ internal sealed class AnnotationControlWindow : Window
         AddColorButton(colors, Colors.Magenta);
         AddColorButton(colors, Colors.White);
         AddColorButton(colors, Colors.Black);
+        UpdateColorButtonSelection();
         panel.Children.Add(colors);
 
         _eraserButton = new Button { Content = "Erase", Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(6) };
@@ -72,12 +78,39 @@ internal sealed class AnnotationControlWindow : Window
         };
         panel.Children.Add(_eraserButton);
 
-        TextBlock sizeValue = new() { Text = "Size: 4 px", Margin = new Thickness(0, 0, 0, 2) };
+        TextBlock sizeValue = new() { Text = $"Size: {_overlay.StrokeSize:0} px", VerticalAlignment = VerticalAlignment.Center };
+        _sizePreview = new Ellipse
+        {
+            Width = _overlay.StrokeSize,
+            Height = _overlay.StrokeSize,
+            Fill = new SolidColorBrush(_selectedColor),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        Border previewBox = new()
+        {
+            Width = 42,
+            Height = 42,
+            BorderBrush = Brushes.Gray,
+            BorderThickness = new Thickness(1),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Child = _sizePreview
+        };
+        previewBox.SetResourceReference(Border.BackgroundProperty, "WindowBackground");
+        Grid sizeHeader = new()
+        {
+            Margin = new Thickness(0, 0, 0, 4)
+        };
+        sizeHeader.ColumnDefinitions.Add(new ColumnDefinition());
+        sizeHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        sizeHeader.Children.Add(sizeValue);
+        Grid.SetColumn(previewBox, 1);
+        sizeHeader.Children.Add(previewBox);
         Slider size = new()
         {
             Minimum = 1,
             Maximum = 30,
-            Value = 4,
+            Value = _overlay.StrokeSize,
             TickFrequency = 1,
             IsSnapToTickEnabled = true,
             IsMoveToPointEnabled = true,
@@ -89,6 +122,8 @@ internal sealed class AnnotationControlWindow : Window
         {
             _overlay.SetStrokeSize(e.NewValue);
             sizeValue.Text = $"Size: {e.NewValue:0} px";
+            _sizePreview.Width = e.NewValue;
+            _sizePreview.Height = e.NewValue;
         };
         bool isDraggingSliderTrack = false;
         size.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler((_, e) =>
@@ -122,7 +157,7 @@ internal sealed class AnnotationControlWindow : Window
             e.Handled = true;
         }), handledEventsToo: true);
         size.LostMouseCapture += (_, _) => isDraggingSliderTrack = false;
-        panel.Children.Add(sizeValue);
+        panel.Children.Add(sizeHeader);
         panel.Children.Add(size);
 
         StackPanel actions = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -210,6 +245,15 @@ internal sealed class AnnotationControlWindow : Window
 
     private void AddColorButton(Panel panel, Color color)
     {
+        TextBlock selectionIndicator = new()
+        {
+            Text = "✓",
+            FontSize = 17,
+            FontWeight = FontWeights.Bold,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Visibility = Visibility.Collapsed
+        };
         Button button = new()
         {
             Width = 28,
@@ -219,15 +263,38 @@ internal sealed class AnnotationControlWindow : Window
             Background = new SolidColorBrush(color),
             BorderBrush = Brushes.Gray,
             BorderThickness = new Thickness(1),
-            ToolTip = color.ToString()
+            ToolTip = color.ToString(),
+            Content = selectionIndicator
         };
+        _colorButtons[color] = button;
         button.Click += (_, _) =>
         {
             _overlay.SetColor(color);
+            _selectedColor = color;
+            UpdateColorButtonSelection();
+            _sizePreview.Fill = new SolidColorBrush(color);
             UpdateEraserButton();
         };
         panel.Children.Add(button);
     }
+
+    private void UpdateColorButtonSelection()
+    {
+        foreach ((Color color, Button button) in _colorButtons)
+        {
+            bool isSelected = color == _selectedColor;
+            Brush contrast = GetContrastBrush(color);
+            button.BorderBrush = isSelected ? contrast : Brushes.Gray;
+            button.BorderThickness = new Thickness(isSelected ? 3 : 1);
+            if (button.Content is TextBlock indicator)
+            {
+                indicator.Foreground = contrast;
+                indicator.Visibility = isSelected ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
+    }
+
+    private static Brush GetContrastBrush(Color color) => color == Colors.Black ? Brushes.White : Brushes.Black;
 
     private void UpdateEraserButton()
     {
