@@ -403,14 +403,12 @@ namespace Cloudless
 
         private void CloseAllOtherInstances()
         {
-            var windowsToClose = Application.Current.Windows
+            foreach (var window in Application.Current.Windows
                 .OfType<MainWindow>()
-                .Where(w => w != this)
-                .ToList();
-
-            foreach (var w in windowsToClose)
+                .Where(window => window != this)
+                .ToArray())
             {
-                w.Close();
+                window.Close();
             }
         }
 
@@ -1001,24 +999,26 @@ namespace Cloudless
                 .ToArray();
             createdWindowsWithStates.AddRange(await Task.WhenAll(windowLoadTasks));
 
+            // Show all windows on UI thread
             progress?.Report(new LoadingStatus("Loading workspace...", "Restoring windows...", provideVlcDetail));
             await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
-
-            // Show all windows on UI thread
-            foreach (var (window, state) in createdWindowsWithStates.OrderByDescending(w => w.Item1.WorkspaceLoadZOrder))
+            var windowsInZOrder = createdWindowsWithStates
+                .OrderByDescending(w => w.Item1.WorkspaceLoadZOrder)
+                .ToList();
+            foreach (var (window, _) in windowsInZOrder)
             {
                 window.SuppressWorkspaceLoadVisibility();
                 window.Show();
             }
 
-            foreach (var (window, state) in createdWindowsWithStates.OrderByDescending(w => w.Item1.WorkspaceLoadZOrder))
+            foreach (var (window, state) in windowsInZOrder)
             {
                 if (state.IsMaximized)
                     await window.ApplyWindowState(state);
             }
 
             // Activate in reverse z-order (highest z-order last, so it ends up on top)
-            foreach (var (window, state) in createdWindowsWithStates.OrderByDescending(w => w.Item1.WorkspaceLoadZOrder))
+            foreach (var (window, _) in windowsInZOrder)
             {
                 window.Activate();
             }
@@ -1069,7 +1069,7 @@ namespace Cloudless
                 window.Bottommost = state.Bottommost && !state.Topmost;
             }
 
-            foreach (var (window, state) in createdWindowsWithStates
+            foreach (var (window, _) in createdWindowsWithStates
                 .Where(entry => entry.Item2.Bottommost && !entry.Item2.Topmost)
                 .OrderByDescending(entry => entry.Item1.WorkspaceLoadZOrder))
                 window.SendWindowToBack();
