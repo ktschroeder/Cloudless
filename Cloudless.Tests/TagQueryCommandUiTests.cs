@@ -55,7 +55,7 @@ public sealed class TagQueryCommandUiTests
                 {
                     DispatcherTestHelper.WaitForTask(window.ExecuteCommand($"open tag {commonTag} AND {matchingTag}"), window.Dispatcher, "Timed out waiting for a WPF command to complete.");
                     Assert.Equal(imageWithBothTags, GetImagePath(window), StringComparer.OrdinalIgnoreCase);
-                    Assert.Equal($"Opened 1 file matching query '{commonTag} and {matchingTag}'.", window.LastMessage);
+                    Assert.Equal($"Opened 1 file matching query '{commonTag} AND {matchingTag}'.", window.LastMessage);
                     Assert.Single(Application.Current.Windows.OfType<MainWindow>());
 
                     DispatcherTestHelper.WaitForTask(window.ExecuteCommand($"open tag {missingTag}"), window.Dispatcher, "Timed out waiting for a WPF command to complete.");
