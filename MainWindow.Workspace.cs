@@ -289,13 +289,14 @@ namespace Cloudless
                     .OfType<MainWindow>()
                     .Where(window => window != this)
                     .ToArray();
-                for (int index = 0; index < windowsToClose.Length; index++)
+                if (windowsToClose.Length > 0)
                 {
                     loadingWindow?.SetMessage(
                         "Shutting down Cloudless...",
-                        $"Closing other windows {index + 1} of {windowsToClose.Length}...");
+                        "Closing other windows...");
                     await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
-                    windowsToClose[index].Close();
+                    foreach (var window in windowsToClose)
+                        window.Close();
                 }
 
                 loadingWindow?.SetMessage("Shutting down Cloudless...", "Stopping background services...");
