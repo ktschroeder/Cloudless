@@ -735,7 +735,7 @@ namespace Cloudless
 
         public async Task ExecuteCommand(string cmd)
         {
-            cmd = cmd.Trim().ToLower();
+            cmd = cmd.Trim();
 
             CommandParseResult macroRecordParse = CommandSyntaxCatalog.Parse(cmd);
             if (macroRecordParse.DefinitionId == "macros" &&
@@ -3156,16 +3156,22 @@ namespace Cloudless
 
                 string path = Path.Combine(workspaceFilesPath, userMacrosFileName);
                 if (!File.Exists(path))
-                    return new Dictionary<string, string>();
+                    return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
                 string json = File.ReadAllText(path);
                 var dict = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
-                return dict ?? new Dictionary<string, string>();
+                var macros = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                if (dict != null)
+                {
+                    foreach (var (name, command) in dict)
+                        macros[name] = command;
+                }
+                return macros;
             }
             catch (Exception ex)
             {
                 Message("Failed to load user macros: " + ex.Message);
-                return new Dictionary<string, string>();
+                return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             }
         }
 
@@ -3195,7 +3201,7 @@ namespace Cloudless
             Message($"Saved macro '{name}'");
         }
 
-        private List<string> MacrosInProgress = new List<string>();
+        private HashSet<string> MacrosInProgress = new(StringComparer.OrdinalIgnoreCase);
         private async Task<bool> RunUserMacro(string name)
         {
             var macros = LoadUserMacros();

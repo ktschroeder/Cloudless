@@ -383,11 +383,11 @@ public class CommandPaletteExecutionTests
                 Assert.True(macroRunParse.IsComplete);
                 window.ExecuteCommand("macro record " + macroName + " echo macro-command-ran").GetAwaiter().GetResult();
                 Assert.Equal($"Saved macro '{macroName}'", window.LastMessage);
-                window.ExecuteCommand("macro run " + macroName).GetAwaiter().GetResult();
+                window.ExecuteCommand("macro run " + macroName.ToUpperInvariant()).GetAwaiter().GetResult();
                 Assert.Contains("macro-command-ran", window.LastMessage);
                 Assert.Contains("echo macro-command-ran", window.CommandHistory.TakeLast(2));
                 window.ExecuteCommand("macro list").GetAwaiter().GetResult();
-                window.ExecuteCommand("macro delete " + macroName).GetAwaiter().GetResult();
+                window.ExecuteCommand("macro delete " + macroName.ToUpperInvariant()).GetAwaiter().GetResult();
 
                 window.ExecuteCommand("ss 60 shuffle").GetAwaiter().GetResult();
                 window.ExecuteCommand("ss next").GetAwaiter().GetResult();
@@ -522,7 +522,7 @@ public class CommandPaletteExecutionTests
                 })
                 {
                     var imagePath = Path.Combine(AppContext.BaseDirectory, "TestAssets", assetName);
-                    window.ExecuteCommand("o " + imagePath).GetAwaiter().GetResult();
+                    ExecuteCommandAndWait(window, "o " + imagePath);
 
                     Assert.Equal(imagePath, imagePathField.GetValue(window)?.ToString(), StringComparer.OrdinalIgnoreCase);
                     var displayedBitmap = Assert.IsAssignableFrom<System.Windows.Media.Imaging.BitmapSource>(imageDisplay!.Source);
@@ -532,7 +532,7 @@ public class CommandPaletteExecutionTests
 
                 unsupportedMediaPath = Path.Combine(Path.GetTempPath(), "cloudless-command-test-" + Guid.NewGuid().ToString("N") + ".txt");
                 File.WriteAllText(unsupportedMediaPath, "not an image");
-                window.ExecuteCommand("o " + unsupportedMediaPath).GetAwaiter().GetResult();
+                ExecuteCommandAndWait(window, "o " + unsupportedMediaPath);
                 Assert.StartsWith("Image not found at path:", window.LastMessage);
 
                 navigationImagesDirectory = Path.Combine(Path.GetTempPath(), "cloudless-navigation-test-" + Guid.NewGuid().ToString("N"));
@@ -542,14 +542,14 @@ public class CommandPaletteExecutionTests
                 File.Copy(Path.Combine(AppContext.BaseDirectory, "TestAssets", "img1-landscape.jpg"), firstNavigationImage);
                 File.Copy(Path.Combine(AppContext.BaseDirectory, "TestAssets", "img2-portrait.jpg"), secondNavigationImage);
                 Cloudless.Properties.Settings.Default.ImageDirectorySortOrder = "FileNameAscending";
-                window.ExecuteCommand("o " + firstNavigationImage).GetAwaiter().GetResult();
+                ExecuteCommandAndWait(window, "o " + firstNavigationImage);
                 Assert.Equal(firstNavigationImage, imagePathField.GetValue(window)?.ToString(), StringComparer.OrdinalIgnoreCase);
 
                 oversizedImageDirectory = Path.Combine(Path.GetTempPath(), "cloudless-command-test-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(oversizedImageDirectory);
                 for (var i = 0; i < 11; i++)
                     File.WriteAllBytes(Path.Combine(oversizedImageDirectory, $"image-{i}.jpg"), Array.Empty<byte>());
-                window.ExecuteCommand("o " + oversizedImageDirectory).GetAwaiter().GetResult();
+                ExecuteCommandAndWait(window, "o " + oversizedImageDirectory);
                 Assert.Equal(
                     "Your command would open more than 10 images (11) and was stopped. To override this, use: 'o! [directory]'",
                     window.LastMessage);
@@ -610,13 +610,13 @@ public class CommandPaletteExecutionTests
                 }
                 Assert.True(hasVisiblePixels);
 
-                RaiseKeyAndWaitForImage(window, System.Windows.Input.Key.Right, imagePathField, secondNavigationImage);
+                RaiseKeyAndWaitForImage(window, System.Windows.Input.Key.Right, imagePathField, secondNavigationImage, imageDisplay!, 640, 963);
                 AssertImageDimensions(imageDisplay, 640, 963);
-                RaiseKeyAndWaitForImage(window, System.Windows.Input.Key.Left, imagePathField, firstNavigationImage);
+                RaiseKeyAndWaitForImage(window, System.Windows.Input.Key.Left, imagePathField, firstNavigationImage, imageDisplay!, 640, 427);
                 AssertImageDimensions(imageDisplay, 640, 427);
-                RaiseKeyAndWaitForImage(window, System.Windows.Input.Key.Left, imagePathField, secondNavigationImage);
+                RaiseKeyAndWaitForImage(window, System.Windows.Input.Key.Left, imagePathField, secondNavigationImage, imageDisplay!, 640, 963);
                 AssertImageDimensions(imageDisplay, 640, 963);
-                RaiseKeyAndWaitForImage(window, System.Windows.Input.Key.Right, imagePathField, firstNavigationImage);
+                RaiseKeyAndWaitForImage(window, System.Windows.Input.Key.Right, imagePathField, firstNavigationImage, imageDisplay!, 640, 427);
                 AssertImageDimensions(imageDisplay, 640, 427);
 
                 Cloudless.Properties.Settings.Default.DisableSmartZoom = false;
@@ -731,6 +731,27 @@ public class CommandPaletteExecutionTests
         }
     }
 
+    private static void ExecuteCommandAndWait(MainWindow window, string command)
+    {
+        var previousSynchronizationContext = SynchronizationContext.Current;
+        Task commandTask;
+        try
+        {
+            SynchronizationContext.SetSynchronizationContext(
+                new System.Windows.Threading.DispatcherSynchronizationContext(window.Dispatcher));
+            commandTask = window.ExecuteCommand(command);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
+        }
+
+        DispatcherTestHelper.WaitForTask(
+            commandTask,
+            window.Dispatcher,
+            $"Timed out executing command '{command}'.");
+    }
+
     private static void RunOnStaThread(Action action)
     {
         Exception? failure = null;
@@ -758,7 +779,10 @@ public class CommandPaletteExecutionTests
         MainWindow window,
         System.Windows.Input.Key key,
         System.Reflection.FieldInfo imagePathField,
-        string expectedPath)
+        string expectedPath,
+        System.Windows.Controls.Image imageDisplay,
+        int expectedWidth,
+        int expectedHeight)
     {
         var presentationSource = System.Windows.PresentationSource.FromVisual(window)
             ?? throw new InvalidOperationException("The test window has no presentation source.");
@@ -770,7 +794,17 @@ public class CommandPaletteExecutionTests
         {
             RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent
         };
-        window.RaiseEvent(keyEvent);
+        var previousSynchronizationContext = SynchronizationContext.Current;
+        try
+        {
+            SynchronizationContext.SetSynchronizationContext(
+                new System.Windows.Threading.DispatcherSynchronizationContext(window.Dispatcher));
+            window.RaiseEvent(keyEvent);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
+        }
 
         var frame = new System.Windows.Threading.DispatcherFrame();
         var completed = false;
@@ -789,7 +823,10 @@ public class CommandPaletteExecutionTests
 
         checkTimer.Tick += (_, _) =>
         {
-            if (string.Equals(imagePathField.GetValue(window) as string, expectedPath, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(imagePathField.GetValue(window) as string, expectedPath, StringComparison.OrdinalIgnoreCase) &&
+                imageDisplay.Source is System.Windows.Media.Imaging.BitmapSource bitmap &&
+                bitmap.PixelWidth == expectedWidth &&
+                bitmap.PixelHeight == expectedHeight)
             {
                 completed = true;
                 frame.Continue = false;
