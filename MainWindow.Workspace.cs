@@ -1303,6 +1303,7 @@ namespace Cloudless
                         TimeSpan? e = state.LoopEndMs.HasValue ? TimeSpan.FromMilliseconds(state.LoopEndMs.Value) : null;
                         this._videoLoopStart = s;
                         this._videoLoopEnd = e;
+                        vp.SetLoopRange(s, e);
                     }
                     ApplyVideoStopAtEnd();
                     // Apply saved flag if present (deferred path)

@@ -843,7 +843,13 @@ namespace Cloudless
             try
             {
                 await player.Play(uri, postPlayTask);
-                if (!resumePosition.HasValue || !ReferenceEquals(VideoHost.Content, player))
+                if (!ReferenceEquals(VideoHost.Content, player))
+                    return;
+
+                player.SetLoopRange(_videoLoopStart, _videoLoopEnd);
+                ApplyVideoStopAtEnd(player);
+
+                if (!resumePosition.HasValue)
                     return;
 
                 for (int attempt = 0; attempt < 100; attempt++)

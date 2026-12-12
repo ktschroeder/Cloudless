@@ -984,6 +984,8 @@ internal sealed class FakeVideoPlayer : UserControl, IVideoPlayer
     public bool StopAtEndEnabled { get; private set; }
     public TimeSpan? StopAtEndStart { get; private set; }
     public TimeSpan? StopAtEndEnd { get; private set; }
+    public TaskCompletionSource? PlayGate { get; set; }
+    public bool ResetLoopRangeOnPlay { get; set; }
     public IReadOnlyList<MediaTrackInfo> AudioTracks { get; set; } = Array.Empty<MediaTrackInfo>();
     public IReadOnlyList<MediaTrackInfo> SubtitleTracks { get; set; } = Array.Empty<MediaTrackInfo>();
     public int CurrentAudioTrackId { get; private set; } = -1;
@@ -998,7 +1000,17 @@ internal sealed class FakeVideoPlayer : UserControl, IVideoPlayer
         remove => _timeChanged -= value;
     }
 
-    public Task Play(Uri uri, Task? postPlayTask = null) => Task.CompletedTask;
+    public async Task Play(Uri uri, Task? postPlayTask = null)
+    {
+        if (PlayGate != null)
+            await PlayGate.Task;
+
+        if (ResetLoopRangeOnPlay)
+            SetLoopRange(null, null);
+
+        if (postPlayTask != null)
+            await postPlayTask;
+    }
     public void RaiseBufferingChanged(bool isBuffering) => BufferingChanged?.Invoke(this, new VideoBufferingChangedEventArgs(isBuffering));
     public void RaiseTimeChanged(long timeMilliseconds) => _timeChanged?.Invoke(this, new VideoTimeChangedEventArgs { TimeMilliseconds = timeMilliseconds });
     public void TogglePause(bool? setTo = null) => Paused = setTo ?? !Paused;

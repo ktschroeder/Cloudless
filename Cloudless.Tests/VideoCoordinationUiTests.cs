@@ -307,6 +307,69 @@ public sealed class VideoCoordinationUiTests
         });
     }
 
+    [Fact]
+    public void WorkspaceLoopMarkersAreRestoredWhenPlaybackStartsAfterDeferredRestore()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            var windows = new List<MainWindow>();
+            try
+            {
+                var window = CreateVideoWindow(windows, pageIndex: 1);
+                var player = Assert.IsType<FakeVideoPlayer>(GetVideoHost(window).Content);
+                var playGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                player.PlayGate = playGate;
+                player.ResetLoopRangeOnPlay = true;
+
+                TimeSpan loopStart = TimeSpan.FromSeconds(12);
+                TimeSpan loopEnd = TimeSpan.FromSeconds(42);
+                var state = new CloudlessWindowState
+                {
+                    PageIndex = 1,
+                    LoopStartMs = loopStart.TotalMilliseconds,
+                    LoopEndMs = loopEnd.TotalMilliseconds
+                };
+
+                MethodInfo playMethod = typeof(MainWindow).GetMethod(
+                    "PlayVideoWithOptionalResumeAsync",
+                    BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var previousSynchronizationContext = SynchronizationContext.Current;
+                Task playTask;
+                try
+                {
+                    SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
+                    playTask = Assert.IsAssignableFrom<Task>(playMethod.Invoke(
+                        window,
+                        new object?[] { player, new Uri("file:///workspace-video.mp4"), null, null }));
+                }
+                finally
+                {
+                    SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
+                }
+
+                _ = window.PostProcessLoadedWindowDeferred(state);
+                WaitForDispatcherCondition(
+                    () => player.LoopStart == loopStart && player.LoopEnd == loopEnd,
+                    window.Dispatcher,
+                    "the workspace loop markers to be applied before playback starts");
+
+                playGate.SetResult();
+                WaitForDispatcherCondition(() => playTask.IsCompleted, window.Dispatcher, "video playback initialization");
+                playTask.GetAwaiter().GetResult();
+
+                Assert.Equal(loopStart, player.LoopStart);
+                Assert.Equal(loopEnd, player.LoopEnd);
+            }
+            finally
+            {
+                foreach (var window in windows)
+                    window.Close();
+                app.Shutdown();
+            }
+        });
+    }
+
     private static App CreateApplication()
     {
         ResetWpfApplicationSingletonForTestIsolation();
