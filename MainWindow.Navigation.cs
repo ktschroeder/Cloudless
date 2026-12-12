@@ -269,7 +269,7 @@ namespace Cloudless
                 WindowState = WindowState.Normal;
             }
 
-            if (MainWindow.LayoutLocked)
+            if (MainWindow.LayoutLocked && WindowState == WindowState.Normal)
             {
                 ResizeMode = ResizeMode.NoResize;
             }

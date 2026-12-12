@@ -1518,9 +1518,10 @@ namespace Cloudless
             if (Application.Current == null)
                 return;
 
-            ResizeMode resizeMode = isLocked ? ResizeMode.NoResize : ResizeMode.CanResize;
             foreach (MainWindow window in Application.Current.Windows.OfType<MainWindow>())
-                window.ResizeMode = resizeMode;
+                window.ResizeMode = isLocked && window.WindowState != WindowState.Maximized
+                    ? ResizeMode.NoResize
+                    : ResizeMode.CanResize;
         }
 
         // Native structures for Monitor info
