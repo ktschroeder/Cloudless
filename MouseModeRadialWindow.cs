@@ -459,7 +459,7 @@ namespace Cloudless
             if (mode == CloudlessMouseMode.Normal)
                 return LoadCursor(IntPtr.Zero, new IntPtr(IDC_ARROW));
             if (mode == CloudlessMouseMode.Exploration)
-                return LoadCursor(IntPtr.Zero, new IntPtr(IDC_SIZEALL));
+                return LoadCursor(IntPtr.Zero, new IntPtr(IDC_SCROLLALL));
             if (mode == CloudlessMouseMode.Arrangement)
             {
                 IntPtr arrangementCursor = LoadCursorResource("custom-cursor-arrangement.cur");
@@ -513,7 +513,7 @@ namespace Cloudless
         }
 
         private const int IDC_ARROW = 32512;
-        private const int IDC_SIZEALL = 32646;
+        private const int IDC_SCROLLALL = 32654;
         private const int IDC_PEN = 32631;
         private const uint DI_NORMAL = 0x0003;
 
