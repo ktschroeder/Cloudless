@@ -38,43 +38,31 @@ namespace Cloudless
                 string outPath = Path.Combine(cacheDir, hash + ".png");
                 if (File.Exists(outPath))
                 {
-                    try
-                    {
-                        var bi = new BitmapImage();
-                        using (var fs = File.OpenRead(outPath))
-                        {
-                            bi.BeginInit();
-                            bi.CacheOption = BitmapCacheOption.OnLoad;
-                            bi.StreamSource = fs;
-                            bi.EndInit();
-                            bi.Freeze();
-                        }
-                        return bi;
-                    }
-                    catch
-                    {
-                        File.Delete(outPath);
-                    }
+                    BitmapSource? cached = await LoadFrozenThumbnailAsync(outPath).ConfigureAwait(false);
+                    if (cached != null)
+                        return cached;
+
+                    File.Delete(outPath);
                 }
 
-                await concurrency.WaitAsync();
+                await concurrency.WaitAsync().ConfigureAwait(false);
                 try
                 {
+                    if (File.Exists(outPath))
+                    {
+                        BitmapSource? cached = await LoadFrozenThumbnailAsync(outPath).ConfigureAwait(false);
+                        if (cached != null)
+                            return cached;
+
+                        File.Delete(outPath);
+                    }
+
                     // Try shell extractor
-                    bool ok = await Task.Run(() => ShellThumbnailExtractor.TrySaveShellThumbnail(filePath, outPath, maxWidth, maxHeight));
+                    bool ok = await Task.Run(() => ShellThumbnailExtractor.TrySaveShellThumbnail(filePath, outPath, maxWidth, maxHeight)).ConfigureAwait(false);
                     if (!ok)
                         return null;
 
-                    var bi = new BitmapImage();
-                    using (var fs = File.OpenRead(outPath))
-                    {
-                        bi.BeginInit();
-                        bi.CacheOption = BitmapCacheOption.OnLoad;
-                        bi.StreamSource = fs;
-                        bi.EndInit();
-                        bi.Freeze();
-                    }
-                    return bi;
+                    return await LoadFrozenThumbnailAsync(outPath).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -86,5 +74,24 @@ namespace Cloudless
                 return null;
             }
         }
+
+        private static Task<BitmapSource?> LoadFrozenThumbnailAsync(string path) => Task.Run<BitmapSource?>(() =>
+        {
+            try
+            {
+                var bitmap = new BitmapImage();
+                using var stream = File.OpenRead(path);
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.StreamSource = stream;
+                bitmap.EndInit();
+                bitmap.Freeze();
+                return bitmap;
+            }
+            catch
+            {
+                return null;
+            }
+        });
     }
 }

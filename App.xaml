@@ -220,7 +220,7 @@
                                    AllowsTransparency="True"
                                    Focusable="False"
                                    IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
-                                   PopupAnimation="Fade"
+                                   PopupAnimation="None"
                                    StaysOpen="False">
                                 <Border Background="{DynamicResource SecondaryBackground}" BorderBrush="{DynamicResource PrimaryButtonBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="2">
                                     <StackPanel IsItemsHost="True" />

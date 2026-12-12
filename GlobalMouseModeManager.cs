@@ -88,6 +88,7 @@ internal static class GlobalMouseModeManager
         if (mode != CurrentMode)
             _previousMode = CurrentMode;
         CurrentMode = mode;
+        MouseModeRadialManager.UpdateCurrentMode(mode);
         foreach (MainWindow window in Windows)
             window.ApplyGlobalMouseModeCursor(mode);
         SpotlightOverlayWindow.SetActive(mode == CloudlessMouseMode.Spotlight);

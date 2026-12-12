@@ -13,13 +13,13 @@ namespace Cloudless
     /// <summary>
     /// Lightweight anticipatory image preloader.
     /// - Reads file bytes on threadpool
-    /// - Creates frozen BitmapImage on UI thread
+    /// - Creates frozen BitmapImage on a bounded worker pool
     /// - Caches a small window of adjacent images (previous/next)
     /// Conservative: does not preload video files; only loads image file types (including GIF/WEBP/PNG/JPEG).
     /// </summary>
     public sealed class PreloadManager : IDisposable
     {
-        private readonly Dispatcher _uiDispatcher;
+        private static readonly SemaphoreSlim _preloadConcurrency = new(2);
         private readonly ConcurrentDictionary<string, BitmapImage> _cache = new(StringComparer.OrdinalIgnoreCase);
         private CancellationTokenSource? _cts;
         private readonly object _sync = new();
@@ -30,7 +30,7 @@ namespace Cloudless
 
         public PreloadManager(Dispatcher uiDispatcher)
         {
-            _uiDispatcher = uiDispatcher ?? throw new ArgumentNullException(nameof(uiDispatcher));
+            ArgumentNullException.ThrowIfNull(uiDispatcher);
         }
 
         internal static List<int> GetPreloadIndices(int currentIndex, int itemCount, int preloadNext = 5, int preloadPrev = 2)
@@ -111,8 +111,11 @@ namespace Cloudless
 
                 _ = Task.Run(async () =>
                 {
+                    bool acquired = false;
                     try
                     {
+                        await _preloadConcurrency.WaitAsync(token).ConfigureAwait(false);
+                        acquired = true;
                         if (token.IsCancellationRequested) return;
 
                         string ext = Path.GetExtension(path)?.ToLowerInvariant() ?? "";
@@ -120,37 +123,31 @@ namespace Cloudless
                         if (type == null || type.IsVideo) 
                             return;
 
-                        // Read bytes on threadpool
-                        byte[] bytes;
-                        try
-                        {
-                            bytes = await File.ReadAllBytesAsync(path, token).ConfigureAwait(false);
-                        }
-                        catch
-                        {
-                            return;
-                        }
+                        byte[] bytes = await File.ReadAllBytesAsync(path, token).ConfigureAwait(false);
 
                         if (token.IsCancellationRequested) return;
 
-                        // Create BitmapImage on UI thread and Freeze it
-                        await _uiDispatcher.InvokeAsync(() =>
-                        {
-                            if (token.IsCancellationRequested) return;
-
-                            using var ms = new MemoryStream(bytes);
-                            var bitmap = new BitmapImage();
-                            bitmap.BeginInit();
-                            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                            bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-                            bitmap.StreamSource = ms;
-                            bitmap.EndInit();
-                            bitmap.Freeze(); // make it cross-thread accessible
-                            // Store into cache (if not already stored due to race)
+                        using var ms = new MemoryStream(bytes);
+                        var bitmap = new BitmapImage();
+                        bitmap.BeginInit();
+                        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                        bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+                        bitmap.StreamSource = ms;
+                        bitmap.EndInit();
+                        bitmap.Freeze();
+                        if (!token.IsCancellationRequested)
                             _cache.TryAdd(path, bitmap);
-                        }, DispatcherPriority.Background);
                     }
                     catch (OperationCanceledException) { }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Failed to preload image '{path}': {ex.Message}");
+                    }
+                    finally
+                    {
+                        if (acquired)
+                            _preloadConcurrency.Release();
+                    }
                 }, token);
             }
 

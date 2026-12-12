@@ -14,6 +14,7 @@ namespace Cloudless
     {
         private double? _opacityBeforeWorkspaceLoad;
         private bool _shutdownInProgress;
+        private static readonly SemaphoreSlim WorkspaceDirectoryReadSlots = new(2);
 
         private const int GWL_EXSTYLE = -20;
         private const int WS_EX_TOOLWINDOW = 0x00000080;
@@ -301,6 +302,7 @@ namespace Cloudless
                 await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
 
                 shutdownStarted = true;
+                MouseModeRadialManager.Shutdown();
                 Application.Current.Shutdown();
             }
             finally
@@ -877,7 +879,11 @@ namespace Cloudless
             }
         }
 
-        private async Task<MainWindow> CreateWindowForWorkspace(CloudlessWindowState state, string workspaceName, int currentPageIndex)
+        private async Task<MainWindow> CreateWindowForWorkspace(
+            CloudlessWindowState state,
+            string workspaceName,
+            int currentPageIndex,
+            IReadOnlyDictionary<string, Task<string[]>> directoryFilesByPath)
         {
             var window = new MainWindow(state.ImagePath, state.Width, state.Height, workspaceLoad: true);
             window.WorkspaceLoadInProgress = true;
@@ -896,7 +902,11 @@ namespace Cloudless
                 window.Top = state.Top;
             }
 
-            await window.LoadImage(state.ImagePath, false);
+            string? directory = Path.GetDirectoryName(state.ImagePath);
+            Task<string[]>? directoryFiles = null;
+            if (!string.IsNullOrEmpty(directory))
+                directoryFilesByPath.TryGetValue(directory, out directoryFiles);
+            await window.LoadImage(state.ImagePath, false, directoryFiles);
             if (!state.IsMaximized)  // maximized windows deferred till later to help finding proper display
                 await window.ApplyWindowState(state);
             return window;
@@ -931,20 +941,65 @@ namespace Cloudless
             var zOrderedWindows = workspace.CloudlessWindows.OrderByDescending(w => w.ZOrder).ToList();
             List<(MainWindow, CloudlessWindowState)> createdWindowsWithStates = new List<(MainWindow, CloudlessWindowState)>();
 
-            for (int index = 0; index < zOrderedWindows.Count; index++)
+            var supportedExtensions = supportedFileTypes.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            string sortOrder = Settings.Default.ImageDirectorySortOrder;
+            var directoryFilesByPath = new Dictionary<string, Task<string[]>>(StringComparer.OrdinalIgnoreCase);
+            foreach (string directory in zOrderedWindows
+                .Select(state => Path.GetDirectoryName(state.ImagePath))
+                .Where(directory => !string.IsNullOrEmpty(directory))
+                .Select(directory => directory!)
+                .Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                directoryFilesByPath[directory] = Task.Run(async () =>
+                {
+                    await WorkspaceDirectoryReadSlots.WaitAsync().ConfigureAwait(false);
+                    try
+                    {
+                        string[] files = Directory.GetFiles(directory, "*.*")
+                            .Where(path => supportedExtensions.Contains(Path.GetExtension(path)))
+                            .ToArray();
+                        return SortImageFiles(files, sortOrder);
+                    }
+                    finally
+                    {
+                        WorkspaceDirectoryReadSlots.Release();
+                    }
+                });
+            }
+
+            using var imageWindowLoadSlots = new SemaphoreSlim(2);
+            using var serializedWindowLoadSlots = new SemaphoreSlim(1);
+
+            async Task<(MainWindow Window, CloudlessWindowState State)> LoadWorkspaceWindowAsync(int index)
             {
                 var state = zOrderedWindows[index];
-                string fileName = Path.GetFileName(state.ImagePath);
-                if (fileName.Length > 48)
-                    fileName = fileName[..45] + "...";
-                string detail = string.IsNullOrEmpty(fileName)
-                    ? $"Loading window {index + 1} of {zOrderedWindows.Count}..."
-                    : $"Loading window {index + 1} of {zOrderedWindows.Count}: {fileName}";
-                progress?.Report(new LoadingStatus("Loading workspace...", detail, provideVlcDetail));
-                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
-                var window = await CreateWindowForWorkspace(state, workspace.WorkspaceName, workspace.CurrentPageIndex);
-                createdWindowsWithStates.Add((window, state));
+                string extension = Path.GetExtension(state.ImagePath).ToLowerInvariant();
+                bool requiresSerializedLoad = extension == ".gif" || FileTypeManager.GetFileTypeByExtension(extension)?.IsVideo == true;
+                SemaphoreSlim loadSlots = requiresSerializedLoad ? serializedWindowLoadSlots : imageWindowLoadSlots;
+                await loadSlots.WaitAsync();
+                try
+                {
+                    string fileName = Path.GetFileName(state.ImagePath);
+                    if (fileName.Length > 48)
+                        fileName = fileName[..45] + "...";
+                    string detail = string.IsNullOrEmpty(fileName)
+                        ? $"Loading window {index + 1} of {zOrderedWindows.Count}..."
+                        : $"Loading window {index + 1} of {zOrderedWindows.Count}: {fileName}";
+                    progress?.Report(new LoadingStatus("Loading workspace...", detail, provideVlcDetail));
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                    var window = await CreateWindowForWorkspace(state, workspace.WorkspaceName, workspace.CurrentPageIndex, directoryFilesByPath);
+                    return (window, state);
+                }
+                finally
+                {
+                    loadSlots.Release();
+                }
             }
+
+            var windowLoadTasks = Enumerable.Range(0, zOrderedWindows.Count)
+                .Select(LoadWorkspaceWindowAsync)
+                .ToArray();
+            createdWindowsWithStates.AddRange(await Task.WhenAll(windowLoadTasks));
 
             progress?.Report(new LoadingStatus("Loading workspace...", "Restoring windows...", provideVlcDetail));
             await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);

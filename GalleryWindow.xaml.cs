@@ -235,24 +235,33 @@ namespace Cloudless
         private async Task LoadThumbnailsAsync()
         {
             RefreshBookmarkIndicators();
-            var tasks = new List<Task>();
-            foreach (var item in GalleryImages)
+            GalleryItem[] items = GalleryImages.ToArray();
+            int nextIndex = -1;
+            int workerCount = Math.Min(2, items.Length);
+            var workers = Enumerable.Range(0, workerCount).Select(async _ =>
             {
-                if (!File.Exists(item.FilePath))
-                    continue;
-
-                // Fire-and-forget per-item thumbnail load so the UI stays responsive and thumbnails appear as they arrive.
-                tasks.Add(LoadAndSetThumbnailAsync(item, 128, 128));
-            }
-
-            // Don't await all to keep UI responsive; but ensure background exceptions are observed
-            _ = Task.WhenAll(tasks).ContinueWith(t =>
-            {
-                if (t.Exception != null)
+                while (true)
                 {
-                    (Owner as MainWindow)?.Message("One or more thumbnails failed to load in gallery.");
+                    int index = Interlocked.Increment(ref nextIndex);
+                    if (index >= items.Length)
+                        return;
+
+                    GalleryItem item = items[index];
+                    if (!File.Exists(item.FilePath))
+                        continue;
+
+                    await LoadAndSetThumbnailAsync(item, 128, 128);
                 }
             });
+
+            try
+            {
+                await Task.WhenAll(workers);
+            }
+            catch (Exception)
+            {
+                (Owner as MainWindow)?.Message("One or more thumbnails failed to load in gallery.");
+            }
         }
 
         private async Task LoadAndSetThumbnailAsync(GalleryItem item, int width, int height)

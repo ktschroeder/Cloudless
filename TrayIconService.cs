@@ -164,6 +164,7 @@ namespace Cloudless
             CloseAllCloudlessWindows();
 
             // Trigger normal shutdown (OnExit will run and cleanup)
+            MouseModeRadialManager.Shutdown();
             app.Shutdown();
         }
 

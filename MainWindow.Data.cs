@@ -327,7 +327,7 @@ namespace Cloudless
                 Message($"An error occurred: {ex.Message}");
             }
         }
-        private async Task LoadImage(string? imagePath, bool openedThroughApp)
+        private async Task LoadImage(string? imagePath, bool openedThroughApp, Task<string[]>? preparedDirectoryFiles = null)
         {
             try
             {
@@ -341,11 +341,13 @@ namespace Cloudless
                 currentDirectory = directory;
                 string[] supportedExtensions = supportedFileTypes.ToArray();
                 string sortOrder = Cloudless.Properties.Settings.Default.ImageDirectorySortOrder;
-                imageFiles = await Task.Run(() => SortImageFiles(
-                    Directory.GetFiles(directory, "*.*")
-                        .Where(path => supportedExtensions.Contains(Path.GetExtension(path)))
-                        .ToArray(),
-                    sortOrder));
+                imageFiles = preparedDirectoryFiles != null
+                    ? await preparedDirectoryFiles
+                    : await Task.Run(() => SortImageFiles(
+                        Directory.GetFiles(directory, "*.*")
+                            .Where(path => supportedExtensions.Contains(Path.GetExtension(path)))
+                            .ToArray(),
+                        sortOrder));
 
                 currentImageIndex = Array.IndexOf(imageFiles, selectedImagePath);
                 
@@ -1490,7 +1492,10 @@ namespace Cloudless
             await UpdateRecentFilesMenu();
         }
 
-        async Task<GitHubRelease?> GetLatestReleaseAsync(bool allowPrerelease)
+        private static readonly Lazy<Task<GitHubRelease?>> LatestReleaseTask = new(() => GetLatestReleaseAsync(true));
+        private static int _updateNotificationShown;
+
+        private static async Task<GitHubRelease?> GetLatestReleaseAsync(bool allowPrerelease)
         {
             using var client = new HttpClient();
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Cloudless");
@@ -1525,16 +1530,18 @@ namespace Cloudless
         {
             try
             {
-                var release = await GetLatestReleaseAsync(true);
+                var release = await LatestReleaseTask.Value;
                 if (release == null)
                     return;
 
-                string currentVersion = CURRENT_VERSION;
-
-                if (IsNewerVersion(release.tag_name, currentVersion))
+                if (IsNewerVersion(release.tag_name, CURRENT_VERSION) &&
+                    Interlocked.Exchange(ref _updateNotificationShown, 1) == 0)
                 {
-                    //ShowUpdateAvailable(release);
-                    Message($"A newer version of Cloudless ({Version.Parse(release.tag_name.TrimStart('v', 'V')).ToString()}) is available!");
+                    int currentPage = Cloudless.Properties.Settings.Default.CurrentPage;
+                    MainWindow notificationWindow = Application.Current?.Windows.OfType<MainWindow>()
+                        .FirstOrDefault(window => window.IsVisible && window.windowPageIndex == currentPage)
+                        ?? this;
+                    notificationWindow.Message($"A newer version of Cloudless ({Version.Parse(release.tag_name.TrimStart('v', 'V'))}) is available!");
                 }
             }
             catch (Exception)

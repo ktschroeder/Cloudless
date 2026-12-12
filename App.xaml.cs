@@ -45,9 +45,12 @@ namespace Cloudless
 
             base.OnStartup(e);
 
+            Resources[SystemParameters.MenuPopupAnimationKey] = System.Windows.Controls.Primitives.PopupAnimation.None;
+
             // Apply theme globally once on startup. Windows will apply their per-window theme later.
             var theme = Cloudless.Properties.Settings.Default["Theme"] as string;
             ThemeManager.ApplyThemeGlobalResources(theme);
+            MouseModeRadialManager.Initialize(Dispatcher);
 
             // Initialize TagManager (loads tags from disk)
             TagManager.Instance.Load();
@@ -78,23 +81,71 @@ namespace Cloudless
 
         protected override void OnExit(ExitEventArgs e)
         {
-            InputDisplayManager.Shutdown();
+            try
+            {
+                InputDisplayManager.Shutdown();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine($"Failed to shut down input display manager: {ex}");
+            }
 
-            // Dispose tray first to avoid tray callbacks during shutdown
-            _trayIconService?.Dispose();
-            _trayIconService = null;
-            // Stop IPC server and unsubscribe event handlers
-            SingleInstanceIpc.MessageReceived -= OnIpcMessageReceived;
-            SingleInstanceIpc.StopServer();
-            _mutex?.ReleaseMutex();
-            _mutex?.Dispose();
-            _mutex = null;
+            // Dispose tray first to avoid tray callbacks during shutdown.
+            try
+            {
+                _trayIconService?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine($"Failed to dispose tray icon service: {ex}");
+            }
+            finally
+            {
+                _trayIconService = null;
+            }
 
-            base.OnExit(e);
+            try
+            {
+                MouseModeRadialManager.Shutdown();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine($"Failed to shut down radial selector manager: {ex}");
+            }
 
-            // Force process exit to ensure the debugger detaches/ends the session.
-            // This is a safety measure: if a background thread/task remains it will be terminated here.
-            Environment.Exit(0);
+            try
+            {
+                SingleInstanceIpc.MessageReceived -= OnIpcMessageReceived;
+                SingleInstanceIpc.StopServer();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine($"Failed to stop single-instance IPC: {ex}");
+            }
+            finally
+            {
+                try
+                {
+                    _mutex?.ReleaseMutex();
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.WriteLine($"Failed to release single-instance mutex: {ex}");
+                }
+
+                _mutex?.Dispose();
+                _mutex = null;
+            }
+
+            try
+            {
+                base.OnExit(e);
+            }
+            finally
+            {
+                // Force process exit to ensure the debugger detaches/ends the session.
+                Environment.Exit(0);
+            }
         }
 
         private void OnIpcMessageReceived(string message)

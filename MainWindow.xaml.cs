@@ -34,6 +34,7 @@ namespace Cloudless
         #region Fields
 
         private static readonly Mutex recentFilesMutex = new(false, "CloudlessRecentFilesMutex");
+        private static int leakReportScheduled;
         private static readonly string recentFilesPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "Cloudless",
@@ -267,7 +268,6 @@ namespace Cloudless
             this.PreviewMouseWheel -= OnMouseWheelZoom;
 
             // Stop any timers that may be active
-            _middleClickHoldTimer?.Stop();
             _middleClickDoubleClickTimer?.Stop();
             CloseMouseModeRadialWindow();
             ReleaseMiddleClickCapture();
@@ -277,7 +277,14 @@ namespace Cloudless
             _memoryTimer?.Stop();
 
             // Tear down Zen-mode storyboards so their clocks stop rooting this window
-            try { RemoveZen(true); } catch { }
+            try
+            {
+                RemoveZen(true);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine($"Failed to remove Zen mode during window close: {ex}");
+            }
             
             // Remove WndProc hook if present
             _hwndSource?.RemoveHook(WndProc);
@@ -290,23 +297,29 @@ namespace Cloudless
             // Mark this window as closed for diagnostics
             Cloudless.Diagnostics.LeakTracker.MarkClosed(this);
 
-            // Schedule a delayed diagnostic run to generate a report and write it to temp
-            Task.Run(async () =>
+#if DEBUG
+            if (Interlocked.CompareExchange(ref leakReportScheduled, 1, 0) == 0)
             {
-                try
+                Task.Run(async () =>
                 {
-                    await Task.Delay(3000); // allow finalizers and queued operations to run
-                    string tempPath = Cloudless.Diagnostics.LeakTracker.WriteReportToTempFile();
-                    Debug.WriteLine($"Leak diagnostic written: {tempPath}");
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"LeakTracker run failed: {ex.Message}");
-                }
-            });
+                    try
+                    {
+                        await Task.Delay(3000);
+                        string tempPath = Cloudless.Diagnostics.LeakTracker.WriteReportToTempFile();
+                        Debug.WriteLine($"Leak diagnostic written: {tempPath}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"LeakTracker run failed: {ex.Message}");
+                    }
+                    finally
+                    {
+                        Interlocked.Exchange(ref leakReportScheduled, 0);
+                    }
+                });
+            }
+#endif
 
-            System.GC.Collect();
-            System.GC.WaitForPendingFinalizers();
         }
 
         /// <summary>
@@ -791,8 +804,6 @@ namespace Cloudless
             return !string.IsNullOrEmpty(value);
         }
 
-        private DispatcherTimer _middleClickHoldTimer;
-
         // Toggle play/pause when space is pressed while focus is on the video control
         private void VideoControl_PreviewKeyDown(object? sender, System.Windows.Input.KeyEventArgs e)
         {
@@ -870,7 +881,7 @@ namespace Cloudless
 
         internal void ApplyGlobalMouseModeCursor(CloudlessMouseMode mode)
         {
-            if (_mouseModeRadialWindow != null)
+            if (MouseModeRadialManager.IsActiveFor(this))
             {
                 Cursor = Cursors.None;
                 return;

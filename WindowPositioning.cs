@@ -8,7 +8,18 @@ internal static class WindowPositioning
 {
     private const uint SwpNoActivate = 0x0010;
     private const uint SwpNoZOrder = 0x0004;
+    private const uint SwpNoMove = 0x0002;
+    private const uint SwpNoSize = 0x0001;
     private const uint MonitorDefaultToNearest = 2;
+
+    internal static void BringToTopWithoutActivation(Window window)
+    {
+        IntPtr handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero)
+            return;
+
+        SetWindowPos(handle, IntPtr.Zero, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+    }
 
     internal static bool AlignToWindow(Window window, Window reference)
     {
@@ -71,9 +82,20 @@ internal static class WindowPositioning
     private static void SetBounds(Window window, IntPtr handle, int left, int top, int width, int height)
     {
         double scale = GetDpiScale(handle);
-        window.Width = Math.Max(1, width / scale);
-        window.Height = Math.Max(1, height / scale);
-        SetWindowPos(handle, IntPtr.Zero, left, top, width, height, SwpNoActivate | SwpNoZOrder);
+        double windowWidth = Math.Max(1, width / scale);
+        double windowHeight = Math.Max(1, height / scale);
+        if (!double.IsFinite(window.Width) || Math.Abs(window.Width - windowWidth) > 0.01)
+            window.Width = windowWidth;
+        if (!double.IsFinite(window.Height) || Math.Abs(window.Height - windowHeight) > 0.01)
+            window.Height = windowHeight;
+
+        uint flags = SwpNoActivate | SwpNoZOrder;
+        if (GetWindowRect(handle, out NativeRect currentBounds) &&
+            currentBounds.Right - currentBounds.Left == width &&
+            currentBounds.Bottom - currentBounds.Top == height)
+            flags |= SwpNoSize;
+
+        SetWindowPos(handle, IntPtr.Zero, left, top, width, height, flags);
     }
 
     [StructLayout(LayoutKind.Sequential)]

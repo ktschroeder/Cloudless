@@ -326,8 +326,9 @@ namespace Cloudless
                 storyboard.Children.Add(twinkleFrames);
                 storyboard.Children.Add(twinkleFramesY);
             }
-            catch
+            catch (Exception ex)
             {
+                System.Diagnostics.Trace.WriteLine($"Failed to configure Zen star animations: {ex}");
             }
 
             storyboard.Completed += (s, e) =>

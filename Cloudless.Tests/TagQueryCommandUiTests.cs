@@ -53,17 +53,17 @@ public sealed class TagQueryCommandUiTests
                 SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
                 try
                 {
-                    window.ExecuteCommand($"open tag {commonTag} AND {matchingTag}").GetAwaiter().GetResult();
+                    DispatcherTestHelper.WaitForTask(window.ExecuteCommand($"open tag {commonTag} AND {matchingTag}"), window.Dispatcher, "Timed out waiting for a WPF command to complete.");
                     Assert.Equal(imageWithBothTags, GetImagePath(window), StringComparer.OrdinalIgnoreCase);
                     Assert.Equal($"Opened 1 file matching query '{commonTag} and {matchingTag}'.", window.LastMessage);
                     Assert.Single(Application.Current.Windows.OfType<MainWindow>());
 
-                    window.ExecuteCommand($"open tag {missingTag}").GetAwaiter().GetResult();
+                    DispatcherTestHelper.WaitForTask(window.ExecuteCommand($"open tag {missingTag}"), window.Dispatcher, "Timed out waiting for a WPF command to complete.");
                     Assert.Equal($"tag open: Query matched 1 file(s), but none exist on disk.", window.LastMessage);
                     Assert.Equal(imageWithBothTags, GetImagePath(window), StringComparer.OrdinalIgnoreCase);
 
                     var absentTag = tagPrefix + "-absent";
-                    window.ExecuteCommand($"open tag {absentTag}").GetAwaiter().GetResult();
+                    DispatcherTestHelper.WaitForTask(window.ExecuteCommand($"open tag {absentTag}"), window.Dispatcher, "Timed out waiting for a WPF command to complete.");
                     Assert.Equal($"tag open: No files found matching query '{absentTag}'.", window.LastMessage);
                 }
                 finally

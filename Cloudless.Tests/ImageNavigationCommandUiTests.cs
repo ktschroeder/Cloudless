@@ -71,19 +71,19 @@ public sealed class ImageNavigationCommandUiTests
                     ExecuteAndAssertPath(window, "/no-match", firstPath);
                     Assert.Equal("No match for \"no-match\"", window.LastMessage);
 
-                    window.ExecuteCommand("sort name desc").GetAwaiter().GetResult();
+                    DispatcherTestHelper.WaitForTask(window.ExecuteCommand("sort name desc"), window.Dispatcher, "Timed out waiting for a WPF command to complete.");
                     ExecuteAndAssertPath(window, "first", Path.Combine(directory, imageNames[2]));
                     ExecuteAndAssertPath(window, "last", firstPath);
-                    window.ExecuteCommand("sort date asc").GetAwaiter().GetResult();
+                    DispatcherTestHelper.WaitForTask(window.ExecuteCommand("sort date asc"), window.Dispatcher, "Timed out waiting for a WPF command to complete.");
                     ExecuteAndAssertPath(window, "first", Path.Combine(directory, imageNames[1]));
                     ExecuteAndAssertPath(window, "last", firstPath);
-                    window.ExecuteCommand("sort date desc").GetAwaiter().GetResult();
+                    DispatcherTestHelper.WaitForTask(window.ExecuteCommand("sort date desc"), window.Dispatcher, "Timed out waiting for a WPF command to complete.");
                     ExecuteAndAssertPath(window, "first", firstPath);
                     ExecuteAndAssertPath(window, "last", Path.Combine(directory, imageNames[1]));
-                    window.ExecuteCommand("sort name asc").GetAwaiter().GetResult();
+                    DispatcherTestHelper.WaitForTask(window.ExecuteCommand("sort name asc"), window.Dispatcher, "Timed out waiting for a WPF command to complete.");
                     ExecuteAndAssertPath(window, "first", firstPath);
                     ExecuteAndAssertPath(window, "last", Path.Combine(directory, imageNames[2]));
-                    window.ExecuteCommand("sort invalid").GetAwaiter().GetResult();
+                    DispatcherTestHelper.WaitForTask(window.ExecuteCommand("sort invalid"), window.Dispatcher, "Timed out waiting for a WPF command to complete.");
                     Assert.Equal("Usage: sort name|date asc|desc", window.LastMessage);
                 }
                 finally
@@ -142,10 +142,10 @@ public sealed class ImageNavigationCommandUiTests
                 SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
                 try
                 {
-                    window.ExecuteCommand("o " + mediaPath).GetAwaiter().GetResult();
+                    DispatcherTestHelper.WaitForTask(window.ExecuteCommand("o " + mediaPath), window.Dispatcher, "Timed out waiting for a WPF command to complete.");
                     Assert.Equal(mediaPath, GetCurrentMediaPath(window), StringComparer.OrdinalIgnoreCase);
 
-                    window.ExecuteCommand("unload").GetAwaiter().GetResult();
+                    DispatcherTestHelper.WaitForTask(window.ExecuteCommand("unload"), window.Dispatcher, "Timed out waiting for a WPF command to complete.");
 
                     Assert.Null(GetCurrentMediaPath(window));
                     Assert.Null(GetPrivateField(window, "imageFiles"));
@@ -179,7 +179,7 @@ public sealed class ImageNavigationCommandUiTests
 
     private static void ExecuteAndAssertPath(MainWindow window, string command, string expectedPath)
     {
-        window.ExecuteCommand(command).GetAwaiter().GetResult();
+        DispatcherTestHelper.WaitForTask(window.ExecuteCommand(command), window.Dispatcher, "Timed out waiting for a WPF command to complete.");
         var pathField = typeof(MainWindow).GetField("currentlyDisplayedImagePath", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("The current media path field was not found.");
         Assert.Equal(expectedPath, pathField.GetValue(window)?.ToString(), StringComparer.OrdinalIgnoreCase);

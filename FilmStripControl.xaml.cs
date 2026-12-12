@@ -2,7 +2,6 @@ using Cloudless.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -508,13 +507,6 @@ namespace Cloudless
                 {
                     string ext = Path.GetExtension(path)?.ToLowerInvariant() ?? "";
 
-                    var typesInNamespace = Assembly.GetExecutingAssembly().GetTypes()
-                        .Where(t => t.IsClass && t.Namespace == "Cloudless.FileTypes").ToList();
-
-                    // TODO
-
-                    //FileType? fileType = FileTypeManager.GetFileTypes().FirstOrDefault(ft => ft.Extension.Equals(ext, StringComparison.OrdinalIgnoreCase));
-
                     bool isVideo = (ext == ".webm" || ext == ".mkv" || ext == ".mp4");
 
                     if (isVideo)
@@ -541,20 +533,18 @@ namespace Cloudless
                     {
                         try
                         {
-                            // load a decoded image suitable for thumbnailing on UI thread
-                            src = await Dispatcher.InvokeAsync(() =>
+                            src = await Task.Run(() =>
                             {
-                                    var tmp = new BitmapImage();
-                                    tmp.BeginInit();
-                                    tmp.CacheOption = BitmapCacheOption.OnLoad;
-                                    tmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-                                    // request a decoded height somewhat larger than target for quality
-                                    tmp.DecodePixelHeight = (int)Math.Max(64, thumbHeight * 2);
-                                    tmp.UriSource = new Uri(path);
-                                    tmp.EndInit();
-                                    tmp.Freeze();
-                                    return (BitmapSource)tmp;
-                            }, System.Windows.Threading.DispatcherPriority.Background);
+                                var tmp = new BitmapImage();
+                                tmp.BeginInit();
+                                tmp.CacheOption = BitmapCacheOption.OnLoad;
+                                tmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+                                tmp.DecodePixelHeight = (int)Math.Max(64, thumbHeight * 2);
+                                tmp.UriSource = new Uri(path);
+                                tmp.EndInit();
+                                tmp.Freeze();
+                                return (BitmapSource)tmp;
+                            }, cancellationToken);
                         }
                         catch 
                         { 

@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -23,6 +24,7 @@ namespace Cloudless
         private const double RadialOuterRadius = 142;
         private readonly record struct PixelOffset(int X, int Y);
         private readonly record struct ModeContentOffsets(PixelOffset Icon, PixelOffset Label);
+        private const double WindowMargin = 12;
         private static readonly IReadOnlyDictionary<CloudlessMouseMode, ModeContentOffsets> ContentOffsets = new Dictionary<CloudlessMouseMode, ModeContentOffsets>
         {
             [CloudlessMouseMode.Normal] = new(new PixelOffset(10, 0), new PixelOffset(0, 0)),
@@ -34,43 +36,64 @@ namespace Cloudless
             [CloudlessMouseMode.Spotlight] = new(new PixelOffset(10, 5), new PixelOffset(10, 5)),
             [CloudlessMouseMode.Magnifier] = new(new PixelOffset(-10, 3), new PixelOffset(-10, 5))
         };
-        private readonly Point _anchorScreenPosition;
-        private readonly CloudlessMouseMode _currentMode;
+        private readonly Point _preparedCenterPosition;
+        private Point _anchorScreenPosition;
+        private CloudlessMouseMode _currentMode;
         private readonly Dictionary<CloudlessMouseMode, ShapePath> _choices = new();
+        private readonly Dictionary<CloudlessMouseMode, FrameworkElement> _choiceIcons = new();
+        private readonly Dictionary<CloudlessMouseMode, TextBlock> _choiceLabels = new();
+        private Canvas? _selectorCanvas;
         private bool _isDarkTheme;
         private Point? _lastScreenPosition;
         private ShapeLine? _cursorLine;
         private ShapeEllipse? _cursorMarker;
         private CloudlessMouseMode? _highlightedMode;
 
-        internal MouseModeRadialWindow(MainWindow owner, Point anchorScreenPosition)
+        internal MouseModeRadialWindow()
         {
-            _anchorScreenPosition = anchorScreenPosition;
             _currentMode = GlobalMouseModeManager.CurrentMode;
             _isDarkTheme = string.Equals(Properties.Settings.Default["Theme"] as string, "Dark", System.StringComparison.OrdinalIgnoreCase);
-            Owner = owner;
             SecondaryWindowOpacity.Apply(this);
-            const double cursorMargin = 12;
-            Left = SystemParameters.VirtualScreenLeft - cursorMargin;
-            Top = SystemParameters.VirtualScreenTop - cursorMargin;
-            Width = SystemParameters.VirtualScreenWidth + cursorMargin * 2;
-            Height = SystemParameters.VirtualScreenHeight + cursorMargin * 2;
+            Width = RadialOuterRadius * 2 + WindowMargin * 2;
+            Height = Width;
+            _preparedCenterPosition = new Point(Width / 2, Height / 2);
+            Left = SystemParameters.VirtualScreenLeft - Width - WindowMargin;
+            Top = SystemParameters.VirtualScreenTop - Height - WindowMargin;
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             AllowsTransparency = true;
             Background = Brushes.Transparent;
             ShowInTaskbar = false;
             ShowActivated = false;
-            Topmost = false;
             Focusable = false;
             IsHitTestVisible = false;
             WindowStartupLocation = WindowStartupLocation.Manual;
             Content = new Canvas { Width = Width, Height = Height };
-            Loaded += (_, _) =>
-            {
-                InitializeSelector();
-                UpdateHighlight(_anchorScreenPosition);
-            };
+            InitializeSelector();
+        }
+
+        internal void ShowAt(MainWindow owner, Point anchorScreenPosition, CloudlessMouseMode currentMode)
+        {
+            Owner = owner;
+            SetBinding(TopmostProperty, new Binding(nameof(Topmost)) { Source = owner });
+            SecondaryWindowOpacity.Apply(this);
+            _anchorScreenPosition = anchorScreenPosition;
+            _lastScreenPosition = null;
+            double dpiScale = WindowPositioning.GetDpiScale(new WindowInteropHelper(owner).Handle);
+            double widthPixels = Width * dpiScale;
+            double heightPixels = Height * dpiScale;
+            new WindowInteropHelper(this).EnsureHandle();
+            WindowPositioning.SetPhysicalBounds(
+                this,
+                anchorScreenPosition.X - widthPixels / 2,
+                anchorScreenPosition.Y - heightPixels / 2,
+                widthPixels,
+                heightPixels);
+            SetCurrentMode(currentMode);
+            UpdateTheme(Properties.Settings.Default["Theme"] as string);
+            Show();
+            WindowPositioning.BringToTopWithoutActivation(this);
+            UpdateHighlight(anchorScreenPosition);
         }
 
         internal CloudlessMouseMode? GetModeAtScreenPosition(Point screenPosition)
@@ -102,7 +125,6 @@ namespace Cloudless
 
         internal void UpdateHighlight(Point screenPosition)
         {
-            InitializeSelector();
             _lastScreenPosition = screenPosition;
             if (_cursorLine == null || _cursorMarker == null)
                 return;
@@ -145,20 +167,45 @@ namespace Cloudless
                 return;
 
             _choices.Clear();
+            _choiceIcons.Clear();
+            _choiceLabels.Clear();
             _cursorLine = null;
             _cursorMarker = null;
+            _selectorCanvas = null;
             _highlightedMode = null;
             InitializeSelector();
-            UpdateHighlight(_lastScreenPosition ?? _anchorScreenPosition);
+            if (IsVisible && _lastScreenPosition.HasValue)
+                UpdateHighlight(_lastScreenPosition.Value);
+        }
+
+        internal void SetCurrentMode(CloudlessMouseMode currentMode)
+        {
+            if (_currentMode == currentMode)
+                return;
+
+            _currentMode = currentMode;
+            foreach ((CloudlessMouseMode mode, FrameworkElement icon) in _choiceIcons)
+            {
+                double opacity = mode == currentMode ? 0.45 : 1;
+                icon.Opacity = opacity;
+                _choiceLabels[mode].Opacity = opacity;
+            }
+
+            _highlightedMode = null;
+            foreach ((CloudlessMouseMode mode, ShapePath path) in _choices)
+            {
+                bool isCurrentMode = mode == currentMode;
+                path.Fill = new SolidColorBrush(GetSectorFill(isCurrentMode, isHighlighted: false));
+                path.Stroke = new SolidColorBrush(GetSectorStroke(isCurrentMode, isHighlighted: false));
+            }
         }
 
         private void InitializeSelector()
         {
-            if (_cursorLine != null)
+            if (_selectorCanvas != null)
                 return;
 
-            Point centerPosition = PointFromScreen(_anchorScreenPosition);
-            Content = CreateContent(centerPosition);
+            Content = CreateContent(_preparedCenterPosition);
         }
 
         private Canvas CreateContent(Point centerPosition)
@@ -169,6 +216,7 @@ namespace Cloudless
                 Width = Width,
                 Height = Height
             };
+            _selectorCanvas = canvas;
 
             for (int sector = 0; sector < 8; sector++)
             {
@@ -319,6 +367,8 @@ namespace Cloudless
 
             canvas.Children.Add(icon);
             canvas.Children.Add(labelBlock);
+            _choiceIcons.Add(mode, icon);
+            _choiceLabels.Add(mode, labelBlock);
         }
 
         private FrameworkElement CreateChoiceIcon(CloudlessMouseMode mode, string glyph)

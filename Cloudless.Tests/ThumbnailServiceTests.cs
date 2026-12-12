@@ -42,15 +42,25 @@ public sealed class ThumbnailServiceTests
                 SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
                 try
                 {
-                    var thumbnail = WaitForDispatcherTask(
+                    var thumbnail = DispatcherTestHelper.WaitForTask(
                         ThumbnailService.GetThumbnailAsync(sourcePath, maxWidth, maxHeight),
                         dispatcher,
-                        "create a shell thumbnail");
+                        "Timed out waiting to create a shell thumbnail.");
 
                     Assert.NotNull(thumbnail);
                     Assert.True(thumbnail!.IsFrozen);
                     Assert.InRange(thumbnail.PixelWidth, 1, maxWidth);
                     Assert.InRange(thumbnail.PixelHeight, 1, maxHeight);
+
+                    var cachedThumbnail = DispatcherTestHelper.WaitForTask(
+                        ThumbnailService.GetThumbnailAsync(sourcePath, maxWidth, maxHeight),
+                        dispatcher,
+                        "Timed out waiting to load a cached shell thumbnail.");
+
+                    Assert.NotNull(cachedThumbnail);
+                    Assert.True(cachedThumbnail!.IsFrozen);
+                    Assert.Equal(thumbnail.PixelWidth, cachedThumbnail.PixelWidth);
+                    Assert.Equal(thumbnail.PixelHeight, cachedThumbnail.PixelHeight);
                 }
                 finally
                 {
@@ -77,27 +87,6 @@ public sealed class ThumbnailServiceTests
         var cacheKey = $"{sourcePath.ToLowerInvariant()}|{File.GetLastWriteTimeUtc(sourcePath).Ticks}|{width}x{height}";
         var hash = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(cacheKey))).ToLowerInvariant();
         return Path.Combine(cacheDirectory, hash + ".png");
-    }
-
-    private static BitmapSource? WaitForDispatcherTask(Task<BitmapSource?> task, Dispatcher dispatcher, string operation)
-    {
-        if (!task.IsCompleted)
-        {
-            var frame = new DispatcherFrame();
-            var timeout = new DispatcherTimer(DispatcherPriority.Background, dispatcher)
-            {
-                Interval = TimeSpan.FromSeconds(30)
-            };
-            timeout.Tick += (_, _) => frame.Continue = false;
-            task.ContinueWith(_ => dispatcher.BeginInvoke(new Action(() => frame.Continue = false)), TaskScheduler.Default);
-            timeout.Start();
-            Dispatcher.PushFrame(frame);
-            timeout.Stop();
-        }
-
-        if (!task.IsCompleted)
-            throw new TimeoutException($"Timed out waiting to {operation}.");
-        return task.GetAwaiter().GetResult();
     }
 
     private static void RunOnStaThread(Action action)

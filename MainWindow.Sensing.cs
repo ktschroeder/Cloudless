@@ -568,9 +568,9 @@ namespace Cloudless
                 }
             }
 
-            if (_mouseModeRadialWindow != null && _middleClickCaptureActive)
+            if (MouseModeRadialManager.IsActiveFor(this) && _middleClickCaptureActive)
             {
-                _mouseModeRadialWindow.UpdateHighlight(PointToScreen(e.GetPosition(this)));
+                MouseModeRadialManager.UpdateHighlight(this, PointToScreen(e.GetPosition(this)));
                 Cursor = Cursors.None;
                 return;
             }
@@ -1903,7 +1903,7 @@ namespace Cloudless
 
             if (key == Key.LeftCtrl || key == Key.RightCtrl)
             {
-                if (_mouseModeRadialWindow == null && !isPanningImage && ImageDisplay.IsMouseOver && !MouseExplorationMode && !MouseCommandMode)
+                if (!MouseModeRadialManager.IsActiveFor(this) && !isPanningImage && ImageDisplay.IsMouseOver && !MouseExplorationMode && !MouseCommandMode)
                 {
                     this.Cursor = Cursors.Hand;
                 }
@@ -1920,7 +1920,7 @@ namespace Cloudless
                 }
 
                 // Revert to the default cursor when Ctrl is released
-                if (_mouseModeRadialWindow == null && !isPanningImage && GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Normal)
+                if (!MouseModeRadialManager.IsActiveFor(this) && !isPanningImage && GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Normal)
                 {
                     this.Cursor = Cursors.Arrow;
                 }
@@ -1994,7 +1994,7 @@ namespace Cloudless
 
         private async void OnMouseWheelZoom(object sender, MouseWheelEventArgs e)
         {
-            if (_mouseModeRadialWindow != null)
+            if (MouseModeRadialManager.IsActiveFor(this))
             {
                 e.Handled = true;
                 return;
@@ -2331,99 +2331,71 @@ namespace Cloudless
             ImageContextMenu.IsOpen = true;
         }
 
-        DispatcherTimer _middleClickDoubleClickTimer;
-        private bool _middleClickLongPressTriggered;
+        private DispatcherTimer? _middleClickDoubleClickTimer;
         private bool _middleClickCaptureActive;
         private bool _middleClickCancelled;
-        private MouseModeRadialWindow? _mouseModeRadialWindow;
 
         private void MiddleClickDown()
         {
-            _middleClickLongPressTriggered = false;
             _middleClickCancelled = false;
             _middleClickCaptureActive = Mouse.Capture(this);
             if (_middleClickCaptureActive)
                 LostMouseCapture += MiddleClick_LostMouseCapture;
 
-            _middleClickHoldTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Settings.Default.MouseLongPressMS) };
-
-            _middleClickHoldTimer.Tick += (s, args) =>
-            {
-                _middleClickHoldTimer.Stop();
-                if (Mouse.MiddleButton != MouseButtonState.Pressed)
-                    return;
-
-                _middleClickLongPressTriggered = true;
-                OpenMouseModeRadialWindow();
-            };
-            _middleClickHoldTimer.Start();
+            OpenMouseModeRadialWindow();
         }
 
         private async Task MiddleClickUp()
         {
-            bool timerStillLive = _middleClickHoldTimer?.IsEnabled ?? false;
-            _middleClickHoldTimer?.Stop();
-
             if (_middleClickCancelled)
             {
                 CloseMouseModeRadialWindow();
                 ReleaseMiddleClickCapture();
                 _middleClickCancelled = false;
-                _middleClickLongPressTriggered = false;
                 return;
             }
 
-            if (_middleClickLongPressTriggered)
-            {
-                Point screenPosition = PointToScreen(Mouse.GetPosition(this));
-                CloudlessMouseMode? selectedMode = _mouseModeRadialWindow?.GetModeAtScreenPosition(screenPosition);
-                CloseMouseModeRadialWindow();
-                _middleClickDoubleClickTimer?.Stop();
-                _middleClickLongPressTriggered = false;
-                ReleaseMiddleClickCapture();
-
-                if (selectedMode.HasValue)
-                    GlobalMouseModeManager.SetMode(selectedMode.Value);
-                return;
-            }
-
+            Point screenPosition = PointToScreen(Mouse.GetPosition(this));
+            CloudlessMouseMode? selectedMode = MouseModeRadialManager.GetModeAtScreenPosition(this, screenPosition);
+            CloseMouseModeRadialWindow();
             ReleaseMiddleClickCapture();
 
-            if (_middleClickDoubleClickTimer?.IsEnabled ?? false)  // we got a second middle click within double click threshold
+            if (selectedMode.HasValue)
             {
-                await DoubleMiddleClick();
+                _middleClickDoubleClickTimer?.Stop();
+                CloseQuickCommandWindow();
+                GlobalMouseModeManager.SetMode(selectedMode.Value);
+                return;
             }
-            else
-            {
-                _middleClickDoubleClickTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };  // 500 ms is standard in Windows
-                _middleClickDoubleClickTimer.Tick += (s, args) =>
-                {
-                    _middleClickDoubleClickTimer?.Stop();
-                };
-                _middleClickDoubleClickTimer.Start();
 
-                if (timerStillLive)
-                {
-                    ShortMiddleClick();
-                }
-            }            
+            if (_middleClickDoubleClickTimer?.IsEnabled == true)
+            {
+                _middleClickDoubleClickTimer.Stop();
+                CloseQuickCommandWindow();
+                await ToggleCropMode();
+                return;
+            }
+
+            _middleClickDoubleClickTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            _middleClickDoubleClickTimer.Tick += (_, _) => _middleClickDoubleClickTimer.Stop();
+            _middleClickDoubleClickTimer.Start();
+            OpenQuickCommandWindow();
         }
 
         private void OpenMouseModeRadialWindow()
         {
-            CloseMouseModeRadialWindow();
             Point anchor = PointToScreen(TargetCenterForQuickCommandDisplay);
-            _mouseModeRadialWindow = new MouseModeRadialWindow(this, anchor);
-            _mouseModeRadialWindow.Show();
+            MouseModeRadialManager.Show(
+                this,
+                anchor,
+                PointToScreen(Mouse.GetPosition(this)),
+                GlobalMouseModeManager.CurrentMode);
             Cursor = Cursors.None;
-            _mouseModeRadialWindow.UpdateHighlight(PointToScreen(Mouse.GetPosition(this)));
         }
 
         private void CloseMouseModeRadialWindow()
         {
-            bool wasOpen = _mouseModeRadialWindow != null;
-            _mouseModeRadialWindow?.Close();
-            _mouseModeRadialWindow = null;
+            bool wasOpen = MouseModeRadialManager.Close(this);
             if (wasOpen)
                 ApplyGlobalMouseModeCursor(GlobalMouseModeManager.CurrentMode);
         }
@@ -2447,70 +2419,42 @@ namespace Cloudless
             _middleClickCaptureActive = false;
             LostMouseCapture -= MiddleClick_LostMouseCapture;
             _middleClickCancelled = true;
-            _middleClickHoldTimer?.Stop();
             CloseMouseModeRadialWindow();
         }
 
-        private void ShortMiddleClick()
-        {
-            OpenQuickCommandWindow();
-        }
-        private async Task DoubleMiddleClick()
-        {
-            if (QuickCommandDisplay != null)
-                CloseQuickCommandWindow();
-
-            await ToggleCropMode();
-        }
         public QuickCommandWindow? QuickCommandDisplay = null;
         private void OpenQuickCommandWindow()
         {
             if (QuickCommandDisplay != null)
                 CloseQuickCommandWindow();
-            var quickCommandWindow = new QuickCommandWindow(this);
-            quickCommandWindow.Owner = this;
-            quickCommandWindow.WindowStartupLocation = WindowStartupLocation.Manual;
 
-            // Convert the stored target (window-relative) point to screen coordinates; this works across monitors and fullscreen.
-            var mousePos = TargetCenterForQuickCommandDisplay;
-            var screenPoint = this.PointToScreen(new Point(mousePos.X, mousePos.Y));
-
-            // Position after loaded so ActualWidth/ActualHeight are available and DPI/measure is settled.
+            QuickCommandWindow quickCommandWindow = new(this)
+            {
+                Owner = this,
+                WindowStartupLocation = WindowStartupLocation.Manual
+            };
+            Point screenPoint = PointToScreen(TargetCenterForQuickCommandDisplay);
             RoutedEventHandler? loadedHandler = null;
-            loadedHandler = (s, e) =>
+            loadedHandler = (_, _) =>
             {
                 quickCommandWindow.Loaded -= loadedHandler;
-
                 try
                 {
-                    // Compute position so that the cursor is centered on the radial grid area (rows 1..3),
-                    // excluding the tab panel at the top (row 0).
-                    double tabH = 0;
-                    try
-                    {
-                        // TabPanel was named in XAML
-                        var qp = quickCommandWindow.FindName("TabPanel") as System.Windows.FrameworkElement;
-                        if (qp != null)
-                            tabH = qp.ActualHeight;
-                    }
-                    catch { }
-
-                    double restH = quickCommandWindow.ActualHeight - tabH;
-                    double centerYFromTop = tabH + restH / 2.0;
-
-                    quickCommandWindow.Left = screenPoint.X - (quickCommandWindow.ActualWidth / 2);
+                    double tabHeight = (quickCommandWindow.FindName("TabPanel") as FrameworkElement)?.ActualHeight ?? 0;
+                    double centerYFromTop = tabHeight + (quickCommandWindow.ActualHeight - tabHeight) / 2;
+                    quickCommandWindow.Left = screenPoint.X - quickCommandWindow.ActualWidth / 2;
                     quickCommandWindow.Top = screenPoint.Y - centerYFromTop;
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to position quick command window: {ex.Message}");
+                    System.Diagnostics.Trace.WriteLine($"Failed to position quick command window: {ex}");
                 }
             };
             quickCommandWindow.Loaded += loadedHandler;
-
             quickCommandWindow.Show();
             QuickCommandDisplay = quickCommandWindow;
         }
+
         public void CloseQuickCommandWindow()
         {
             if (QuickCommandDisplay != null)

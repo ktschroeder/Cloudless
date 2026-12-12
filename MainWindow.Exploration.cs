@@ -1437,7 +1437,7 @@ namespace Cloudless
 
         private void ShowCursorIfHidden()
         {
-            if (_mouseModeRadialWindow != null)
+            if (MouseModeRadialManager.IsActiveFor(this))
             {
                 Cursor = Cursors.None;
                 return;
