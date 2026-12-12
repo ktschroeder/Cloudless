@@ -1913,16 +1913,21 @@ namespace Cloudless
         {
             if (e.Key == Key.LeftCtrl || e.Key == Key.RightCtrl)
             {
-                if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Spotlight)
+                foreach (MainWindow window in GlobalMouseModeManager.GetWindows())
                 {
-                    ApplyGlobalMouseModeCursor(CloudlessMouseMode.Spotlight);
-                    return;
-                }
+                    if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Spotlight)
+                    {
+                        window.ApplyGlobalMouseModeCursor(CloudlessMouseMode.Spotlight);
+                        continue;
+                    }
 
-                // Revert to the default cursor when Ctrl is released
-                if (!MouseModeRadialManager.IsActiveFor(this) && !isPanningImage && GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Normal)
-                {
-                    this.Cursor = Cursors.Arrow;
+                    if (!MouseModeRadialManager.IsActiveFor(window) &&
+                        !window.isPanningImage &&
+                        !window._cursorIsHidden &&
+                        GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Normal)
+                    {
+                        window.Cursor = Cursors.Arrow;
+                    }
                 }
             }
         }

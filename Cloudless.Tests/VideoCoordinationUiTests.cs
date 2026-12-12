@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Cloudless.PluginBase;
 using Xunit;
@@ -365,6 +366,44 @@ public sealed class VideoCoordinationUiTests
             {
                 foreach (var window in windows)
                     window.Close();
+                app.Shutdown();
+            }
+        });
+    }
+
+    [Fact]
+    public void ReleasingControlRefreshesStandardCursorAcrossCloudlessWindows()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            var windows = new List<MainWindow>();
+            GlobalMouseModeManager.Reset();
+            try
+            {
+                var first = CreateVideoWindow(windows, pageIndex: 1);
+                var second = CreateVideoWindow(windows, pageIndex: 1);
+                first.Cursor = Cursors.Hand;
+                second.Cursor = Cursors.Hand;
+
+                var keyEvent = new KeyEventArgs(
+                    Keyboard.PrimaryDevice,
+                    PresentationSource.FromVisual(first)!,
+                    0,
+                    Key.LeftCtrl);
+                MethodInfo keyUpHandler = typeof(MainWindow).GetMethod(
+                    "Window_KeyUp",
+                    BindingFlags.Instance | BindingFlags.NonPublic)!;
+                keyUpHandler.Invoke(first, new object[] { first, keyEvent });
+
+                Assert.Equal(Cursors.Arrow, first.Cursor);
+                Assert.Equal(Cursors.Arrow, second.Cursor);
+            }
+            finally
+            {
+                foreach (var window in windows)
+                    window.Close();
+                GlobalMouseModeManager.Reset();
                 app.Shutdown();
             }
         });
