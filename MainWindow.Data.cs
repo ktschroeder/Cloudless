@@ -349,7 +349,8 @@ namespace Cloudless
                             .ToArray(),
                         sortOrder));
 
-                currentImageIndex = Array.IndexOf(imageFiles, selectedImagePath);
+                currentImageIndex = Array.FindIndex(imageFiles, path =>
+                    string.Equals(path, selectedImagePath, StringComparison.OrdinalIgnoreCase));
                 
                 if (currentImageIndex == -1)
                 {
