@@ -1,15 +1,37 @@
 using System.ComponentModel;
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Cloudless
 {
-    internal sealed record LoadingStatus(string Title, string Detail, bool ProvideVlcDetail = false);
+    internal enum LoadingStage
+    {
+        None,
+        SavingSnapshot,
+        ReadingWorkspace,
+        PreparingWindows,
+        LoadingWindows,
+        RestoringWindows,
+        RestoringLayout,
+        Finishing
+    }
+
+    internal sealed record LoadingStatus(
+        string Title,
+        string Detail,
+        bool ProvideVlcDetail = false,
+        LoadingStage Stage = LoadingStage.None);
 
     public partial class LoadingWindow : Window
     {
+        private static readonly Brush CompletedProgressSegmentBrush = CreateFrozenBrush(Color.FromRgb(0, 122, 204));
+        private static readonly Brush PendingProgressSegmentBrush = CreateFrozenBrush(Color.FromRgb(65, 65, 65));
         private string _detailMessage = string.Empty;
         private bool _showVlcDetail;
+        private LoadingStage _currentStage;
         private DispatcherTimer? _vlcCheck;
 
         public LoadingWindow()
@@ -27,10 +49,16 @@ namespace Cloudless
         /// Set the loading window message. If provideVlcDetail is true and VLC is not initialized,
         /// initialization details are appended until the plugin is ready.
         /// </summary>
-        public void SetMessage(string title = "Loading...", string detail = "", bool provideVlcDetail = false)
+        internal void SetMessage(
+            string title = "Loading...",
+            string detail = "",
+            bool provideVlcDetail = false,
+            LoadingStage stage = LoadingStage.None)
         {
             try
             {
+                UpdateProgressStage(stage);
+
                 if (!string.IsNullOrEmpty(title))
                     TitleTextBlock.Text = title;
 
@@ -80,6 +108,28 @@ namespace Cloudless
             {
                 System.Diagnostics.Debug.WriteLine($"LoadingWindow.SetMessage failed: {ex}");
             }
+        }
+
+        private void UpdateProgressStage(LoadingStage stage)
+        {
+            if (stage <= _currentStage)
+                return;
+
+            _currentStage = stage;
+            ProgressSegments.Visibility = Visibility.Visible;
+            int completedSegments = (int)stage;
+            for (int index = 0; index < ProgressSegments.Children.Count; index++)
+            {
+                if (ProgressSegments.Children[index] is Border segment)
+                    segment.Background = index < completedSegments ? CompletedProgressSegmentBrush : PendingProgressSegmentBrush;
+            }
+        }
+
+        private static SolidColorBrush CreateFrozenBrush(Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
         }
 
         private void RefreshDetailMessage()

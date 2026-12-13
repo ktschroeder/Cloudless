@@ -728,7 +728,7 @@ namespace Cloudless
 
                 // Show loading window. Set initial title to avoid a later resize that moves the window.
                 loadingWindow = new LoadingWindow();
-                loadingWindow.SetMessage("Loading workspace...", "Saving undo snapshot...");
+                loadingWindow.SetMessage("Loading workspace...", "Saving undo snapshot...", stage: LoadingStage.SavingSnapshot);
                 loadingWindow.Show();
 
                 // Allow the window to render
@@ -745,13 +745,16 @@ namespace Cloudless
                 : new Progress<LoadingStatus>(status =>
                 {
                     if (progressWindow.IsVisible)
-                        progressWindow.SetMessage(status.Title, status.Detail, status.ProvideVlcDetail);
+                        progressWindow.SetMessage(status.Title, status.Detail, status.ProvideVlcDetail, status.Stage);
                 });
 
             // if loading undoload, we want to save to undoload_slot, load undoload, then delete undoload and replace it with renamed undoload_slot.
             try
             {
-                progress?.Report(new LoadingStatus("Loading workspace...", "Saving undo snapshot..."));
+                progress?.Report(new LoadingStatus(
+                    "Loading workspace...",
+                    "Saving undo snapshot...",
+                    Stage: LoadingStage.SavingSnapshot));
                 string snapshotName = workspaceName switch
                 {
                     UNDOLOAD_NAME => UNDOLOAD_SLOT_NAME,
@@ -781,7 +784,10 @@ namespace Cloudless
                 if (!IsHomeWorkspaceName(workspaceName))
                     UpdateRecentlySavedAndLoadedWorkspaceNames(workspaceName);
 
-                progress?.Report(new LoadingStatus("Loading workspace...", "Reading workspace file..."));
+                progress?.Report(new LoadingStatus(
+                    "Loading workspace...",
+                    "Reading workspace file...",
+                    Stage: LoadingStage.ReadingWorkspace));
                 string workspaceFilePath = Path.Combine(workspaceFilesPath, workspaceName + ".cloudless");
                 // TODO I think this fails if user has the file open for reading in a text editor?
                 var workspace = await WorkspacePersistence.LoadAsync(workspaceFilePath);
@@ -805,7 +811,8 @@ namespace Cloudless
                 progress?.Report(new LoadingStatus(
                     "Loading workspace...",
                     merge ? "Preparing to merge workspace..." : "Closing existing windows...",
-                    hasVideoFiles));
+                    hasVideoFiles,
+                    LoadingStage.PreparingWindows));
                 await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
                 if (!merge)
                 {
@@ -831,7 +838,8 @@ namespace Cloudless
                     "Loading workspace...",
                     autoSlideshowIsValid && AutoSlideshowConfiguration.Command != null
                         ? "Starting configured slideshow..."
-                        : "Finishing workspace setup..."));
+                        : "Finishing workspace setup...",
+                    Stage: LoadingStage.Finishing));
                 await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
                 loadingWindow?.Close();
                 loadingWindow = null;
@@ -984,7 +992,11 @@ namespace Cloudless
                     string detail = string.IsNullOrEmpty(fileName)
                         ? $"Loading window {index + 1} of {zOrderedWindows.Count}..."
                         : $"Loading window {index + 1} of {zOrderedWindows.Count}: {fileName}";
-                    progress?.Report(new LoadingStatus("Loading workspace...", detail, provideVlcDetail));
+                    progress?.Report(new LoadingStatus(
+                        "Loading workspace...",
+                        detail,
+                        provideVlcDetail,
+                        LoadingStage.LoadingWindows));
                     await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
                     var window = await CreateWindowForWorkspace(state, workspace.WorkspaceName, workspace.CurrentPageIndex, directoryFilesByPath);
                     return (window, state);
@@ -1001,7 +1013,11 @@ namespace Cloudless
             createdWindowsWithStates.AddRange(await Task.WhenAll(windowLoadTasks));
 
             // Show all windows on UI thread
-            progress?.Report(new LoadingStatus("Loading workspace...", "Restoring windows...", provideVlcDetail));
+            progress?.Report(new LoadingStatus(
+                "Loading workspace...",
+                "Restoring windows...",
+                provideVlcDetail,
+                LoadingStage.RestoringWindows));
             await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
             var windowsInZOrder = createdWindowsWithStates
                 .OrderByDescending(w => w.Item1.WorkspaceLoadZOrder)
@@ -1053,7 +1069,11 @@ namespace Cloudless
             }
             SaveRecentFiles();
 
-            progress?.Report(new LoadingStatus("Loading workspace...", "Restoring layout and page...", provideVlcDetail));
+            progress?.Report(new LoadingStatus(
+                "Loading workspace...",
+                "Restoring layout and page...",
+                provideVlcDetail,
+                LoadingStage.RestoringLayout));
             await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
 
             // Wait for all per-window post-processing to finish before swapping pages.
@@ -1078,7 +1098,6 @@ namespace Cloudless
             foreach (var (window, _) in createdWindowsWithStates)
                 window.RestoreWorkspaceLoadVisibility();
 
-            progress?.Report(new LoadingStatus("Loading workspace...", "Workspace ready."));
         }
 
         public async Task ApplyWindowState(CloudlessWindowState state)
