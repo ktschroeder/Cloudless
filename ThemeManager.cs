@@ -47,6 +47,7 @@ namespace Cloudless
             Color secondaryBg;
             Color primaryFg;
             Color secondaryFg;
+            Color disabledMenuItemFg;
             Color buttonBg;
             Color buttonBorder;
             Color primaryBtnBg;
@@ -62,6 +63,7 @@ namespace Cloudless
                 secondaryBg = (Color)ColorConverter.ConvertFromString("#FF2A2A2A");
                 primaryFg = (Color)ColorConverter.ConvertFromString("#FFF0F0F0");
                 secondaryFg = (Color)ColorConverter.ConvertFromString("#FFCCCCCC");
+                disabledMenuItemFg = (Color)ColorConverter.ConvertFromString("#FF9A9A9A");
                 buttonBg = (Color)ColorConverter.ConvertFromString("#FF2A2A2A");
                 buttonBorder = (Color)ColorConverter.ConvertFromString("#FF3A3A3A");
                 primaryBtnBg = (Color)ColorConverter.ConvertFromString("#FF3A3F4A");
@@ -77,6 +79,7 @@ namespace Cloudless
                 secondaryBg = (Color)ColorConverter.ConvertFromString("#FFF0F0F0");
                 primaryFg = (Color)ColorConverter.ConvertFromString("#FF222222");
                 secondaryFg = (Color)ColorConverter.ConvertFromString("#FF555555");
+                disabledMenuItemFg = (Color)ColorConverter.ConvertFromString("#FF6B6B6B");
                 buttonBg = (Color)ColorConverter.ConvertFromString("#FFEDEDED");
                 buttonBorder = (Color)ColorConverter.ConvertFromString("#FFD0D0D0");
                 primaryBtnBg = (Color)ColorConverter.ConvertFromString("#FFDDE6F3");
@@ -92,6 +95,7 @@ namespace Cloudless
             Application.Current.Resources["SecondaryBackgroundColor"] = secondaryBg;
             Application.Current.Resources["PrimaryForegroundColor"] = primaryFg;
             Application.Current.Resources["SecondaryForegroundColor"] = secondaryFg;
+            Application.Current.Resources["DisabledMenuItemForegroundColor"] = disabledMenuItemFg;
             Application.Current.Resources["ButtonBackgroundColor"] = buttonBg;
             Application.Current.Resources["ButtonBorderColor"] = buttonBorder;
             Application.Current.Resources["PrimaryButtonBackgroundColor"] = primaryBtnBg;
@@ -120,6 +124,7 @@ namespace Cloudless
             Application.Current.Resources["SecondaryBackground"] = secondaryBgBrush;
             Application.Current.Resources["PrimaryForeground"] = primaryFgBrush;
             Application.Current.Resources["SecondaryForeground"] = secondaryFgBrush;
+            Application.Current.Resources["DisabledMenuItemForeground"] = new SolidColorBrush(disabledMenuItemFg);
             Application.Current.Resources["ButtonBackgroundBrush"] = buttonBgBrush;
             Application.Current.Resources["ButtonBorderBrush"] = buttonBorderBrush;
             Application.Current.Resources["PrimaryButtonBackgroundBrush"] = primaryBtnBgBrush;
