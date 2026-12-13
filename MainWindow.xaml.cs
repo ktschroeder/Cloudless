@@ -1315,9 +1315,13 @@ namespace Cloudless
             cm.SetResourceReference(Control.BorderBrushProperty, "PrimaryButtonBorderBrush");
             cm.Opened += (_, _) =>
             {
-                originalWallpaperItem.IsEnabled = !string.IsNullOrEmpty(currentlyDisplayedImagePath);
-                viewWallpaperItem.IsEnabled = ImageDisplay.Source is BitmapSource &&
-                    !string.IsNullOrEmpty(currentlyDisplayedImagePath);
+                bool hasImageMedia = ImageDisplay.Source is BitmapSource &&
+                    !string.IsNullOrEmpty(currentlyDisplayedImagePath) &&
+                    VideoHost.Content is not Cloudless.PluginBase.IVideoPlayer;
+                wallpaperMenu.IsEnabled = hasImageMedia;
+                originalWallpaperItem.IsEnabled = hasImageMedia;
+                viewWallpaperItem.IsEnabled = hasImageMedia;
+                rotateMenu.IsEnabled = hasImageMedia;
                 alwaysOnTopItem.IsChecked = Topmost;
                 alwaysOnBottomItem.IsChecked = Bottommost;
                 bool slideshowRunning = SlideshowManager.IsRunning;
