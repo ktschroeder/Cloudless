@@ -15,7 +15,7 @@ public sealed class ConfigurationWindowSettingsTests
         "ResizeWindowToNewImageWhenOpeningThroughApp", "BorderOnMainWindow", "SlightlyTransparentSecondaryWindows",
         "ComicModeTopRight", "LoopGifs", "MuteMessages", "AlwaysOnTopByDefault", "MaxCompressedCopySizeMB",
         "Background", "ImageDirectorySortOrder", "CommandPaletteValidCommandIndicator", "DisableSmartZoom", "DisableZenMode", "ImgBBKey",
-        "StartOnWindowsStart", "MouseLongPressMS", "PreloadImages", "ComicModeMouseControlScroll",
+        "StartOnWindowsStart", "PreloadImages", "ComicModeMouseControlScroll",
         "DisableMouseWheelDirectoryNavigation", "DisablePageTurnNumeralOverlay", "HideWorkspaceWindowsDuringLoad",
         "FilmStripCloseAfterward", "FilmStripOpenImageInNewWindow", "StartVideosMuted",
         "ResumeVideosFromPreviousPosition", "UseManualVideoControls", "ToggleVideoPlaybackOnClick", "MaxVideoVolume",
@@ -138,7 +138,6 @@ public sealed class ConfigurationWindowSettingsTests
         settings.DisableZenMode = true;
         settings.ImgBBKey = "initial-key";
         settings.StartOnWindowsStart = false;
-        settings.MouseLongPressMS = 275;
         settings.PreloadImages = false;
         settings.ComicModeMouseControlScroll = false;
         settings.DisableMouseWheelDirectoryNavigation = false;
@@ -167,8 +166,6 @@ public sealed class ConfigurationWindowSettingsTests
         Assert.Equal("17", Get<TextBox>(window, "SpaceAroundBoundsTextBox").Text);
         Assert.Equal("11.5", Get<TextBox>(window, "MaxCompressedCopySizeMBTextBox").Text);
         Assert.Equal("initial-key", Get<TextBox>(window, "ImgBBKeyTextBox").Text);
-        Assert.Equal("275", Get<TextBox>(window, "MouseLongHoldMSTextBox").Text);
-
         AssertCheckbox(window, "ForAutoWindowSizingLeaveSpaceAroundBoundsIfNearScreenSizeAndToggleCheckbox", false);
         AssertCheckbox(window, "ResizeWindowToNewImageWhenOpeningThroughAppCheckbox", true);
         AssertCheckbox(window, "BorderOnMainWindowCheckbox", false);
@@ -206,8 +203,6 @@ public sealed class ConfigurationWindowSettingsTests
         Get<TextBox>(window, "SpaceAroundBoundsTextBox").Text = "42";
         Get<TextBox>(window, "MaxCompressedCopySizeMBTextBox").Text = "23.5";
         Get<TextBox>(window, "ImgBBKeyTextBox").Text = "edited-key";
-        Get<TextBox>(window, "MouseLongHoldMSTextBox").Text = "480";
-
         SetCheckbox(window, "ForAutoWindowSizingLeaveSpaceAroundBoundsIfNearScreenSizeAndToggleCheckbox", true);
         SetCheckbox(window, "ResizeWindowToNewImageWhenOpeningThroughAppCheckbox", false);
         SetCheckbox(window, "BorderOnMainWindowCheckbox", true);
@@ -255,7 +250,6 @@ public sealed class ConfigurationWindowSettingsTests
         Assert.False(window.DisableZenMode);
         Assert.Equal("edited-key", window.ImgBBKey);
         Assert.True(window.StartOnWindowsStart);
-        Assert.Equal(480, window.MouseLongHoldMs);
         Assert.True(window.PreloadImages);
         Assert.True(window.ComicModeMouseExplorationScroll);
         Assert.True(window.DisableMouseWheelDirectoryNavigation);
@@ -292,7 +286,6 @@ public sealed class ConfigurationWindowSettingsTests
         Assert.False(settings.DisableZenMode);
         Assert.Equal("edited-key", settings.ImgBBKey);
         Assert.True(settings.StartOnWindowsStart);
-        Assert.Equal(480, settings.MouseLongPressMS);
         Assert.True(settings.PreloadImages);
         Assert.True(settings.ComicModeMouseControlScroll);
         Assert.True(settings.DisableMouseWheelDirectoryNavigation);

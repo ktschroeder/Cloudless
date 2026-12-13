@@ -270,15 +270,6 @@ Content="When clicking a thumbnail in the filmstrip, open it in a new window" Ma
     Content="Hide workspace windows until loading completes (keep the loading overlay visible)"
     Margin="0,2"/>
 
-                                <Grid VerticalAlignment="Center" Margin="0,4,0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="Detection time for middle-click and right-click long-hold, in milliseconds:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}"/>
-                                    <TextBox x:Name="MouseLongHoldMSTextBox" Grid.Column="1" Width="50" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                                </Grid>
-
                             </StackPanel>
                         </TabItem>
                     </TabControl>

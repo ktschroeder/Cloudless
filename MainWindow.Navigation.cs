@@ -97,7 +97,6 @@ namespace Cloudless
             settings.DisableZenMode = configurationWindow.DisableZenMode;
             settings.ImgBBKey = configurationWindow.ImgBBKey;
             settings.StartOnWindowsStart = configurationWindow.StartOnWindowsStart;
-            settings.MouseLongPressMS = configurationWindow.MouseLongHoldMs;
             settings.PreloadImages = configurationWindow.PreloadImages;
             settings.ComicModeMouseControlScroll = configurationWindow.ComicModeMouseExplorationScroll;
             settings.DisableMouseWheelDirectoryNavigation = configurationWindow.DisableMouseWheelDirectoryNavigation;

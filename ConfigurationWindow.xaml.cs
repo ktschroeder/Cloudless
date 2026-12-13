@@ -45,7 +45,6 @@ namespace Cloudless
         public bool DisableZenMode { get; private set; }
         public string ImgBBKey { get; private set; }
         public bool StartOnWindowsStart { get; private set; }
-        public int MouseLongHoldMs { get; private set; }
         public bool PreloadImages { get; private set; }
         public bool ComicModeMouseExplorationScroll { get; private set; }
         public bool DisableMouseWheelDirectoryNavigation { get; private set; }
@@ -230,10 +229,6 @@ namespace Cloudless
                 "Checkmark" => 3,
                 _ => 0
             };
-
-            var currentMouseLongHoldMs = Cloudless.Properties.Settings.Default.MouseLongPressMS;
-            MouseLongHoldMSTextBox.Text = currentMouseLongHoldMs.ToString();
-            MouseLongHoldMs = currentMouseLongHoldMs;
 
             var webpPlugin = PluginManager.GetPluginForFiletype("webp");
             var vlcPlugin = PluginManager.GetPluginForFiletype("webm");
@@ -477,9 +472,6 @@ namespace Cloudless
             var parsedSize = double.TryParse(MaxCompressedCopySizeMBTextBox.Text.Trim(), out double size);
             MaxCompressedCopySizeMB = parsedSize ? size : 10.0;
             ImgBBKey = ImgBBKeyTextBox.Text.Trim();
-            if (int.TryParse(MouseLongHoldMSTextBox.Text, out int ms))
-                MouseLongHoldMs = ms;
-
             // Theme selection
             if (ThemeDropdown.SelectedIndex == 0)
                 SelectedTheme = "Light";
