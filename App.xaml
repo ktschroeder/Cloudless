@@ -11,7 +11,8 @@
         <Color x:Key="SecondaryBackgroundColor">#FFF0F0F0</Color>
         <Color x:Key="PrimaryForegroundColor">#FF222222</Color>
         <Color x:Key="SecondaryForegroundColor">#FF555555</Color>
-        <Color x:Key="DisabledMenuItemForegroundColor">#FF6B6B6B</Color>
+        <Color x:Key="DisabledMenuItemForegroundColor">#FF505050</Color>
+        <Color x:Key="DisabledMenuItemBackgroundColor">#FFE4E8ED</Color>
         <Color x:Key="ButtonBackgroundColor">#FFEDEDED</Color>
         <Color x:Key="ButtonBorderColor">#FFD0D0D0</Color>
         <Color x:Key="PrimaryButtonBackgroundColor">#FFDDE6F3</Color>
@@ -22,6 +23,7 @@
         <SolidColorBrush x:Key="PrimaryForeground" Color="{DynamicResource PrimaryForegroundColor}" />
         <SolidColorBrush x:Key="SecondaryForeground" Color="{DynamicResource SecondaryForegroundColor}" />
         <SolidColorBrush x:Key="DisabledMenuItemForeground" Color="{DynamicResource DisabledMenuItemForegroundColor}" />
+        <SolidColorBrush x:Key="DisabledMenuItemBackgroundBrush" Color="{DynamicResource DisabledMenuItemBackgroundColor}" />
         <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="{DynamicResource ButtonBackgroundColor}" />
         <SolidColorBrush x:Key="ButtonBorderBrush" Color="{DynamicResource ButtonBorderColor}" />
         <SolidColorBrush x:Key="PrimaryButtonBackgroundBrush" Color="{DynamicResource PrimaryButtonBackgroundColor}" />
@@ -237,6 +239,7 @@
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Foreground" Value="{DynamicResource DisabledMenuItemForeground}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DisabledMenuItemBackgroundBrush}"/>
                             </Trigger>
                             <Trigger Property="HasItems" Value="True">
                                 <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
