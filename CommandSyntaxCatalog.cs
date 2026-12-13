@@ -167,12 +167,13 @@ internal static class CommandSyntaxCatalog
     private static readonly CommandToken InvertSelectionAliasRoot = CommandToken.Literal("command", "is");
     private static readonly CommandToken ResetRoot = CommandToken.Literal("command", "reset");
     private static readonly CommandToken CloseRoot = CommandToken.Literal("command", "close", "c");
+    private static readonly CommandToken CloseUiRoot = CommandToken.Literal("command", "closeui");
     private static readonly CommandToken CloseOriginRoot = CommandToken.Literal("command", "c");
     private static readonly CommandToken UnloadRoot = CommandToken.Literal("command", "unload", "ul");
     private static readonly CommandToken MinimizeRoot = CommandToken.LiteralWithHiddenAlias("command", "minimize", "m");
     private static readonly CommandToken UnminimizeRoot = CommandToken.LiteralWithHiddenAlias("command", "unminimize", "um");
     private static readonly CommandToken AllAction = CommandToken.Literal("scope", "all");
-    private static readonly CommandToken OthersAction = CommandToken.Literal("scope", "others");
+    private static readonly CommandToken OthersAction = CommandToken.Literal("scope", "others", "other");
     private static readonly CommandToken ThisPageAction = CommandToken.Literal("scope", "thispage");
     private static readonly CommandToken EmptyAction = CommandToken.Literal("scope", "empty");
     private static readonly CommandToken OriginAction = CommandToken.Literal("scope", "origin");
@@ -241,7 +242,7 @@ internal static class CommandSyntaxCatalog
     private static readonly CommandToken CustomCommandRun = CommandToken.Literal("action", "run");
     private static readonly CommandToken CustomCommandText = CommandToken.ArgumentRest("commandText", value => !string.IsNullOrWhiteSpace(value), displayText: "[command]");
     private static readonly CommandToken AllWrapperRoot = CommandToken.Literal("wrapper", "all");
-    private static readonly CommandToken OthersWrapperRoot = CommandToken.Literal("wrapper", "others");
+    private static readonly CommandToken OthersWrapperRoot = CommandToken.Literal("wrapper", "others", "other");
     private static readonly CommandToken SelectedWrapperRoot = CommandToken.Literal("wrapper", "sel");
     private static readonly CommandToken OriginWrapperRoot = CommandToken.Literal("wrapper", "origin");
     private static readonly CommandToken ThisPageWrapperRoot = CommandToken.Literal("wrapper", "thispage");
@@ -737,6 +738,7 @@ internal static class CommandSyntaxCatalog
             new CommandForm("reset", "Reset Cloudless to a fresh empty workspace.", ResetRoot),
             new CommandForm("unload-media", "Unload this window's media and return it to its empty state.", UnloadRoot),
             new CommandForm("close-window", "Close this window.", CloseRoot),
+            new CommandForm("close-ui", "Close this window's owned UI without closing the window or its media.", CloseUiRoot),
             new CommandForm("close-all", "Close all windows.", CloseRoot, AllAction),
             new CommandForm("close-others", "Close all other windows.", CloseRoot, OthersAction),
             new CommandForm("close-thispage", "Close all windows on the currently shown page.", CloseRoot, ThisPageAction),

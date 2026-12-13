@@ -1953,6 +1953,9 @@ namespace Cloudless
                 case "close-window":
                     Close();
                     return true;
+                case "close-ui":
+                    CloseOwnedUi();
+                    return true;
                 case "unload-media":
                     UnloadMedia();
                     return true;
@@ -2192,6 +2195,40 @@ namespace Cloudless
                     return true;
                 default:
                     return false;
+            }
+        }
+
+        private void CloseOwnedUi()
+        {
+            if (_filmStripWindow?.IsVisible == true)
+                ToggleFilmStrip();
+            if (IsCommandPaletteVisible())
+                CloseCommandPalette();
+
+            HideVideoControlsForMediaChange();
+            CloseQuickCommandWindow();
+            CloseMouseModeRadialWindow();
+            ReleaseMiddleClickCapture();
+            ReleaseAnnotationMouseCapture();
+            _annotationControlWindow?.Close();
+            _annotationOverlayWindow?.SetAnnotationMode(false);
+            _videoPlaybackToastOverlay?.Close();
+            _videoPlaybackToastOverlay = null;
+            _debugInfoWindow?.Hide();
+            overlayWindow?.Hide();
+            _multifunctionalOverlayWindow?.Close();
+            _multifunctionalOverlayWindow = null;
+            ImageContextMenu.IsOpen = false;
+
+            foreach (Window ownedWindow in Application.Current.Windows
+                .OfType<Window>()
+                .Where(window => window != this && window.Owner == this &&
+                    window != _filmStripWindow && window != _commandPaletteWindow &&
+                    window != _videoControlsWindow && window != _annotationOverlayWindow &&
+                    window != _debugInfoWindow && window != overlayWindow)
+                .ToArray())
+            {
+                ownedWindow.Close();
             }
         }
 

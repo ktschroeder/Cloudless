@@ -119,6 +119,61 @@ public sealed class PageCommandUiTests
     }
 
     [Fact]
+    public void CloseUiHonorsWrapperScopeAndPreservesMainWindowsAndMedia()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            var settings = Cloudless.Properties.Settings.Default;
+            var originalCurrentPage = settings.CurrentPage;
+            try
+            {
+                settings.CurrentPage = 1;
+                var current = CreateMediaWindow(1, "current.jpg");
+                var other = CreateMediaWindow(2, "other.jpg");
+                bool currentChildClosed = false;
+                bool otherChildClosed = false;
+                var currentChild = new Window { Owner = current };
+                var otherChild = new Window { Owner = other };
+                currentChild.Closed += (_, _) => currentChildClosed = true;
+                otherChild.Closed += (_, _) => otherChildClosed = true;
+                currentChild.Show();
+                otherChild.Show();
+
+                current.ExecuteCommand("other closeui").GetAwaiter().GetResult();
+
+                Assert.False(currentChildClosed);
+                Assert.True(otherChildClosed);
+                Assert.True(current.IsLoaded);
+                Assert.True(other.IsLoaded);
+                Assert.Equal("current.jpg", GetImagePath(current));
+                Assert.Equal("other.jpg", GetImagePath(other));
+
+                bool secondOtherChildClosed = false;
+                var secondOtherChild = new Window { Owner = other };
+                secondOtherChild.Closed += (_, _) => secondOtherChildClosed = true;
+                secondOtherChild.Show();
+
+                current.ExecuteCommand("all closeui").GetAwaiter().GetResult();
+
+                Assert.True(currentChildClosed);
+                Assert.True(secondOtherChildClosed);
+                Assert.True(current.IsLoaded);
+                Assert.True(other.IsLoaded);
+                Assert.Equal("current.jpg", GetImagePath(current));
+                Assert.Equal("other.jpg", GetImagePath(other));
+            }
+            finally
+            {
+                CloseTestWindows();
+                settings.CurrentPage = originalCurrentPage;
+                settings.Save();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
     public void UnminimizeAllPreventsHiddenWindowsFromBeingReminimizedOnPageReveal()
     {
         RunOnStaThread(() =>
