@@ -182,7 +182,10 @@ public sealed class ContextMenuUiTests
 
                 emptyWindow = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
                 emptyWindow.Show();
+                ThemeManager.ApplyThemeToWindow(emptyWindow);
                 var emptyContextMenu = GetContextMenu(emptyWindow);
+                var emptyImageInfoItem = Assert.Single(emptyContextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Image Info");
+                Assert.False(emptyImageInfoItem.IsEnabled);
                 emptyWindow.SimulateKeyEvent(System.Windows.Input.Key.X, false, false, false).GetAwaiter().GetResult();
                 WaitForDispatcherCondition(() => emptyContextMenu.IsOpen, emptyWindow.Dispatcher, "the empty-window context menu to open");
                 var emptyZoomMenu = GetZoomMenu(emptyContextMenu);
@@ -208,7 +211,10 @@ public sealed class ContextMenuUiTests
 
                 var imageDisplay = GetPrivateField<Image>(imageWindow, "ImageDisplay");
                 WaitForDispatcherCondition(() => imageDisplay.Source != null, imageWindow.Dispatcher, "the test image to be rendered");
+                ThemeManager.ApplyThemeToWindow(imageWindow);
                 var contextMenu = GetContextMenu(imageWindow);
+                var imageInfoItem = Assert.Single(contextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Image Info");
+                Assert.True(imageInfoItem.IsEnabled);
                 imageWindow.SimulateKeyEvent(System.Windows.Input.Key.X, false, false, false).GetAwaiter().GetResult();
                 WaitForDispatcherCondition(() => contextMenu.IsOpen, imageWindow.Dispatcher, "the image context menu to open");
                 var zoomMenu = GetZoomMenu(contextMenu);

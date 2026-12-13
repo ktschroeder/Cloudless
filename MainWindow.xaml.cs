@@ -22,7 +22,7 @@ namespace Cloudless
         // This is a global flag respected by all MainWindow instances.
         public static bool LayoutLocked = false;
 
-        public const string CURRENT_VERSION = "0.16.0.200";
+        public const string CURRENT_VERSION = "0.16.0.250";
 #if DEBUG
         public const bool LOCAL_DEV = true;  // never gets hit TODO
 #else
@@ -1315,6 +1315,7 @@ namespace Cloudless
             cm.SetResourceReference(Control.BorderBrushProperty, "PrimaryButtonBorderBrush");
             cm.Opened += (_, _) =>
             {
+                imageInfoItem.IsEnabled = !string.IsNullOrEmpty(currentlyDisplayedImagePath);
                 bool hasImageMedia = ImageDisplay.Source is BitmapSource &&
                     !string.IsNullOrEmpty(currentlyDisplayedImagePath) &&
                     VideoHost.Content is not Cloudless.PluginBase.IVideoPlayer;
@@ -1343,12 +1344,7 @@ namespace Cloudless
             this.MyGrid.ContextMenu = cm;
             this.ImageContextMenu = cm;
 
-            // Populate the zoom menu items immediately so it's ready
-            PrepareZoomMenu();
-
-            // Populate recent files menu now so HasItems is set and arrow will appear
-            _ = UpdateRecentFilesMenu(isStartUp: true);
-            _ = UpdateBookmarksMenu();
+            _ = UpdateContextMenuState(isStartUp: true);
         }
 
         private void MoreToggleComicMode_Click(object sender, RoutedEventArgs e) => ToggleComicMode();
