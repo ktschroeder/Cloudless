@@ -44,6 +44,10 @@ public sealed class CommandSuggestionProviderTests
     [Fact]
     public void SuggestsSelectedScopeForMinimizeAndUnminimizeCommands()
     {
+        Assert.Contains("close", Cloudless.ReferenceData.CommandSuggestionProvider.GetSuggestions("c"));
+        Assert.Contains("closeui", Cloudless.ReferenceData.CommandSuggestionProvider.GetSuggestions("c"));
+        Assert.Contains("close", Cloudless.ReferenceData.CommandSuggestionProvider.GetSuggestions("cl"));
+        Assert.Contains("closeui", Cloudless.ReferenceData.CommandSuggestionProvider.GetSuggestions("cl"));
         Assert.Equal("m sel", MainWindow.GetCommandCompletion("m s", "m s".Length));
         Assert.Equal("um sel", MainWindow.GetCommandCompletion("um s", "um s".Length));
         Assert.Equal("origin close", MainWindow.GetCommandCompletion("origin clo", "origin clo".Length));
