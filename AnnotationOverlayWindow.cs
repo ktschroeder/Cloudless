@@ -31,13 +31,11 @@ internal sealed class AnnotationOverlayWindow : Window
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoOwnerZOrder = 0x0200;
     private readonly MainWindow _owner;
-    private readonly Action _openControls;
     private readonly Canvas _canvas = new();
     private readonly List<Stroke> _strokes = new();
     private readonly Stack<HistoryAction> _undoHistory = new();
     private readonly Stack<HistoryAction> _redoHistory = new();
     private readonly List<StrokeEntry> _activeErasedStrokes = new();
-    private readonly DispatcherTimer _rightHoldTimer;
     private readonly DispatcherTimer _zOrderTimer;
     private Brush _strokeBrush = Brushes.Red;
     private double _strokeSize = 4;
@@ -50,10 +48,9 @@ internal sealed class AnnotationOverlayWindow : Window
     private readonly List<Point> _activeStrokeSamples = new();
     private List<Stroke>? _eraseGestureOriginalStrokes;
 
-    internal AnnotationOverlayWindow(MainWindow owner, Action openControls)
+    internal AnnotationOverlayWindow(MainWindow owner)
     {
         _owner = owner;
-        _openControls = openControls;
         Owner = owner;
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
@@ -65,8 +62,6 @@ internal sealed class AnnotationOverlayWindow : Window
         WindowStartupLocation = WindowStartupLocation.Manual;
         Content = new Grid { Background = Brushes.Transparent, Children = { _canvas } };
 
-        _rightHoldTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
-        _rightHoldTimer.Tick += RightHoldTimer_Tick;
         _zOrderTimer = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher)
         {
             Interval = TimeSpan.FromMilliseconds(10)
@@ -101,7 +96,6 @@ internal sealed class AnnotationOverlayWindow : Window
         Cursor = enabled ? AnnotationCursor : Cursors.Arrow;
         if (!enabled)
         {
-            _rightHoldTimer.Stop();
             if (Mouse.Captured == this)
                 Mouse.Capture(null);
         }
@@ -257,14 +251,6 @@ internal sealed class AnnotationOverlayWindow : Window
         return true;
     }
 
-    internal void StartRightHold() 
-    {
-        _rightHoldTimer.Stop();
-        _rightHoldTimer.Start();
-    }
-
-    internal void StopRightHold() => _rightHoldTimer.Stop();
-
     internal void ClearAnnotations()
     {
         EndAnnotationInput();
@@ -306,14 +292,6 @@ internal sealed class AnnotationOverlayWindow : Window
             _strokes.Insert(index, entry.Stroke);
             _canvas.Children.Insert(index, entry.Stroke.Polyline);
         }
-    }
-
-    private void RightHoldTimer_Tick(object? sender, EventArgs e)
-    {
-        _rightHoldTimer.Stop();
-        if (!_annotationMode || Mouse.RightButton != MouseButtonState.Pressed)
-            return;
-        _openControls();
     }
 
     private void EraseAt(Point point)
@@ -451,7 +429,6 @@ internal sealed class AnnotationOverlayWindow : Window
 
     private void Overlay_Closed(object? sender, EventArgs e)
     {
-        _rightHoldTimer.Stop();
         _zOrderTimer.Stop();
         _owner.LocationChanged -= Owner_LayoutChanged;
         _owner.SizeChanged -= Owner_LayoutChanged;

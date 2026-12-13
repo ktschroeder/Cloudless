@@ -58,6 +58,104 @@ public sealed class ContextMenuUiTests
     }
 
     [Fact]
+    public void QuickRightClickInAnnotationModeOpensImageContextMenu()
+    {
+        RunOnStaThread(() =>
+        {
+            ResetWpfApplicationSingletonForTestIsolation();
+            App.SuppressStartupForUiTests = true;
+            var app = new App();
+            app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ThemeManager.ApplyThemeGlobalResources("Dark");
+
+            MainWindow? window = null;
+            AnnotationOverlayWindow? annotationOverlay = null;
+            try
+            {
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Normal);
+                window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                window.Show();
+                WaitForDispatcherCondition(() => window.IsLoaded, window.Dispatcher, "the annotation test window to load");
+                annotationOverlay = new AnnotationOverlayWindow(window);
+                typeof(MainWindow).GetField("_annotationOverlayWindow", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(window, annotationOverlay);
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Annotation);
+                annotationOverlay.SetAnnotationMode(true);
+                ContextMenu contextMenu = GetContextMenu(window);
+
+                InvokeWindowMouseHandler(window, "Window_PreviewMouseDown", UIElement.PreviewMouseDownEvent);
+                InvokeWindowMouseHandler(window, "Window_MouseRightButtonUp", UIElement.MouseRightButtonUpEvent);
+
+                WaitForDispatcherCondition(() => contextMenu.IsOpen, window.Dispatcher, "the annotation-mode context menu to open");
+                Assert.Equal(CloudlessMouseMode.Annotation, GlobalMouseModeManager.CurrentMode);
+            }
+            finally
+            {
+                annotationOverlay?.Close();
+                window?.Close();
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Normal);
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
+            }
+        });
+    }
+
+    [Fact]
+    public void RightAndLeftChordOpensAnnotationControlsAndSuppressesContextMenuAndDoubleClick()
+    {
+        RunOnStaThread(() =>
+        {
+            ResetWpfApplicationSingletonForTestIsolation();
+            App.SuppressStartupForUiTests = true;
+            var app = new App();
+            app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ThemeManager.ApplyThemeGlobalResources("Dark");
+
+            MainWindow? window = null;
+            AnnotationOverlayWindow? annotationOverlay = null;
+            try
+            {
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Normal);
+                window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                window.Show();
+                WaitForDispatcherCondition(() => window.IsLoaded, window.Dispatcher, "the annotation test window to load");
+                annotationOverlay = new AnnotationOverlayWindow(window);
+                typeof(MainWindow).GetField("_annotationOverlayWindow", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(window, annotationOverlay);
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Annotation);
+                annotationOverlay.SetAnnotationMode(true);
+                typeof(MainWindow).GetField("_lastRightClickUpTimestamp", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(window, Environment.TickCount64 - 50);
+
+                InvokeWindowMouseHandler(window, "Window_PreviewMouseDown", UIElement.PreviewMouseDownEvent, MouseButton.Right);
+                InvokeWindowMouseHandler(window, "Window_PreviewMouseDown", UIElement.PreviewMouseDownEvent, MouseButton.Left);
+
+                var controls = GetPrivateField<AnnotationControlWindow>(window, "_annotationControlWindow");
+                Assert.True(controls.IsVisible);
+
+                InvokeWindowMouseHandler(window, "Window_MouseUp", UIElement.MouseUpEvent, MouseButton.Left);
+                InvokeWindowMouseHandler(window, "Window_MouseRightButtonUp", UIElement.MouseRightButtonUpEvent, MouseButton.Right);
+
+                Assert.False(GetContextMenu(window).IsOpen);
+                Assert.Equal(-1L, GetPrivateField<long>(window, "_lastRightClickUpTimestamp"));
+                Assert.Equal(CloudlessMouseMode.Annotation, GlobalMouseModeManager.CurrentMode);
+            }
+            finally
+            {
+                annotationOverlay?.Close();
+                window?.Close();
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Normal);
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
+            }
+        });
+    }
+
+    [Fact]
     public void ZoomContextMenu_IsPopulatedButDisabledWithoutMedia_AndWorksAfterLoadingAnImage()
     {
         RunOnStaThread(() =>
@@ -327,6 +425,21 @@ public sealed class ContextMenuUiTests
         };
         target.RaiseEvent(mouseEvent);
         Assert.True(mouseEvent.Handled);
+    }
+
+    private static void InvokeWindowMouseHandler(
+        MainWindow window,
+        string handlerName,
+        RoutedEvent routedEvent,
+        MouseButton button = MouseButton.Right)
+    {
+        var mouseEvent = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, button)
+        {
+            RoutedEvent = routedEvent
+        };
+        MethodInfo handler = typeof(MainWindow).GetMethod(handlerName, BindingFlags.Instance | BindingFlags.NonPublic)!;
+        handler.Invoke(window, new object[] { window, mouseEvent });
+        Assert.True(mouseEvent.Handled, $"{handlerName} did not handle {mouseEvent.ChangedButton} in {GlobalMouseModeManager.CurrentMode} mode.");
     }
 
     private static MenuItem GetZoomMenu(ContextMenu contextMenu) => Assert.Single(

@@ -27,7 +27,7 @@ public sealed class AnnotationHistoryUiTests
             {
                 owner = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
                 owner.Show();
-                overlay = new AnnotationOverlayWindow(owner, () => { });
+                overlay = new AnnotationOverlayWindow(owner);
                 var canvas = (Canvas)typeof(AnnotationOverlayWindow)
                     .GetField("_canvas", BindingFlags.Instance | BindingFlags.NonPublic)!
                     .GetValue(overlay)!;

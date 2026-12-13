@@ -888,7 +888,7 @@ namespace Cloudless
             }
 
             if (mode == CloudlessMouseMode.Annotation && IsLoaded)
-                _annotationOverlayWindow ??= new AnnotationOverlayWindow(this, OpenAnnotationControlWindow);
+                _annotationOverlayWindow ??= new AnnotationOverlayWindow(this);
             _annotationOverlayWindow?.SetAnnotationMode(mode == CloudlessMouseMode.Annotation);
 
             if (mode != CloudlessMouseMode.Annotation)
@@ -912,18 +912,25 @@ namespace Cloudless
 
         private void OpenAnnotationControlWindow()
         {
+            OpenAnnotationControlWindow(preserveAnnotationMouseCapture: false);
+        }
+
+        private void OpenAnnotationControlWindow(bool preserveAnnotationMouseCapture)
+        {
             if (GlobalMouseModeManager.CurrentMode != CloudlessMouseMode.Annotation || _annotationOverlayWindow == null)
                 return;
 
             if (_annotationControlWindow?.IsVisible == true)
             {
-                ReleaseAnnotationMouseCapture();
+                if (!preserveAnnotationMouseCapture)
+                    ReleaseAnnotationMouseCapture();
                 _annotationOverlayWindow.SetControlsVisible(true, _annotationControlWindow);
                 _annotationControlWindow.Activate();
                 return;
             }
 
-            ReleaseAnnotationMouseCapture();
+            if (!preserveAnnotationMouseCapture)
+                ReleaseAnnotationMouseCapture();
             _annotationControlWindow = new AnnotationControlWindow(this, _annotationOverlayWindow);
             _annotationControlWindow.Closed += (_, _) =>
             {

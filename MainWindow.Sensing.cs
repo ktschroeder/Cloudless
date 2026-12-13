@@ -29,6 +29,8 @@ namespace Cloudless
         private bool isDraggingMarqueeSelection;
         private bool isMousePagingDragPending;
         private bool _annotationMouseCaptured;
+        private bool _annotationRightButtonHeld;
+        private bool _annotationControlsChordUsed;
         private bool _arrangementCtrlGesturePending;
         private bool _arrangementCtrlDragActive;
         private bool _arrangementRightCollisionGestureUsed;
@@ -156,7 +158,7 @@ namespace Cloudless
                     return;
                 }
 
-                if (e.ClickCount == 2)
+                if (e.ClickCount == 2 && GlobalMouseModeManager.CurrentMode != CloudlessMouseMode.Annotation)
                 {
                     HandleRightDoubleClick(e);
                     return;
@@ -185,12 +187,24 @@ namespace Cloudless
                 CloseQuickCommandWindow();
                 if (e.ChangedButton == MouseButton.Left)
                 {
+                    if (_annotationRightButtonHeld)
+                    {
+                        _annotationControlsChordUsed = true;
+                        _lastRightClickUpTimestamp = -1;
+                        _rightDoubleClickModeSwapPending = false;
+                        ImageContextMenu.IsOpen = false;
+                        OpenAnnotationControlWindow(preserveAnnotationMouseCapture: true);
+                        e.Handled = true;
+                        return;
+                    }
+
                     _annotationOverlayWindow.BeginAnnotationInput(e.GetPosition(this));
                     CaptureAnnotationMouse();
                 }
                 else if (e.ChangedButton == MouseButton.Right)
                 {
-                    _annotationOverlayWindow.StartRightHold();
+                    _annotationRightButtonHeld = true;
+                    _annotationControlsChordUsed = false;
                     CaptureAnnotationMouse();
                 }
 
@@ -806,11 +820,16 @@ namespace Cloudless
             if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Annotation &&
                 (e.ChangedButton == MouseButton.Left || e.ChangedButton == MouseButton.Right))
             {
-                if (e.ChangedButton == MouseButton.Left)
-                    _annotationOverlayWindow?.EndAnnotationInput();
-                else
-                    _annotationOverlayWindow?.StopRightHold();
+                if (e.ChangedButton == MouseButton.Right)
+                    return;
 
+                if (_annotationControlsChordUsed)
+                {
+                    e.Handled = true;
+                    return;
+                }
+
+                _annotationOverlayWindow?.EndAnnotationInput();
                 ReleaseAnnotationMouseCapture();
                 e.Handled = true;
                 return;
@@ -978,7 +997,10 @@ namespace Cloudless
         {
             LostMouseCapture -= AnnotationInput_LostMouseCapture;
             _annotationMouseCaptured = false;
-            _annotationOverlayWindow?.StopRightHold();
+            if (_annotationControlsChordUsed)
+                _lastRightClickUpTimestamp = -1;
+            _annotationRightButtonHeld = false;
+            _annotationControlsChordUsed = false;
             _annotationOverlayWindow?.EndAnnotationInput();
         }
 
@@ -2251,6 +2273,36 @@ namespace Cloudless
                 return;
             }
 
+            if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Annotation)
+            {
+                bool controlsChordUsed = _annotationControlsChordUsed;
+                _annotationRightButtonHeld = false;
+                _annotationControlsChordUsed = false;
+                ReleaseAnnotationMouseCapture();
+                e.Handled = true;
+
+                if (controlsChordUsed)
+                {
+                    _lastRightClickUpTimestamp = -1;
+                    _rightDoubleClickModeSwapPending = false;
+                    return;
+                }
+
+                long annotationRightUpTime = Environment.TickCount64;
+                bool isAnnotationDoubleClick = _lastRightClickUpTimestamp >= 0 &&
+                    annotationRightUpTime - _lastRightClickUpTimestamp <= GetDoubleClickTime();
+                _lastRightClickUpTimestamp = isAnnotationDoubleClick ? -1 : annotationRightUpTime;
+                if (isAnnotationDoubleClick)
+                {
+                    HandleRightDoubleClick(e, suppressNextMouseUp: false);
+                    return;
+                }
+
+                _rightClickFineZoomed = false;
+                await OpenImageContextMenuAt(e.GetPosition(this));
+                return;
+            }
+
             long now = Environment.TickCount64;
             bool isQuickDoubleClick = _lastRightClickUpTimestamp >= 0 &&
                 now - _lastRightClickUpTimestamp <= GetDoubleClickTime();
@@ -2262,13 +2314,6 @@ namespace Cloudless
             }
 
             if (_rightClickFineZoomed)
-            {
-                _rightClickFineZoomed = false;
-                e.Handled = true;
-                return;
-            }
-
-            if (GlobalMouseModeManager.CurrentMode == CloudlessMouseMode.Annotation)
             {
                 _rightClickFineZoomed = false;
                 e.Handled = true;
