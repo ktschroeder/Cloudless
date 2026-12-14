@@ -77,4 +77,85 @@ public sealed class WindowCollisionManagerTests
 
         Assert.Equal(proposed, result);
     }
+
+    [Fact]
+    public void ConstrainBounds_StopsVerticalMovementBeforePeer()
+    {
+        Rect current = new(10, 60, 20, 20);
+        Rect peer = new(0, 30, 50, 20);
+        Rect proposed = new(10, 10, 20, 20);
+
+        Rect result = WindowCollisionManager.ConstrainBounds(current, proposed, DisplayBounds, new[] { peer }, isResizing: false);
+
+        Assert.Equal(new Rect(10, 50, 20, 20), result);
+    }
+
+    [Fact]
+    public void ConstrainBounds_ClampsLeftEdgeResizeBeforePeer()
+    {
+        Rect current = new(40, 10, 20, 20);
+        Rect peer = new(10, 0, 20, 50);
+        Rect proposed = new(0, 10, 60, 20);
+
+        Rect result = WindowCollisionManager.ConstrainBounds(current, proposed, DisplayBounds, new[] { peer }, isResizing: true);
+
+        Assert.Equal(new Rect(30, 10, 30, 20), result);
+    }
+
+    [Fact]
+    public void ConstrainBounds_ClampsTopEdgeResizeBeforePeer()
+    {
+        Rect current = new(10, 40, 20, 20);
+        Rect peer = new(0, 10, 50, 20);
+        Rect proposed = new(10, 0, 20, 60);
+
+        Rect result = WindowCollisionManager.ConstrainBounds(current, proposed, DisplayBounds, new[] { peer }, isResizing: true);
+
+        Assert.Equal(new Rect(10, 30, 20, 30), result);
+    }
+
+    [Fact]
+    public void ConstrainBounds_ClampsBottomEdgeResizeBeforePeer()
+    {
+        Rect current = new(10, 10, 20, 20);
+        Rect peer = new(0, 40, 50, 20);
+        Rect proposed = new(10, 10, 20, 50);
+
+        Rect result = WindowCollisionManager.ConstrainBounds(current, proposed, DisplayBounds, new[] { peer }, isResizing: true);
+
+        Assert.Equal(new Rect(10, 10, 20, 30), result);
+    }
+
+    [Fact]
+    public void ConstrainBounds_ClampsRightEdgeResizeToDisplay()
+    {
+        Rect current = new(10, 10, 20, 20);
+        Rect proposed = new(10, 10, 300, 20);
+
+        Rect result = WindowCollisionManager.ConstrainBounds(current, proposed, DisplayBounds, Array.Empty<Rect>(), isResizing: true);
+
+        Assert.Equal(new Rect(10, 10, 190, 20), result);
+    }
+
+    [Fact]
+    public void ConstrainBounds_ClampsOversizedResizeToDisplayBounds()
+    {
+        Rect current = new(10, 10, 20, 20);
+        Rect proposed = new(-20, -20, 300, 300);
+
+        Rect result = WindowCollisionManager.ConstrainBounds(current, proposed, DisplayBounds, Array.Empty<Rect>(), isResizing: true);
+
+        Assert.Equal(DisplayBounds, result);
+    }
+
+    [Fact]
+    public void OverlapsWithArea_DoesNotTreatTouchingEdgesAsOverlap()
+    {
+        Assert.False(WindowCollisionManager.OverlapsWithArea(
+            new Rect(10, 10, 20, 20),
+            new Rect(30, 10, 20, 20)));
+        Assert.True(WindowCollisionManager.OverlapsWithArea(
+            new Rect(10, 10, 20, 20),
+            new Rect(29, 10, 20, 20)));
+    }
 }

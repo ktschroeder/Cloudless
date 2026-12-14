@@ -43,4 +43,28 @@ public sealed class AutoSlideshowConfigurationTests
             AutoSlideshowConfiguration.Clear();
         }
     }
+
+    [Fact]
+    public void TryGetParsedCommand_ReturnsParsedValueOnlyWhenAValidCommandIsConfigured()
+    {
+        AutoSlideshowConfiguration.Clear();
+        try
+        {
+            Assert.False(AutoSlideshowConfiguration.TryGetParsedCommand(out CommandParseResult? noCommand));
+            Assert.Null(noCommand);
+
+            Assert.True(AutoSlideshowConfiguration.TrySet("ss shuffle 180"));
+            Assert.True(AutoSlideshowConfiguration.TryGetParsedCommand(out CommandParseResult? parsed));
+            Assert.NotNull(parsed);
+            Assert.True(parsed!.IsComplete);
+
+            Assert.True(AutoSlideshowConfiguration.Load(null));
+            Assert.False(AutoSlideshowConfiguration.TryGetParsedCommand(out CommandParseResult? cleared));
+            Assert.Null(cleared);
+        }
+        finally
+        {
+            AutoSlideshowConfiguration.Clear();
+        }
+    }
 }

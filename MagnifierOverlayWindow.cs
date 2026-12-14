@@ -17,6 +17,7 @@ internal sealed class MagnifierOverlayWindow : IDisposable
     private const int WmPaint = 0x000F;
     private const int VkShift = 0x10;
     private const int VkMenu = 0x12;
+    private const uint GaRoot = 2;
     private const uint WsPopup = 0x80000000;
     private const uint WsChild = 0x40000000;
     private const uint WsVisible = 0x10000000;
@@ -32,10 +33,6 @@ internal sealed class MagnifierOverlayWindow : IDisposable
     private const uint SwpNoMove = 0x0002;
     private const int MagFilterModeExclude = 0;
     private const int MagnifierShowCursor = 0x0001;
-    private const int SmXVirtualScreen = 76;
-    private const int SmYVirtualScreen = 77;
-    private const int SmCxVirtualScreen = 78;
-    private const int SmCyVirtualScreen = 79;
     private const int ErrorClassAlreadyExists = 1410;
     private const int GrayBrush = 2;
     private const int LensBorderThickness = 3;
@@ -43,23 +40,23 @@ internal sealed class MagnifierOverlayWindow : IDisposable
     private const int MaxDiameter = 1800;
     private const double MinZoom = 1.0;
     private const double MaxZoom = 8.0;
+    private const int DefaultDiameter = 560;
+    private const double DefaultZoom = 2.0;
     private const string HostWindowClassName = "Cloudless.MagnifierOverlay";
     private const string MagnifierClassName = "Magnifier";
     private static readonly IntPtr HwndTopmost = new(-1);
     private static readonly WindowProcedure NativeWindowProcedure = NativeWndProc;
     private static MagnifierOverlayWindow? _activeWindow;
+    private static int _rememberedDiameter = DefaultDiameter;
+    private static double _rememberedZoom = DefaultZoom;
 
     private delegate IntPtr WindowProcedure(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
     private delegate IntPtr LowLevelMouseProc(int code, IntPtr wParam, IntPtr lParam);
 
     private readonly Dispatcher _dispatcher;
     private readonly LowLevelMouseProc _mouseHookProcedure;
-    private readonly int _virtualScreenLeft;
-    private readonly int _virtualScreenTop;
-    private readonly int _virtualScreenWidth;
-    private readonly int _virtualScreenHeight;
-    private int _diameter = 560;
-    private double _zoom = 2.0;
+    private int _diameter;
+    private double _zoom;
     private IntPtr _hostWindow;
     private IntPtr _magnifierWindow;
     private IntPtr _mouseHook;
@@ -69,18 +66,16 @@ internal sealed class MagnifierOverlayWindow : IDisposable
     private bool _magnificationInitialized;
     private bool _suppressNextRightButtonUp;
     private bool _rightButtonHeld;
+    private bool _rightButtonResizeOccurred;
     private bool _isDisposed;
+    private MainWindow? _rightButtonDownMainWindow;
 
     private MagnifierOverlayWindow(Dispatcher dispatcher)
     {
         _dispatcher = dispatcher;
         _mouseHookProcedure = MouseHookProc;
-        _virtualScreenLeft = GetSystemMetrics(SmXVirtualScreen);
-        _virtualScreenTop = GetSystemMetrics(SmYVirtualScreen);
-        _virtualScreenWidth = GetSystemMetrics(SmCxVirtualScreen);
-        _virtualScreenHeight = GetSystemMetrics(SmCyVirtualScreen);
-        if (_virtualScreenWidth <= 0 || _virtualScreenHeight <= 0)
-            throw new Win32Exception("Unable to determine virtual screen dimensions for the magnifier.");
+        _diameter = _rememberedDiameter;
+        _zoom = _rememberedZoom;
 
         if (!MagInitialize())
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Unable to initialize the Windows Magnification API.");
@@ -200,6 +195,9 @@ internal sealed class MagnifierOverlayWindow : IDisposable
 
     internal static int GetSourceStart(int cursorCoordinate, int sourceLength) => cursorCoordinate - sourceLength / 2;
 
+    internal static int CalculateSourceLength(int diameter, double zoom) =>
+        Math.Max(1, (int)Math.Round((diameter - LensBorderThickness * 2) / zoom));
+
     private void OnRendering(object? sender, EventArgs e)
     {
         if (_isDisposed)
@@ -231,6 +229,7 @@ internal sealed class MagnifierOverlayWindow : IDisposable
                 _zoom = CalculateZoomAfterWheel(_zoom, delta, fine, coarse);
             }
 
+            RememberSettings();
             if (_lastCursorPosition is NativePoint cursorPosition)
                 UpdateLens(cursorPosition);
         }));
@@ -278,8 +277,7 @@ internal sealed class MagnifierOverlayWindow : IDisposable
             _appliedZoom = _zoom;
         }
 
-        int sourceWidth = Math.Max(1, (int)Math.Round((_diameter - LensBorderThickness * 2) / _zoom));
-        sourceWidth = Math.Min(sourceWidth, Math.Min(_virtualScreenWidth, _virtualScreenHeight));
+        int sourceWidth = CalculateSourceLength(_diameter, _zoom);
         int sourceHeight = sourceWidth;
         int sourceLeft = GetSourceStart(cursorPosition.X, sourceWidth);
         int sourceTop = GetSourceStart(cursorPosition.Y, sourceHeight);
@@ -352,7 +350,12 @@ internal sealed class MagnifierOverlayWindow : IDisposable
             if (message == WmRButtonDown)
             {
                 _rightButtonHeld = true;
-                _suppressNextRightButtonUp = false;
+                _rightButtonResizeOccurred = false;
+                MouseHookData data = Marshal.PtrToStructure<MouseHookData>(lParam);
+                bool targetIsCloudless = IsCloudlessWindowAtPoint(data.Point, out _rightButtonDownMainWindow);
+                _suppressNextRightButtonUp = !targetIsCloudless;
+                if (_suppressNextRightButtonUp)
+                    return new IntPtr(1);
             }
             else if (message == WmRButtonUp)
             {
@@ -360,8 +363,14 @@ internal sealed class MagnifierOverlayWindow : IDisposable
                 if (_suppressNextRightButtonUp)
                 {
                     _suppressNextRightButtonUp = false;
+                    _rightButtonDownMainWindow = null;
                     return new IntPtr(1);
                 }
+
+                if (_rightButtonResizeOccurred)
+                    _rightButtonDownMainWindow?.SuppressNextMagnifierResizeRightClick();
+                _rightButtonResizeOccurred = false;
+                _rightButtonDownMainWindow = null;
             }
             else if (message == WmMouseWheel)
             {
@@ -371,13 +380,33 @@ internal sealed class MagnifierOverlayWindow : IDisposable
                 bool fine = (GetAsyncKeyState(VkMenu) & 0x8000) != 0;
                 bool coarse = (GetAsyncKeyState(VkShift) & 0x8000) != 0;
                 if (resize)
-                    _suppressNextRightButtonUp = true;
+                    _rightButtonResizeOccurred = true;
                 QueueWheelChange(delta, resize, fine, coarse);
                 return new IntPtr(1);
             }
         }
 
         return CallNextHookEx(_mouseHook, code, wParam, lParam);
+    }
+
+    private bool IsCloudlessWindowAtPoint(NativePoint point, out MainWindow? mainWindow)
+    {
+        mainWindow = null;
+        IntPtr targetWindow = WindowFromPoint(point);
+        if (targetWindow == IntPtr.Zero)
+            return false;
+
+        IntPtr rootWindow = GetAncestor(targetWindow, GaRoot);
+        if (rootWindow == IntPtr.Zero || rootWindow == _hostWindow)
+            return false;
+
+        GetWindowThreadProcessId(targetWindow, out uint processId);
+        if (processId != (uint)Environment.ProcessId)
+            return false;
+
+        mainWindow = GlobalMouseModeManager.GetWindows()
+            .FirstOrDefault(window => window.WindowHandle == rootWindow);
+        return true;
     }
 
     private static void EnsureWindowClassRegistered(IntPtr module)
@@ -421,6 +450,7 @@ internal sealed class MagnifierOverlayWindow : IDisposable
         if (_isDisposed)
             return;
 
+        RememberSettings();
         _isDisposed = true;
         CompositionTarget.Rendering -= OnRendering;
         if (_mouseHook != IntPtr.Zero && !UnhookWindowsHookEx(_mouseHook))
@@ -434,6 +464,12 @@ internal sealed class MagnifierOverlayWindow : IDisposable
             MagUninitialize();
             _magnificationInitialized = false;
         }
+    }
+
+    private void RememberSettings()
+    {
+        _rememberedDiameter = _diameter;
+        _rememberedZoom = _zoom;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -561,8 +597,14 @@ internal sealed class MagnifierOverlayWindow : IDisposable
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetCursorPos(out NativePoint point);
 
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll")]
+    private static extern IntPtr WindowFromPoint(NativePoint point);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr BeginPaint(IntPtr hwnd, out PaintStruct paint);

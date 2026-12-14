@@ -175,9 +175,9 @@ public sealed class WorkspaceUiRoundTripTests
                     var window = Assert.Single(restored, w => PathEquals(GetImagePath(w), path));
                     Assert.Equal(triggerCount, window.SlideshowTriggerCount);
                     Assert.True(window.VideoIsSynced);
-                    Assert.NotNull(window.VideoLoopStart);
-                    Assert.NotNull(window.VideoLoopEnd);
-                    Assert.NotNull(window.VideoFlag);
+                    Assert.Equal(TimeSpan.FromSeconds(1), window.VideoLoopStart);
+                    Assert.Equal(TimeSpan.FromSeconds(2), window.VideoLoopEnd);
+                    Assert.Equal(TimeSpan.FromMilliseconds(1500), window.VideoFlag);
                     var player = Assert.IsAssignableFrom<IVideoPlayer>(GetVideoHost(window).Content);
                     Assert.True(player.GetVideoZoom() > 1);
                     Assert.NotEqual((0d, 0d), player.GetVideoPan());

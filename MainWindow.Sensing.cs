@@ -37,6 +37,7 @@ namespace Cloudless
         private bool _arrangementRightContextMenuPending;
         private bool _rightClickFineZoomed;
         private bool _rightDoubleClickModeSwapPending;
+        private bool _suppressNextMagnifierResizeRightClick;
         private long _lastRightClickUpTimestamp = -1;
         private DateTime _lastLayoutLockRestrictionMessageAt = DateTime.MinValue;
         private bool _layoutLockMovePending;
@@ -1139,7 +1140,7 @@ namespace Cloudless
                 return;
             }
 
-            if (shift && !alt && !control && key >= Key.D0 && key <= Key.D9)
+            if (!shift && alt && !control && key >= Key.D0 && key <= Key.D9)
             {
                 switch (key)
                 {
@@ -1157,7 +1158,7 @@ namespace Cloudless
                 return;
             }
 
-            if (!shift && alt && !control && key >= Key.D0 && key <= Key.D9)
+            if (shift && !alt && !control && key >= Key.D0 && key <= Key.D9)
             {
                 switch (key)
                 {
@@ -2253,6 +2254,14 @@ namespace Cloudless
         }
         private async void Window_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
+            if (_suppressNextMagnifierResizeRightClick)
+            {
+                _suppressNextMagnifierResizeRightClick = false;
+                _lastRightClickUpTimestamp = -1;
+                e.Handled = true;
+                return;
+            }
+
             if (ShouldSuppressArrangementRightClickContextMenu(
                     _arrangementRightCollisionGestureUsed,
                     GlobalMouseModeManager.CurrentMode,
@@ -2323,6 +2332,9 @@ namespace Cloudless
             await OpenImageContextMenuAt(e.GetPosition(this));
             e.Handled = true;
         }
+
+        internal void SuppressNextMagnifierResizeRightClick() =>
+            _suppressNextMagnifierResizeRightClick = true;
 
         private void ImageContextMenu_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {

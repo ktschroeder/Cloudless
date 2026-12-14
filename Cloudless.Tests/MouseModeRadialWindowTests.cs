@@ -45,12 +45,34 @@ public sealed class MouseModeRadialWindowTests
     [InlineData(true, "Normal", true)]
     [InlineData(true, "Exploration", true)]
     [InlineData(true, "Selection", false)]
+    [InlineData(true, "Paging", false)]
+    [InlineData(true, "Arrangement", false)]
+    [InlineData(true, "Annotation", false)]
+    [InlineData(true, "Spotlight", false)]
+    [InlineData(true, "Magnifier", false)]
     [InlineData(false, "Normal", false)]
     public void VideoClickPlaybackIsLimitedToConfiguredMouseModes(bool settingEnabled, string modeName, bool expected)
     {
         CloudlessMouseMode mode = Enum.Parse<CloudlessMouseMode>(modeName);
 
         Assert.Equal(expected, MainWindow.ShouldToggleVideoPlaybackOnClick(settingEnabled, mode));
+    }
+
+    [Theory]
+    [InlineData("Normal", ModifierKeys.None, false)]
+    [InlineData("Normal", ModifierKeys.Control, true)]
+    [InlineData("Selection", ModifierKeys.None, false)]
+    [InlineData("Selection", ModifierKeys.Control, true)]
+    [InlineData("Paging", ModifierKeys.None, false)]
+    [InlineData("Paging", ModifierKeys.Control, true)]
+    [InlineData("Annotation", ModifierKeys.None, false)]
+    [InlineData("Annotation", ModifierKeys.Control, true)]
+    [InlineData("Spotlight", ModifierKeys.Control | ModifierKeys.Shift, false)]
+    public void ControlPanBehaviorMatchesEachMouseMode(string modeName, ModifierKeys modifiers, bool expected)
+    {
+        CloudlessMouseMode mode = Enum.Parse<CloudlessMouseMode>(modeName);
+
+        Assert.Equal(expected, MainWindow.ShouldPanImageOnLeftMouseDown(mode, modifiers));
     }
 
     [Theory]

@@ -169,7 +169,7 @@ public sealed class HomeWorkspaceUiTests
     }
 
     [Fact]
-    public void ResetShowsAndClosesItsLoadingWindowWhileCreatingAFreshWindow()
+    public void ResetCanBeUndoneToRestoreThePreviousMediaWorkspace()
     {
         RunOnStaThread(() =>
         {
@@ -195,11 +195,16 @@ public sealed class HomeWorkspaceUiTests
                 settings.Save();
                 var window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
                 window.Show();
+                string imagePath = Path.Combine(AppContext.BaseDirectory, "TestAssets", "img1-landscape.jpg");
 
                 var previousSynchronizationContext = SynchronizationContext.Current;
                 SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
                 try
                 {
+                    WaitForDispatcherTask(
+                        window.ExecuteCommand("o " + imagePath),
+                        window.Dispatcher,
+                        "open media before reset");
                     WaitForDispatcherTask(
                         window.ExecuteCommand("reset"),
                         window.Dispatcher,
@@ -214,6 +219,26 @@ public sealed class HomeWorkspaceUiTests
                 Assert.NotSame(window, freshWindow);
                 Assert.Equal("Reset done. Undo with 'ws undocloseall'.", freshWindow.LastMessage);
                 Assert.Empty(app.Windows.OfType<LoadingWindow>());
+
+                previousSynchronizationContext = SynchronizationContext.Current;
+                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(freshWindow.Dispatcher));
+                try
+                {
+                    WaitForDispatcherTask(
+                        freshWindow.ExecuteCommand("ws undocloseall"),
+                        freshWindow.Dispatcher,
+                        "undo reset and restore the media workspace");
+                }
+                finally
+                {
+                    SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
+                }
+
+                var restoredWindow = Assert.Single(app.Windows.OfType<MainWindow>());
+                Assert.Equal(Path.GetFullPath(imagePath), Path.GetFullPath((string)typeof(MainWindow)
+                    .GetField("currentlyDisplayedImagePath", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .GetValue(restoredWindow)!));
+                Assert.Empty(app.Windows.OfType<LoadingWindow>());
             }
             finally
             {
@@ -225,6 +250,53 @@ public sealed class HomeWorkspaceUiTests
                 settings.Save();
                 RestoreFile(undoCloseAllPath, originalUndoCloseAll);
                 closedWindowsHistoryField.SetValue(null, originalClosedWindowsHistory);
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
+            }
+        });
+    }
+
+    [Fact]
+    public void UndoCloseAllWithoutSnapshotShowsMessageAndKeepsCurrentWindow()
+    {
+        RunOnStaThread(() =>
+        {
+            ResetWpfApplicationSingletonForTestIsolation();
+            App.SuppressStartupForUiTests = true;
+            var app = new App();
+            app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ThemeManager.ApplyThemeGlobalResources("Dark");
+
+            var settings = Cloudless.Properties.Settings.Default;
+            int originalCurrentPage = settings.CurrentPage;
+            string[] originalHistory = settings.CommandHistory?.Cast<string>().ToArray() ?? Array.Empty<string>();
+            string undoCloseAllPath = Path.Combine(MainWindow.workspaceFilesPath, "_system_undocloseall.cloudless");
+            byte[]? originalUndoCloseAll = File.Exists(undoCloseAllPath) ? File.ReadAllBytes(undoCloseAllPath) : null;
+
+            try
+            {
+                if (File.Exists(undoCloseAllPath))
+                    File.Delete(undoCloseAllPath);
+                settings.CurrentPage = 1;
+
+                var window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                window.Show();
+                window.ExecuteCommand("ws undocloseall").GetAwaiter().GetResult();
+
+                Assert.Equal("No workspace snapshot is available to undo the last close-all or shutdown.", window.LastMessage);
+                Assert.Contains(window, app.Windows.OfType<MainWindow>());
+                Assert.True(window.IsVisible);
+            }
+            finally
+            {
+                foreach (Window openWindow in app.Windows.OfType<Window>().ToArray())
+                    openWindow.Close();
+                settings.CurrentPage = originalCurrentPage;
+                settings.CommandHistory = ToStringCollection(originalHistory);
+                settings.Save();
+                RestoreFile(undoCloseAllPath, originalUndoCloseAll);
                 app.Shutdown();
                 App.SuppressStartupForUiTests = false;
                 ResetWpfApplicationSingletonForTestIsolation();

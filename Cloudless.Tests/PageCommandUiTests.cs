@@ -45,6 +45,50 @@ public sealed class PageCommandUiTests
     }
 
     [Fact]
+    public void ReverseDirectionMarqueeSelectsVisibleWindowsIntersectingItsRectangle()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            GlobalMouseModeManager.ClearSelection();
+            MainWindow? first = null;
+            MainWindow? second = null;
+            MainWindow? outside = null;
+            MainWindow? minimized = null;
+            try
+            {
+                first = CreateMarqueeWindow(100, 100);
+                second = CreateMarqueeWindow(400, 100);
+                outside = CreateMarqueeWindow(100, 300);
+                minimized = CreateMarqueeWindow(400, 300);
+                minimized.WindowState = WindowState.Minimized;
+
+                Point dragStart = second.PointToScreen(new Point(second.ActualWidth, second.ActualHeight));
+                Point dragEnd = first.PointToScreen(new Point(0, 0));
+                var createRectangle = typeof(MainWindow).GetMethod("CreateScreenRectangle", BindingFlags.Static | BindingFlags.NonPublic);
+                Assert.NotNull(createRectangle);
+                var selectionRectangle = Assert.IsType<Rect>(createRectangle!.Invoke(null, new object[] { dragStart, dragEnd }));
+
+                var selectIntersecting = typeof(MainWindow).GetMethod("SelectWindowsIntersecting", BindingFlags.Static | BindingFlags.NonPublic);
+                Assert.NotNull(selectIntersecting);
+                selectIntersecting!.Invoke(null, new object[] { selectionRectangle });
+
+                Assert.True(GlobalMouseModeManager.IsSelected(first));
+                Assert.True(GlobalMouseModeManager.IsSelected(second));
+                Assert.False(GlobalMouseModeManager.IsSelected(outside));
+                Assert.False(GlobalMouseModeManager.IsSelected(minimized));
+                Assert.Equal(2, GlobalMouseModeManager.SelectedWindowCount);
+            }
+            finally
+            {
+                CloseTestWindows();
+                GlobalMouseModeManager.ClearSelection();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
     public void PageTransitionPreservesZOrderOfAlwaysOnBottomWindows()
     {
         RunOnStaThread(() =>
@@ -543,6 +587,115 @@ public sealed class PageCommandUiTests
         });
     }
 
+    [Fact]
+    public void GlobalMouseModeSwitchesExistingAndNewWindowsAndResetClearsSelectionHistory()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            MainWindow? first = null;
+            MainWindow? late = null;
+            try
+            {
+                GlobalMouseModeManager.Reset();
+                first = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                first.Show();
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Exploration);
+
+                Assert.True(first.MouseExplorationMode);
+                Assert.False(first.MouseCommandMode);
+
+                late = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                late.Show();
+                Assert.True(late.MouseExplorationMode);
+
+                GlobalMouseModeManager.SetMode(CloudlessMouseMode.Selection);
+
+                Assert.True(first.MouseCommandMode);
+                Assert.True(late.MouseCommandMode);
+                Assert.True(GlobalMouseModeManager.SwapToPreviousMode());
+                Assert.Equal(CloudlessMouseMode.Exploration, GlobalMouseModeManager.CurrentMode);
+                Assert.True(first.MouseExplorationMode);
+                Assert.True(late.MouseExplorationMode);
+                Assert.True(GlobalMouseModeManager.SwapToPreviousMode());
+                Assert.Equal(CloudlessMouseMode.Selection, GlobalMouseModeManager.CurrentMode);
+
+                GlobalMouseModeManager.SelectWindow(first);
+                GlobalMouseModeManager.InvertSelection();
+                Assert.False(GlobalMouseModeManager.IsSelected(first));
+                Assert.True(GlobalMouseModeManager.IsSelected(late));
+                GlobalMouseModeManager.InvertSelection();
+                Assert.True(GlobalMouseModeManager.IsSelected(first));
+                Assert.False(GlobalMouseModeManager.IsSelected(late));
+                GlobalMouseModeManager.DeselectWindow(first);
+                GlobalMouseModeManager.ToggleSelection(late);
+                Assert.Equal(1, GlobalMouseModeManager.SelectedWindowCount);
+
+                GlobalMouseModeManager.Reset();
+
+                Assert.Equal(CloudlessMouseMode.Normal, GlobalMouseModeManager.CurrentMode);
+                Assert.Equal(0, GlobalMouseModeManager.SelectedWindowCount);
+                Assert.False(GlobalMouseModeManager.IsSelected(late));
+                Assert.False(GlobalMouseModeManager.SwapToPreviousMode());
+                Assert.False(first.MouseCommandMode);
+                Assert.False(late.MouseCommandMode);
+            }
+            finally
+            {
+                CloseTestWindows();
+                GlobalMouseModeManager.Reset();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
+    public void RadialModeSelectorTracksItsOwnerAndOnlyTheActiveOwnerCanCloseIt()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            MainWindow? first = null;
+            MainWindow? second = null;
+            try
+            {
+                first = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                second = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                first.Show();
+                second.Show();
+                Point firstAnchor = first.PointToScreen(new Point(300, 300));
+                Point secondAnchor = second.PointToScreen(new Point(300, 300));
+
+                MouseModeRadialManager.Show(first, firstAnchor, firstAnchor, CloudlessMouseMode.Normal);
+
+                Assert.True(MouseModeRadialManager.IsActiveFor(first));
+                Assert.False(MouseModeRadialManager.IsActiveFor(second));
+                Assert.Equal(
+                    CloudlessMouseMode.Spotlight,
+                    MouseModeRadialManager.GetModeAtScreenPosition(first, new Point(firstAnchor.X + 80, firstAnchor.Y)));
+                Assert.Null(MouseModeRadialManager.GetModeAtScreenPosition(second, new Point(firstAnchor.X + 80, firstAnchor.Y)));
+                Assert.False(MouseModeRadialManager.Close(second));
+
+                MouseModeRadialManager.Show(second, secondAnchor, secondAnchor, CloudlessMouseMode.Selection);
+
+                Assert.False(MouseModeRadialManager.IsActiveFor(first));
+                Assert.True(MouseModeRadialManager.IsActiveFor(second));
+                Assert.False(MouseModeRadialManager.Close(first));
+                Assert.True(MouseModeRadialManager.Close(second));
+                Assert.False(MouseModeRadialManager.IsActiveFor(second));
+            }
+            finally
+            {
+                if (first != null)
+                    MouseModeRadialManager.Close(first);
+                if (second != null)
+                    MouseModeRadialManager.Close(second);
+                CloseTestWindows();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
     [Theory]
     [InlineData(ModifierKeys.None, true)]
     [InlineData(ModifierKeys.Control, false)]
@@ -596,6 +749,50 @@ public sealed class PageCommandUiTests
             }
             finally
             {
+                CloseTestWindows();
+                GlobalMouseModeManager.ClearSelection();
+                GlobalMouseModeManager.SetMode(originalMouseMode);
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
+    public void DraggingASelectedWindowMovesTheEntireSelectionWithoutChangingRelativePositions()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            var originalMouseMode = GlobalMouseModeManager.CurrentMode;
+            MainWindow? first = null;
+            MainWindow? second = null;
+            try
+            {
+                GlobalMouseModeManager.ClearSelection();
+                first = CreateMarqueeWindow(100, 100);
+                second = CreateMarqueeWindow(400, 150);
+                GlobalMouseModeManager.SelectWindow(first);
+                GlobalMouseModeManager.SelectWindow(second);
+                var originalOffset = new Vector(second.Left - first.Left, second.Top - first.Top);
+
+                var beginGroupDrag = typeof(MainWindow).GetMethod("BeginSelectionGroupDrag", BindingFlags.Instance | BindingFlags.NonPublic);
+                var moveGroup = typeof(MainWindow).GetMethod("MoveSelectionGroup", BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.NotNull(beginGroupDrag);
+                Assert.NotNull(moveGroup);
+                beginGroupDrag!.Invoke(first, null);
+                moveGroup!.Invoke(first, new object[] { new Vector(50, 40) });
+
+                Assert.Equal(150, first.Left);
+                Assert.Equal(140, first.Top);
+                Assert.Equal(450, second.Left);
+                Assert.Equal(190, second.Top);
+                Assert.Equal(originalOffset, new Vector(second.Left - first.Left, second.Top - first.Top));
+                Assert.True(GlobalMouseModeManager.IsSelected(first));
+                Assert.True(GlobalMouseModeManager.IsSelected(second));
+            }
+            finally
+            {
+                WindowCollisionManager.EndGroupMove();
                 CloseTestWindows();
                 GlobalMouseModeManager.ClearSelection();
                 GlobalMouseModeManager.SetMode(originalMouseMode);
@@ -731,7 +928,7 @@ public sealed class PageCommandUiTests
 
                 for (var page = 1; page <= 8; page++)
                 {
-                    currentWindow.SimulateKeyEvent((System.Windows.Input.Key)((int)System.Windows.Input.Key.D1 + page - 1), true, false, false).GetAwaiter().GetResult();
+                    currentWindow.SimulateKeyEvent((System.Windows.Input.Key)((int)System.Windows.Input.Key.D1 + page - 1), false, false, true).GetAwaiter().GetResult();
                     Assert.Equal(page, settings.CurrentPage);
                 }
 
@@ -752,7 +949,7 @@ public sealed class PageCommandUiTests
                     var key = pageDigit == 10
                         ? System.Windows.Input.Key.D0
                         : (System.Windows.Input.Key)((int)System.Windows.Input.Key.D1 + pageDigit - 1);
-                    currentWindow.SimulateKeyEvent(key, shift: page <= 10, control: false, alt: page > 10).GetAwaiter().GetResult();
+                    currentWindow.SimulateKeyEvent(key, shift: page > 10, control: false, alt: page <= 10).GetAwaiter().GetResult();
                     Assert.Equal(page, settings.CurrentPage);
                 }
             }
@@ -812,6 +1009,20 @@ public sealed class PageCommandUiTests
         window.Show();
         if (pageIndex != Cloudless.Properties.Settings.Default.CurrentPage)
             window.Hide();
+        return window;
+    }
+
+    private static MainWindow CreateMarqueeWindow(double left, double top)
+    {
+        var window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true)
+        {
+            Left = left,
+            Top = top,
+            Width = 200,
+            Height = 150
+        };
+        window.Show();
+        window.UpdateLayout();
         return window;
     }
 

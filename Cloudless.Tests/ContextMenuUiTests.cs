@@ -191,6 +191,9 @@ public sealed class ContextMenuUiTests
                 var emptyZoomMenu = GetZoomMenu(emptyContextMenu);
                 Assert.Equal(9, emptyZoomMenu.Items.Count);
                 Assert.False(emptyZoomMenu.IsEnabled);
+                var emptyMoreMenu = Assert.Single(emptyContextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "More...");
+                Assert.False(Assert.Single(emptyMoreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Set Desktop Wallpaper").IsEnabled);
+                Assert.False(Assert.Single(emptyMoreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Rotate Image").IsEnabled);
                 emptyContextMenu.IsOpen = false;
                 emptyWindow.Close();
                 emptyWindow = null;
@@ -235,6 +238,8 @@ public sealed class ContextMenuUiTests
                 Assert.Contains("Command Palette Reference", moreItemHeaders);
                 Assert.Contains("Close All Cloudless Windows", moreItemHeaders);
                 Assert.Contains("Shutdown Cloudless", moreItemHeaders);
+                Assert.True(Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Set Desktop Wallpaper").IsEnabled);
+                Assert.True(Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Rotate Image").IsEnabled);
                 Assert.False(audioTrackMenu.IsEnabled);
                 Assert.Equal("No video loaded", Assert.Single(audioTrackMenu.Items.OfType<MenuItem>()).Header?.ToString());
                 Assert.False(subtitleTrackMenu.IsEnabled);

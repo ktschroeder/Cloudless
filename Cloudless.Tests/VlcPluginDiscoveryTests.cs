@@ -29,6 +29,16 @@ public sealed class VlcPluginDiscoveryTests : IClassFixture<VlcPluginFixture>
 
     [Fact]
     [Trait("Category", "PluginIntegration")]
+    public void PluginManagerDiscoversAnimatedWebpPluginForWebpFiles()
+    {
+        var webpPlugin = Assert.Single(_fixture.Plugins.Where(plugin => plugin.Name == "Animated WEBP Plugin"));
+
+        Assert.Contains("webp", webpPlugin.SupportsFileTypes, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain("jpg", webpPlugin.SupportsFileTypes, StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    [Trait("Category", "PluginIntegration")]
     public async Task PluginManagerLoadedVlcPluginCreatesAnIVideoPlayerView()
     {
         await RunOnStaThreadAsync(async () =>

@@ -39,4 +39,13 @@ public sealed class MagnifierModeTests
 
         Assert.Equal(expectedStart, sourceStart);
     }
+
+    [Theory]
+    [InlineData(560, 2.0, 277)]
+    [InlineData(1800, 1.0, 1794)]
+    [InlineData(1800, 2.0, 897)]
+    public void SourceLengthTracksLensViewportWithoutDisplaySizeClamping(int diameter, double zoom, int expectedLength)
+    {
+        Assert.Equal(expectedLength, MagnifierOverlayWindow.CalculateSourceLength(diameter, zoom));
+    }
 }
