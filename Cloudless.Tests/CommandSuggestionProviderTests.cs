@@ -26,6 +26,19 @@ public sealed class CommandSuggestionProviderTests
     }
 
     [Fact]
+    public void SuggestsFullQuickWorkspaceCommandsButNotTheirShortAliases()
+    {
+        var suggestions = Cloudless.ReferenceData.CommandSuggestionProvider.GetSuggestions("q");
+
+        Assert.Contains("quicksave", suggestions);
+        Assert.Contains("quickload", suggestions);
+        Assert.Contains("quickmerge", suggestions);
+        Assert.DoesNotContain("qs", suggestions);
+        Assert.DoesNotContain("ql", suggestions);
+        Assert.DoesNotContain("qm", suggestions);
+    }
+
+    [Fact]
     public void AcceptsOverlapAliasesWithoutSuggestingThem()
     {
         Assert.True(CommandSyntaxValidator.IsValidCommand("po"));
@@ -102,10 +115,14 @@ public sealed class CommandSuggestionProviderTests
         var tabs = Cloudless.ReferenceData.CommandReferenceData.GetTabs();
         var tagItems = tabs.Single(tab => tab.Header == "Tags").Items;
         var advancedItems = tabs.Single(tab => tab.Header == "Advanced").Items;
+        var workspaceItems = tabs.Single(tab => tab.Header == "Workspace").Items;
 
         Assert.Contains(tagItems, item => item.Key == "filmstrip | fs tag | t [query]");
         Assert.Contains(tagItems, item => item.Key == "open | o tag | t [query]");
         Assert.Contains(advancedItems, item => item.Key == "hotkey | hk [modifiers] [key]");
+        Assert.Contains(workspaceItems, item => item.Key == "quicksave | qs");
+        Assert.Contains(workspaceItems, item => item.Key == "quickload | ql");
+        Assert.Contains(workspaceItems, item => item.Key == "quickmerge | qm");
     }
 
     [Fact]

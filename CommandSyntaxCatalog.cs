@@ -146,10 +146,10 @@ internal static class CommandSyntaxCatalog
     private static readonly CommandToken WorkspacePath = CommandToken.ArgumentRest("path", value => !string.IsNullOrWhiteSpace(value));
     private static readonly CommandToken WorkspaceOldName = CommandToken.Argument("oldName", value => !string.IsNullOrWhiteSpace(value));
     private static readonly CommandToken WorkspaceNewName = CommandToken.Argument("newName", value => !string.IsNullOrWhiteSpace(value));
-    private static readonly CommandToken QuickSaveRoot = CommandToken.Literal("command", "qs");
+    private static readonly CommandToken QuickSaveRoot = CommandToken.LiteralWithHiddenAlias("command", "quicksave", "qs");
     private static readonly CommandToken QuickSaveClose = CommandToken.Literal("action", "c");
-    private static readonly CommandToken QuickLoadRoot = CommandToken.Literal("command", "ql");
-    private static readonly CommandToken QuickMergeRoot = CommandToken.Literal("command", "qm");
+    private static readonly CommandToken QuickLoadRoot = CommandToken.LiteralWithHiddenAlias("command", "quickload", "ql");
+    private static readonly CommandToken QuickMergeRoot = CommandToken.LiteralWithHiddenAlias("command", "quickmerge", "qm");
     private static readonly CommandToken SelectionCountRoot = CommandToken.Literal("command", "sel");
     private static readonly CommandToken SelectedAction = CommandToken.Literal("scope", "sel");
     private static readonly CommandToken SelectRoot = CommandToken.Literal("command", "select");
