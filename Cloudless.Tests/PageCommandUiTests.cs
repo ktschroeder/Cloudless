@@ -853,6 +853,37 @@ public sealed class PageCommandUiTests
     }
 
     [Fact]
+    public void SendingAnEmptyWindowToPageWithAnotherEmptyWindowDoesNotCreateAnExtraWindow()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            var settings = Cloudless.Properties.Settings.Default;
+            var originalCurrentPage = settings.CurrentPage;
+            try
+            {
+                settings.CurrentPage = 1;
+                var existingEmptyWindow = CreateMediaWindow(1, string.Empty);
+                var sentEmptyWindow = CreateMediaWindow(1, string.Empty);
+                int windowCount = Application.Current.Windows.OfType<MainWindow>().Count();
+
+                sentEmptyWindow.SendWindowToPage(1);
+
+                Assert.Equal(windowCount, Application.Current.Windows.OfType<MainWindow>().Count());
+                Assert.True(existingEmptyWindow.IsVisible);
+                Assert.True(sentEmptyWindow.IsVisible);
+            }
+            finally
+            {
+                CloseTestWindows();
+                settings.CurrentPage = originalCurrentPage;
+                settings.Save();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
     public void SwapAndClearPageCommandsExchangeAndRemoveOnlyTheirTargetPage()
     {
         RunOnStaThread(() =>

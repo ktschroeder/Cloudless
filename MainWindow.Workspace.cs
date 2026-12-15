@@ -1724,7 +1724,10 @@ namespace Cloudless
                 windowToRemove.Close();
             }
 
-            if (!fromSwap && !GetNonemptyPages().Contains(currentShownPageIndex))  // if this page is now empty after the send, create a new window for convenience
+            bool currentPageHasAnyWindows = Application.Current.Windows
+                .OfType<MainWindow>()
+                .Any(w => w.windowPageIndex == currentShownPageIndex);
+            if (!fromSwap && !currentPageHasAnyWindows)
             {
                 var freshWindow = new MainWindow("");
                 freshWindow.Show();
