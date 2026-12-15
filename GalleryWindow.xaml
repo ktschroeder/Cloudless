@@ -37,9 +37,32 @@
             <!-- Content -->
             <DockPanel Margin="12">
 
-                <WrapPanel DockPanel.Dock="Top"
-                           VerticalAlignment="Center"
+                <DockPanel DockPanel.Dock="Top"
+                           LastChildFill="True"
                            Margin="0,0,0,8">
+                    <StackPanel DockPanel.Dock="Right"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="Sort order:"
+                                   Width="72"
+                                   TextAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SecondaryForeground}"
+                                   Margin="0,0,6,0"/>
+                        <ComboBox x:Name="SortOrderComboBox"
+                                  Width="212"
+                                  Height="26"
+                                  VerticalAlignment="Center"
+                                  ToolTip="Sort gallery items"
+                                  SelectionChanged="SortOrderComboBox_SelectionChanged">
+                            <ComboBoxItem x:Name="DefaultSortOrderItem" Content="Default" Tag="Default" IsSelected="True"/>
+                            <ComboBoxItem Content="Default (reverse)" Tag="DefaultDescending"/>
+                            <ComboBoxItem Content="Filename (ascending)" Tag="Filename"/>
+                            <ComboBoxItem Content="Filename (descending)" Tag="FilenameDescending"/>
+                            <ComboBoxItem Content="Modified (ascending)" Tag="ModifiedOn"/>
+                            <ComboBoxItem Content="Modified (descending)" Tag="ModifiedOnDescending"/>
+                        </ComboBox>
+                    </StackPanel>
                     <WrapPanel x:Name="SelectionActionsPanel"
                                VerticalAlignment="Center"
                                Margin="0">
@@ -48,7 +71,7 @@
                                    Foreground="{DynamicResource SecondaryForeground}"
                                    Margin="0,0,10,0"/>
                     </WrapPanel>
-                </WrapPanel>
+                </DockPanel>
 
                 <!-- Bottom Close Button -->
                 <StackPanel DockPanel.Dock="Bottom"

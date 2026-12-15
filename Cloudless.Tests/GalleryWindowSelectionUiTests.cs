@@ -40,6 +40,41 @@ public sealed class GalleryWindowSelectionUiTests
     }
 
     [Fact]
+    public void SortOrderSelectionIsRestoredAcrossGalleryWindows()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            GalleryWindow? firstGallery = null;
+            GalleryWindow? secondGallery = null;
+            try
+            {
+                firstGallery = new GalleryWindow(new[] { "c.jpg", "a.jpg", "b.jpg" });
+                var sortOrderComboBox = GetField<ComboBox>(firstGallery, "SortOrderComboBox");
+                sortOrderComboBox.SelectedItem = sortOrderComboBox.Items
+                    .OfType<ComboBoxItem>()
+                    .Single(item => Equals(item.Tag, MediaSortOrder.Filename.ToString()));
+
+                secondGallery = new GalleryWindow(new[] { "z.jpg", "a.jpg" });
+                Assert.Equal(new[] { "a.jpg", "z.jpg" }, secondGallery.GalleryImages.Select(item => item.FilePath));
+            }
+            finally
+            {
+                if (firstGallery != null)
+                {
+                    var sortOrderComboBox = GetField<ComboBox>(firstGallery, "SortOrderComboBox");
+                    sortOrderComboBox.SelectedItem = sortOrderComboBox.Items
+                        .OfType<ComboBoxItem>()
+                        .Single(item => Equals(item.Tag, MediaSortOrder.Default.ToString()));
+                }
+                secondGallery?.Close();
+                firstGallery?.Close();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
     public void SortingChangesGalleryOrderWithoutLosingSelectedItems()
     {
         RunOnStaThread(() =>

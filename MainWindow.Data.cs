@@ -1421,7 +1421,10 @@ namespace Cloudless
             var reversedBookmarks = new List<string>(bookmarks);
             reversedBookmarks.Reverse();
 
-            var win = new GalleryWindow(reversedBookmarks, title: $"Bookmarks Gallery ({bookmarks.Count} bookmarks)");
+            var win = new GalleryWindow(
+                reversedBookmarks,
+                title: $"Bookmarks Gallery ({bookmarks.Count} bookmarks)",
+                defaultSortLabel: "Default: bookmark order");
             win.Owner = this;
             win.WindowStartupLocation = WindowStartupLocation.CenterOwner;
             win.Show();

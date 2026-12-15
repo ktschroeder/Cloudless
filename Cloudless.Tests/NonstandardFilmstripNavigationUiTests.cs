@@ -1,6 +1,7 @@
 using System.IO;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using Xunit;
 
@@ -10,6 +11,75 @@ namespace Cloudless.Tests;
 [Trait("Category", "InteractiveUI")]
 public sealed class NonstandardFilmstripNavigationUiTests
 {
+    [Fact]
+    public void SendingSortedGalleryToFilmstripPreservesDisplayedOrder()
+    {
+        RunOnStaThread(() =>
+        {
+            ResetWpfApplicationSingletonForTestIsolation();
+            App.SuppressStartupForUiTests = true;
+            var app = new App();
+            app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ThemeManager.ApplyThemeGlobalResources("Dark");
+
+            var settings = Cloudless.Properties.Settings.Default;
+            int originalCurrentPage = settings.CurrentPage;
+            string[] originalHistory = settings.CommandHistory?.Cast<string>().ToArray() ?? Array.Empty<string>();
+            string recentFilesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cloudless", "recent_files.json");
+            byte[]? originalRecentFiles = File.Exists(recentFilesPath) ? File.ReadAllBytes(recentFilesPath) : null;
+            MainWindow? window = null;
+            GalleryWindow? gallery = null;
+
+            try
+            {
+                settings.CurrentPage = 1;
+                window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                window.Show();
+
+                gallery = new GalleryWindow(new[] { "a.jpg", "c.jpg", "b.jpg" }) { Owner = window };
+                var sortOrderComboBox = (ComboBox)typeof(GalleryWindow)
+                    .GetField("SortOrderComboBox", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!
+                    .GetValue(gallery)!;
+                sortOrderComboBox.SelectedItem = sortOrderComboBox.Items
+                    .OfType<ComboBoxItem>()
+                    .Single(item => Equals(item.Tag, MediaSortOrder.FilenameDescending.ToString()));
+
+                typeof(GalleryWindow).GetMethod("FilmstripButton_Click", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(gallery, new object[] { new Button(), new RoutedEventArgs() });
+
+                string[] filmstripImages = (string[])typeof(MainWindow)
+                    .GetField("_filmStripImages", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .GetValue(window)!;
+                Assert.Equal(new[] { "c.jpg", "b.jpg", "a.jpg" }, filmstripImages);
+            }
+            finally
+            {
+                if (gallery != null)
+                {
+                    var sortOrderComboBox = (ComboBox)typeof(GalleryWindow)
+                        .GetField("SortOrderComboBox", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!
+                        .GetValue(gallery)!;
+                    sortOrderComboBox.SelectedItem = sortOrderComboBox.Items
+                        .OfType<ComboBoxItem>()
+                        .Single(item => Equals(item.Tag, MediaSortOrder.Default.ToString()));
+                }
+
+                foreach (Window openWindow in app.Windows.OfType<Window>().ToArray())
+                    openWindow.Close();
+                settings.CurrentPage = originalCurrentPage;
+                var restoredHistory = new System.Collections.Specialized.StringCollection();
+                restoredHistory.AddRange(originalHistory);
+                settings.CommandHistory = restoredHistory;
+                settings.Save();
+                RestoreFile(recentFilesPath, originalRecentFiles);
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
+            }
+        });
+    }
+
     [Fact]
     public void DoubleClickOnThumbnailRaisesOpenRequest()
     {

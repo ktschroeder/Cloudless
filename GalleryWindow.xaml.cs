@@ -82,15 +82,22 @@ namespace Cloudless
 
     public partial class GalleryWindow : Window
     {
+        private static MediaSortOrder _sessionSortOrder = MediaSortOrder.Default;
         private readonly SemaphoreSlim _thumbnailLoadSemaphore = new(2);
         private int _selectionAnchorIndex = -1;
         private int _keyboardFocusIndex = -1;
+        private bool _updatingSortOrderSelection;
+        private bool _galleryInitialized;
         private GalleryItem[] _defaultGalleryItems = Array.Empty<GalleryItem>();
 
         public ObservableCollection<GalleryItem> GalleryImages { get; } = new();
         public string? PreviewWorkspace;
 
-        public GalleryWindow(IEnumerable<string> galleryFiles, string title = "Image Gallery", string? workspaceName = null)
+        public GalleryWindow(
+            IEnumerable<string> galleryFiles,
+            string title = "Image Gallery",
+            string? workspaceName = null,
+            string defaultSortLabel = "Default")
         {
             InitializeComponent();
             SecondaryWindowOpacity.Apply(this);
@@ -98,6 +105,7 @@ namespace Cloudless
 
             Title = title;
             TitleText.Text = title;
+            DefaultSortOrderItem.Content = defaultSortLabel;
 
             foreach (var file in galleryFiles)
             {
@@ -108,6 +116,9 @@ namespace Cloudless
                 });
             }
             _defaultGalleryItems = GalleryImages.ToArray();
+            _galleryInitialized = true;
+            if (_sessionSortOrder != MediaSortOrder.Default)
+                _ = SortGalleryAsync(_sessionSortOrder);
 
             AddWorkspaceButtons(!string.IsNullOrEmpty(workspaceName));
             PreviewWorkspace = workspaceName;
@@ -145,7 +156,7 @@ namespace Cloudless
             if (Owner is MainWindow mw)
             {
                 mw.OpenFilmStrip();
-                mw.NonstandardPopulateFilmStrip(GalleryImages.Select(i => i.FilePath)?.ToArray() ?? Array.Empty<string>());
+                mw.NonstandardPopulateFilmStrip(GalleryImages.Select(i => i.FilePath).OfType<string>().ToArray());
             }
             Close();
         }
@@ -210,6 +221,12 @@ namespace Cloudless
                         Thumbnail = null  // placeholder, pending loading image. Could add an actual placeholder graphic if desired.
                     });
                 }
+
+                _defaultGalleryItems = GalleryImages.ToArray();
+                DefaultSortOrderItem.Content = "Default";
+                if (SortOrderComboBox.SelectedItem is ComboBoxItem { Tag: string sortOrderValue } &&
+                    Enum.TryParse(sortOrderValue, out MediaSortOrder sortOrder))
+                    await SortGalleryAsync(sortOrder);
 
                 PreviewWorkspace = workspaceName;
                 AddWorkspaceButtons(!string.IsNullOrEmpty(workspaceName));
@@ -528,10 +545,35 @@ namespace Cloudless
             foreach (GalleryItem item in sortedItems)
                 GalleryImages.Add(item);
 
+            _updatingSortOrderSelection = true;
+            try
+            {
+                SortOrderComboBox.SelectedItem = SortOrderComboBox.Items
+                    .OfType<ComboBoxItem>()
+                    .FirstOrDefault(item => string.Equals(item.Tag as string, sortOrder.ToString(), StringComparison.Ordinal));
+            }
+            finally
+            {
+                _updatingSortOrderSelection = false;
+            }
+
             _selectionAnchorIndex = -1;
             _keyboardFocusIndex = -1;
             UpdateSelectionUi();
             return Task.CompletedTask;
+        }
+
+        private void SortOrderComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_galleryInitialized || _updatingSortOrderSelection ||
+                SortOrderComboBox.SelectedItem is not ComboBoxItem { Tag: string sortOrderValue })
+                return;
+
+            if (Enum.TryParse(sortOrderValue, out MediaSortOrder sortOrder))
+            {
+                _sessionSortOrder = sortOrder;
+                _ = SortGalleryAsync(sortOrder);
+            }
         }
 
         private string[] GetSelectedFilePaths()

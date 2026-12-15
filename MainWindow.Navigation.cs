@@ -131,7 +131,10 @@ namespace Cloudless
 
         private void OpenRecentImagesWindow()
         {
-            var win = new GalleryWindow(recentFiles.Take(MaxRecentFilesInGallery), title: "Recent Images Gallery");
+            var win = new GalleryWindow(
+                recentFiles.Take(MaxRecentFilesInGallery),
+                title: "Recent Images Gallery",
+                defaultSortLabel: "Default: recency of opening");
             win.Owner = this;
             win.WindowStartupLocation = WindowStartupLocation.CenterOwner;
             win.Show();
