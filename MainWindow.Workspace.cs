@@ -15,6 +15,13 @@ namespace Cloudless
         private double? _opacityBeforeWorkspaceLoad;
         private bool _shutdownInProgress;
         private static readonly SemaphoreSlim WorkspaceDirectoryReadSlots = new(2);
+        private static readonly string[] ShutdownFarewellMessages =
+        {
+            "Take care!",
+            "Come back soon!",
+            "See you next time!",
+            "Have a good one!"
+        };
 
         private const int GWL_EXSTYLE = -20;
         private const int WS_EX_TOOLWINDOW = 0x00000080;
@@ -259,12 +266,14 @@ namespace Cloudless
             _shutdownInProgress = true;
             LoadingWindow? loadingWindow = null;
             bool shutdownStarted = false;
+            string farewellMessage = ShutdownFarewellMessages[Random.Shared.Next(ShutdownFarewellMessages.Length)];
+            string WithFarewell(string detail) => $"{detail}\n\n{farewellMessage}";
             try
             {
                 try
                 {
                     loadingWindow = new LoadingWindow();
-                    loadingWindow.SetMessage("Shutting down Cloudless...", "Saving undo snapshot...");
+                    loadingWindow.SetMessage("Shutting down Cloudless...", WithFarewell("Saving undo snapshot..."));
                     loadingWindow.Show();
                     await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Render);
                 }
@@ -293,13 +302,13 @@ namespace Cloudless
                 {
                     loadingWindow?.SetMessage(
                         "Shutting down Cloudless...",
-                        "Closing other windows...");
+                        WithFarewell("Closing other windows..."));
                     await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
                     foreach (var window in windowsToClose)
                         window.Close();
                 }
 
-                loadingWindow?.SetMessage("Shutting down Cloudless...", "Stopping background services...");
+                loadingWindow?.SetMessage("Shutting down Cloudless...", WithFarewell("Stopping background services..."));
                 await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
 
                 shutdownStarted = true;
