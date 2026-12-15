@@ -236,9 +236,13 @@ public sealed class ContextMenuUiTests
                 var revealItem = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Reveal Current Media in File Explorer");
                 var audioTrackMenu = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Audio Track");
                 var subtitleTrackMenu = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Subtitle Track");
+                var commonWorkspaceCommandsMenu = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Common workspace commands");
                 Assert.Contains("Toggle Comic Mode", moreItemHeaders);
                 Assert.Contains("Reveal Current Media in File Explorer", moreItemHeaders);
                 Assert.True(revealItem.IsEnabled);
+                Assert.Equal(
+                    new[] { "quicksave", "quickload", "ws origin load", "ws origin save", "ws undoload", "reset" },
+                    commonWorkspaceCommandsMenu.Items.OfType<MenuItem>().Select(item => item.Header?.ToString()));
                 Assert.Contains("Set Dimensions", moreItemHeaders);
                 Assert.Contains("Audio Track", moreItemHeaders);
                 Assert.Contains("Subtitle Track", moreItemHeaders);

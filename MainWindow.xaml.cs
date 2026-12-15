@@ -1295,6 +1295,23 @@ namespace Cloudless
             goHomeWorkspaceItem.Click += GoHomeWorkspace_Click;
             moreMenu.Items.Add(goHomeWorkspaceItem);
 
+            var commonWorkspaceCommandsMenu = new MenuItem { Header = "Common workspace commands" };
+            foreach (string command in new[]
+            {
+                "quicksave",
+                "quickload",
+                "ws origin load",
+                "ws origin save",
+                "ws undoload",
+                "reset"
+            })
+            {
+                var commandItem = new MenuItem { Header = command };
+                commandItem.Click += async (_, _) => await ExecuteCommand(command);
+                commonWorkspaceCommandsMenu.Items.Add(commandItem);
+            }
+            moreMenu.Items.Add(commonWorkspaceCommandsMenu);
+
             var recentCommandsMenu = new MenuItem { Header = "Recent commands" };
             recentCommandsMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
             recentCommandsMenu.Items.Add(new MenuItem { Header = "No Recent Commands", IsEnabled = false });
