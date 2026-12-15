@@ -180,6 +180,7 @@ namespace Cloudless.ReferenceData
                     new ReferenceItem("macro run [name]", "Run the custom command saved with name [name]"),
                     new ReferenceItem("macro delete [name]", "Delete the custom command saved with name [name]"),
                     new ReferenceItem("macro list", "List all saved custom commands"),
+                    new ReferenceItem("closeui", "Close all UI elements (secondary windows, filmstrip, command palette, etc.) owned by window, without closing main window"),
                 }),
             };
         }
