@@ -170,6 +170,7 @@ public sealed class ContextMenuUiTests
             var settings = Cloudless.Properties.Settings.Default;
             var originalCurrentPage = settings.CurrentPage;
             var originalDisplayMode = settings.DisplayMode;
+            var originalMoreMenuAtTop = settings.MoreMenuAtTopOfContextMenu;
             var recentFilesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cloudless", "recent_files.json");
             var originalRecentFiles = File.Exists(recentFilesPath) ? File.ReadAllBytes(recentFilesPath) : null;
             MainWindow? emptyWindow = null;
@@ -179,6 +180,7 @@ public sealed class ContextMenuUiTests
             {
                 settings.CurrentPage = 1;
                 settings.DisplayMode = "BestFit";
+                settings.MoreMenuAtTopOfContextMenu = true;
 
                 emptyWindow = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
                 emptyWindow.Show();
@@ -192,6 +194,11 @@ public sealed class ContextMenuUiTests
                 Assert.Equal(9, emptyZoomMenu.Items.Count);
                 Assert.False(emptyZoomMenu.IsEnabled);
                 var emptyMoreMenu = Assert.Single(emptyContextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "More...");
+                Assert.Equal(2, emptyContextMenu.Items.IndexOf(emptyMoreMenu));
+                Assert.Equal("Close", Assert.IsType<MenuItem>(emptyContextMenu.Items[4]).Header?.ToString());
+                Assert.Null(Assert.IsType<MenuItem>(emptyContextMenu.Items[3]).Header);
+                var emptyZenItem = Assert.Single(emptyContextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Zen");
+                Assert.Equal(emptyContextMenu.Items.Count - 1, emptyContextMenu.Items.IndexOf(emptyZenItem));
                 var emptyRevealItem = Assert.Single(emptyMoreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Reveal Current Media in File Explorer");
                 Assert.False(emptyRevealItem.IsEnabled);
                 Assert.False(Assert.Single(emptyMoreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Set Desktop Wallpaper").IsEnabled);
@@ -201,6 +208,8 @@ public sealed class ContextMenuUiTests
                 emptyContextMenu.IsOpen = false;
                 emptyWindow.Close();
                 emptyWindow = null;
+
+                settings.MoreMenuAtTopOfContextMenu = false;
 
                 var imagePath = Path.Combine(AppContext.BaseDirectory, "TestAssets", "img1-landscape.jpg");
                 imageWindow = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
@@ -232,6 +241,8 @@ public sealed class ContextMenuUiTests
                 Assert.Equal(contextMenu.Items.IndexOf(duplicateWindowItem) + 1, contextMenu.Items.IndexOf(newWindowItem));
 
                 var moreMenu = Assert.Single(contextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "More...");
+                Assert.Equal(contextMenu.Items.Count - 1, contextMenu.Items.IndexOf(moreMenu));
+                Assert.Null(Assert.IsType<MenuItem>(contextMenu.Items[contextMenu.Items.IndexOf(moreMenu) - 1]).Header);
                 var moreItemHeaders = moreMenu.Items.OfType<MenuItem>().Select(item => item.Header?.ToString()).ToArray();
                 var comicModeItem = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Comic Mode");
                 var alwaysOnTopItem = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Always on Top");
@@ -297,6 +308,7 @@ public sealed class ContextMenuUiTests
                     window.Close();
                 settings.CurrentPage = originalCurrentPage;
                 settings.DisplayMode = originalDisplayMode;
+                settings.MoreMenuAtTopOfContextMenu = originalMoreMenuAtTop;
                 settings.Save();
                 app.Shutdown();
                 App.SuppressStartupForUiTests = false;

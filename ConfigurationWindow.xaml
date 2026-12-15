@@ -270,6 +270,10 @@ Content="When clicking a thumbnail in the filmstrip, open it in a new window" Ma
     Content="Hide workspace windows until loading completes (keep the loading overlay visible)"
     Margin="0,2"/>
 
+                                <CheckBox x:Name="MoreMenuAtTopOfContextMenuCheckbox"
+    Content="Place the More... entry at the top of the context menu"
+    Margin="0,2"/>
+
                             </StackPanel>
                         </TabItem>
                     </TabControl>

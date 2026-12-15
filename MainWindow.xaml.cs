@@ -1118,6 +1118,15 @@ namespace Cloudless
             // Keep only the primary separator after the title to match original layout
             cm.Items.Add(CreateFullWidthSeparator());
 
+            var moreMenu = new MenuItem { Header = "More..." };
+            moreMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
+            bool moreMenuAtTop = Cloudless.Properties.Settings.Default.MoreMenuAtTopOfContextMenu;
+            if (moreMenuAtTop)
+            {
+                cm.Items.Add(moreMenu);
+                cm.Items.Add(CreateFullWidthSeparator());
+            }
+
             var closeItem = new MenuItem { Header = "Close" };
             closeItem.Click += Exit_Click;
             cm.Items.Add(closeItem);
@@ -1207,10 +1216,11 @@ namespace Cloudless
             zenItem.Click += Zen_Click;
             cm.Items.Add(zenItem);
 
-            cm.Items.Add(CreateFullWidthSeparator());
-
-            var moreMenu = new MenuItem { Header = "More..." };
-            moreMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
+            if (!moreMenuAtTop)
+            {
+                cm.Items.Add(CreateFullWidthSeparator());
+                cm.Items.Add(moreMenu);
+            }
 
             var wallpaperMenu = new MenuItem { Header = "Set Desktop Wallpaper" };
             wallpaperMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
@@ -1343,8 +1353,6 @@ namespace Cloudless
             var shutdownItem = new MenuItem { Header = "Shutdown Cloudless" };
             shutdownItem.Click += MoreShutdownCloudless_Click;
             moreMenu.Items.Add(shutdownItem);
-
-            cm.Items.Add(moreMenu);
 
             // Ensure dynamic foreground/background via resource references where appropriate
             cm.SetResourceReference(Control.BackgroundProperty, "SecondaryBackground");

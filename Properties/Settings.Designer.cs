@@ -364,6 +364,18 @@ namespace Cloudless.Properties {
                 this["HideWorkspaceWindowsDuringLoad"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool MoreMenuAtTopOfContextMenu {
+            get {
+                return ((bool)(this["MoreMenuAtTopOfContextMenu"]));
+            }
+            set {
+                this["MoreMenuAtTopOfContextMenu"] = value;
+            }
+        }
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]

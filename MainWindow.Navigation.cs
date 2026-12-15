@@ -102,6 +102,7 @@ namespace Cloudless
             settings.DisableMouseWheelDirectoryNavigation = configurationWindow.DisableMouseWheelDirectoryNavigation;
             settings.DisablePageTurnNumeralOverlay = configurationWindow.DisablePageTurnNumeralOverlay;
             settings.HideWorkspaceWindowsDuringLoad = configurationWindow.HideWorkspaceWindowsDuringLoad;
+            settings.MoreMenuAtTopOfContextMenu = configurationWindow.MoreMenuAtTopOfContextMenu;
             settings.FilmStripCloseAfterward = configurationWindow.FilmStripCloseAfterward;
             settings.FilmStripOpenImageInNewWindow = configurationWindow.FilmStripOpenImageInNewWindow;
             settings.StartVideosMuted = configurationWindow.StartVideosMuted;
@@ -121,6 +122,7 @@ namespace Cloudless
                     {
                         mainWindow.EnforceConfiguredVideoVolumeLimit();
                         mainWindow.RefreshAutomaticSubtitleTrackSelection();
+                        mainWindow.RebuildImageContextMenu();
                     }
                 }
             }

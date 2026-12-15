@@ -50,6 +50,7 @@ namespace Cloudless
         public bool DisableMouseWheelDirectoryNavigation { get; private set; }
         public bool DisablePageTurnNumeralOverlay { get; private set; }
         public bool HideWorkspaceWindowsDuringLoad { get; private set; }
+        public bool MoreMenuAtTopOfContextMenu { get; private set; }
         public bool FilmStripCloseAfterward { get; private set; }
         public bool FilmStripOpenImageInNewWindow { get; private set; }
         public bool StartVideosMuted { get; private set; }
@@ -145,6 +146,9 @@ namespace Cloudless
 
             HideWorkspaceWindowsDuringLoad = Cloudless.Properties.Settings.Default.HideWorkspaceWindowsDuringLoad;
             HideWorkspaceWindowsDuringLoadCheckbox.IsChecked = HideWorkspaceWindowsDuringLoad;
+
+            MoreMenuAtTopOfContextMenu = Cloudless.Properties.Settings.Default.MoreMenuAtTopOfContextMenu;
+            MoreMenuAtTopOfContextMenuCheckbox.IsChecked = MoreMenuAtTopOfContextMenu;
 
             var currentFilmStripCloseAfterward = Cloudless.Properties.Settings.Default.FilmStripCloseAfterward;
             FilmStripCloseAfterwardCheckbox.IsChecked = currentFilmStripCloseAfterward;
@@ -451,6 +455,7 @@ namespace Cloudless
             DisableMouseWheelDirectoryNavigation = DisableMouseWheelDirectoryNavigationCheckbox.IsChecked ?? false;
             DisablePageTurnNumeralOverlay = DisablePageTurnNumeralOverlayCheckbox.IsChecked ?? false;
             HideWorkspaceWindowsDuringLoad = HideWorkspaceWindowsDuringLoadCheckbox.IsChecked ?? false;
+            MoreMenuAtTopOfContextMenu = MoreMenuAtTopOfContextMenuCheckbox.IsChecked ?? false;
             FilmStripCloseAfterward = FilmStripCloseAfterwardCheckbox.IsChecked ?? false;
             FilmStripOpenImageInNewWindow = FilmStripOpenImageInNewWindowCheckbox.IsChecked ?? false;
             StartVideosMuted = StartVideosMutedCheckbox.IsChecked ?? false;
