@@ -50,7 +50,7 @@ namespace Cloudless
         private void FilmStripWindow_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
             if (_control.IsPointerOverOptions)
-                _control.ScrollOptionsByOffset(-e.Delta);
+                _control.ScrollOptionsByOffset(-e.Delta * 0.25);
             else
                 _control.ScrollByOffset(-e.Delta);
             e.Handled = true;
@@ -111,10 +111,17 @@ namespace Cloudless
             }
         }
 
-        public System.Threading.Tasks.Task PopulateAsync(string[] files, int currentIndex, PreloadManager? preload, Func<string, bool>? isBookmarked = null)
+        public System.Threading.Tasks.Task PopulateAsync(
+            string[] files,
+            int currentIndex,
+            PreloadManager? preload,
+            Func<string, bool>? isBookmarked = null,
+            string? currentImagePath = null)
         {
-            return _control.PopulateAsync(files, currentIndex, preload, isBookmarked);
+            return _control.PopulateAsync(files, currentIndex, preload, isBookmarked, currentImagePath);
         }
+
+        public void SetCurrentImagePath(string? path) => _control.SetCurrentImagePath(path);
 
         public void RefreshBookmarkIndicators(Func<string, bool> isBookmarked) => _control.RefreshBookmarkIndicators(isBookmarked);
 

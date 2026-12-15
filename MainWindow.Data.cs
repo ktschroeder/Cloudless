@@ -359,7 +359,7 @@ namespace Cloudless
                 }
 
                 if (!NonstandardFilmstrip)  // we want to leave the contents sent to the filmstrip in scenarios like viewing the bookmarks gallery.
-                    RefreshFilmStrip();
+                    RefreshFilmStrip(selectedImagePath);
 
                 await DisplayImage(currentImageIndex, openedThroughApp);
             }
@@ -407,6 +407,7 @@ namespace Cloudless
                 var uri = new Uri(imageFiles[index]);
 
                 currentlyDisplayedImagePath = uri.LocalPath;
+                _filmStripWindow?.SetCurrentImagePath(currentlyDisplayedImagePath);
 
                 ResetCustomVideoLoop();
 

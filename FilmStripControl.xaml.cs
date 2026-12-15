@@ -28,6 +28,7 @@ namespace Cloudless
         private readonly Dictionary<Border, Border> _selectionIndicators = new();
         private readonly List<(string FilePath, System.Windows.Shapes.Path Indicator)> _bookmarkIndicators = new();
         private Func<string, bool>? _isBookmarked;
+        private string? _currentImagePath;
         private string[] _defaultFilePaths = Array.Empty<string>();
         private PreloadManager? _preloadManager;
         private int _currentIndex;
@@ -62,9 +63,13 @@ namespace Cloudless
         }
 
         private bool _isResizing = false;
+        private static readonly Brush CurrentImageIndicatorBrush = new SolidColorBrush(Color.FromRgb(255, 196, 0));
         private double _startMouseY = 0;
         private double _startWindowTop = 0;
         private double _startWindowHeight = 0;
+        private ScrollViewer? _dragScrollViewer;
+        private readonly FilmStripHorizontalDragGesture _horizontalDragGesture = new(
+            SystemParameters.MinimumHorizontalDragDistance);
 
         private void UpdateCheckboxesFromSettings()
         {
@@ -230,6 +235,9 @@ namespace Cloudless
             var sv = this.FindName("PART_ScrollViewer") as ScrollViewer;
             if (sv != null)
             {
+                sv.PreviewMouseLeftButtonDown += ScrollViewer_PreviewMouseLeftButtonDown;
+                sv.PreviewMouseMove += ScrollViewer_PreviewMouseMove;
+                sv.PreviewMouseLeftButtonUp += ScrollViewer_PreviewMouseLeftButtonUp;
                 sv.ScrollChanged += (s, ev) =>
                 {
                     UpdateOverflowIndicators();
@@ -238,6 +246,49 @@ namespace Cloudless
                 };
             }
 
+            PART_OptionsScrollViewer.PreviewMouseLeftButtonDown += ScrollViewer_PreviewMouseLeftButtonDown;
+            PART_OptionsScrollViewer.PreviewMouseMove += ScrollViewer_PreviewMouseMove;
+            PART_OptionsScrollViewer.PreviewMouseLeftButtonUp += ScrollViewer_PreviewMouseLeftButtonUp;
+
+        }
+
+        private void ScrollViewer_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is not ScrollViewer scrollViewer || e.ChangedButton != MouseButton.Left)
+                return;
+
+            _dragScrollViewer = scrollViewer;
+            _horizontalDragGesture.Begin(e.GetPosition(scrollViewer), scrollViewer.HorizontalOffset);
+        }
+
+        private void ScrollViewer_PreviewMouseMove(object sender, MouseEventArgs e)
+        {
+            if (_dragScrollViewer is not { } scrollViewer || e.LeftButton != MouseButtonState.Pressed)
+                return;
+
+            bool wasDragging = _horizontalDragGesture.IsDragging;
+            if (_horizontalDragGesture.TryUpdate(e.GetPosition(scrollViewer), e.LeftButton == MouseButtonState.Pressed, out double targetOffset))
+            {
+                if (!wasDragging)
+                    Mouse.Capture(scrollViewer);
+                scrollViewer.ScrollToHorizontalOffset(targetOffset);
+                e.Handled = true;
+            }
+        }
+
+        private void ScrollViewer_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_dragScrollViewer == null)
+                return;
+
+            if (_horizontalDragGesture.Complete())
+            {
+                e.Handled = true;
+                if (Mouse.Captured == _dragScrollViewer)
+                    Mouse.Capture(null);
+            }
+
+            _dragScrollViewer = null;
         }
 
         private void Drag_MouseLeftButtonDown(object? sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -307,11 +358,17 @@ namespace Cloudless
             this.Visibility = Visibility.Collapsed;
         }
 
-        internal Task PopulateAsync(string[] files, int currentIndex, PreloadManager? preload, Func<string, bool>? isBookmarked = null)
+        internal Task PopulateAsync(
+            string[] files,
+            int currentIndex,
+            PreloadManager? preload,
+            Func<string, bool>? isBookmarked = null,
+            string? currentImagePath = null)
         {
             _defaultFilePaths = files?.ToArray() ?? Array.Empty<string>();
             _preloadManager = preload;
             _currentIndex = currentIndex;
+            SetCurrentImagePath(currentImagePath);
             return PopulateSortedAsync(
                 MediaFileSorter.Sort(_defaultFilePaths, path => path, _sortOrder),
                 currentIndex,
@@ -330,6 +387,16 @@ namespace Cloudless
                 _isBookmarked,
                 preserveSelection: true);
         }
+
+        internal void SetCurrentImagePath(string? path)
+        {
+            _currentImagePath = path;
+            foreach (Border border in PART_Panel.Children.OfType<Border>())
+                border.BorderBrush = IsCurrentImage(border.Tag as string) ? CurrentImageIndicatorBrush : Brushes.Transparent;
+        }
+
+        private bool IsCurrentImage(string? path) =>
+            path != null && string.Equals(path, _currentImagePath, StringComparison.OrdinalIgnoreCase);
 
         private async Task PopulateSortedAsync(string[] files, int currentIndex, PreloadManager? preload, Func<string, bool>? isBookmarked = null, bool preserveSelection = false)
         {
@@ -390,6 +457,7 @@ namespace Cloudless
                     Width = thumbWidth,
                     Height = thumbHeight,
                     BorderThickness = new Thickness(3),
+                    BorderBrush = IsCurrentImage(path) ? CurrentImageIndicatorBrush : Brushes.Transparent,
                     Margin = new Thickness(6),
                     Background = new SolidColorBrush(Color.FromArgb(12, 255, 255, 255)),
                     CornerRadius = new CornerRadius(6),
@@ -464,16 +532,16 @@ namespace Cloudless
                 if (AnimatedImageDetector.IsSupportedAnimatedImagePath(path))
                     _ = SetAnimatedOverlayAsync(path, animatedOverlay, cancellationToken);
 
-                border.MouseLeftButtonDown += (s, e) =>
+                int clickCountOnMouseDown = 0;
+                border.MouseLeftButtonDown += (_, e) => clickCountOnMouseDown = e.ClickCount;
+                border.MouseLeftButtonUp += (s, e) =>
                 {
-                    if (e.ClickCount >= 2)
-                    {
-                        bool openNew = PART_OpenInNewWindow.IsChecked == true;
-                        ThumbnailClicked?.Invoke(path, openNew);
+                    if (e.ChangedButton != MouseButton.Left || clickCountOnMouseDown == 0)
                         return;
-                    }
 
-                    SelectFile(path, Keyboard.Modifiers);
+                    int clickCount = clickCountOnMouseDown;
+                    clickCountOnMouseDown = 0;
+                    HandleThumbnailClick(path, clickCount);
                     e.Handled = true;
                 };
                 border.ContextMenu = BulkTagContextMenu.Create(
@@ -503,6 +571,7 @@ namespace Cloudless
                 {
                     src = cached;
                 }
+
                 else
                 {
                     string ext = Path.GetExtension(path)?.ToLowerInvariant() ?? "";
@@ -612,6 +681,18 @@ namespace Cloudless
                 UpdateOverflowIndicators();
                 UpdateSelectionUi();
             }
+        }
+
+        internal void HandleThumbnailClick(string path, int clickCount)
+        {
+            if (clickCount >= 2)
+            {
+                bool openNew = PART_OpenInNewWindow.IsChecked == true;
+                ThumbnailClicked?.Invoke(path, openNew);
+                return;
+            }
+
+            SelectFile(path, Keyboard.Modifiers);
         }
 
         private static BitmapSource CreateIndependentThumbnailSource(BitmapSource source, int maxWidth, int maxHeight)

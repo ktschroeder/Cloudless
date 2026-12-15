@@ -20,12 +20,17 @@ namespace Cloudless
         }
 
         // Refresh the film strip contents if visible. Safe to call from other parts of MainWindow.
-        public void RefreshFilmStrip()
+        public void RefreshFilmStrip(string? currentPath = null)
         {
             if (_filmStripWindow != null && _filmStripWindow.IsVisible)
             {
                 var files = imageFiles ?? Array.Empty<string>();
-                _ = _filmStripWindow.PopulateAsync(files, currentImageIndex, _preloadManager, IsFileBookmarked);
+                _ = _filmStripWindow.PopulateAsync(
+                    files,
+                    currentImageIndex,
+                    _preloadManager,
+                    IsFileBookmarked,
+                    currentPath ?? currentlyDisplayedImagePath);
             }
         }
 
@@ -117,7 +122,12 @@ namespace Cloudless
                         NonstandardFilmstrip = false;
                     }
 
-                    _ = _filmStripWindow.PopulateAsync(_filmStripImages, currentImageIndex, _preloadManager, IsFileBookmarked);
+                    _ = _filmStripWindow.PopulateAsync(
+                        _filmStripImages,
+                        currentImageIndex,
+                        _preloadManager,
+                        IsFileBookmarked,
+                        currentlyDisplayedImagePath);
 
                     // If using retained contents, mark the checkbox as checked immediately
                     if (isUsingRetainedContents)
@@ -228,7 +238,12 @@ namespace Cloudless
             _filmStripImages = files;
             // Any nonstandard (explicit) population overrides retained contents in this window
             ClearFilmstripRetainCheckbox();
-            _ = _filmStripWindow.PopulateAsync(_filmStripImages, currentImageIndex, _preloadManager, IsFileBookmarked);
+            _ = _filmStripWindow.PopulateAsync(
+                _filmStripImages,
+                currentImageIndex,
+                _preloadManager,
+                IsFileBookmarked,
+                currentlyDisplayedImagePath);
         }
 
         internal Task SendSelectedMediaToFilmStripAsync(IReadOnlyList<string> filePaths)

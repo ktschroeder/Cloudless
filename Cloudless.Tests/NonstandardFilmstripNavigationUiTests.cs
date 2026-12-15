@@ -11,6 +11,43 @@ namespace Cloudless.Tests;
 public sealed class NonstandardFilmstripNavigationUiTests
 {
     [Fact]
+    public void DoubleClickOnThumbnailRaisesOpenRequest()
+    {
+        RunOnStaThread(() =>
+        {
+            ResetWpfApplicationSingletonForTestIsolation();
+            App.SuppressStartupForUiTests = true;
+            var app = new App();
+            app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ThemeManager.ApplyThemeGlobalResources("Dark");
+
+            try
+            {
+                var control = new FilmStripControl();
+                string? openedPath = null;
+                bool openInNewWindow = false;
+                control.ThumbnailClicked += (path, openNew) =>
+                {
+                    openedPath = path;
+                    openInNewWindow = openNew;
+                };
+
+                control.HandleThumbnailClick("filmstrip-item.mp4", clickCount: 2);
+
+                Assert.Equal("filmstrip-item.mp4", openedPath);
+                Assert.Equal(control.OpenSelectedFilesInNewWindows, openInNewWindow);
+            }
+            finally
+            {
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
+            }
+        });
+    }
+
+    [Fact]
     public void ArrowNavigationLoadsAndWrapsThroughExplicitFilmstripContents()
     {
         RunOnStaThread(() =>
