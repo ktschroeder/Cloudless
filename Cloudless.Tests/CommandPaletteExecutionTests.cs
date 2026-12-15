@@ -53,6 +53,12 @@ public class CommandPaletteExecutionTests
             {
                 Cloudless.Properties.Settings.Default.MaxVideoVolume = 100;
                 window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                window.ExecuteCommand("pfk off").GetAwaiter().GetResult();
+                Assert.Equal("Position from keys is off.", window.LastMessage);
+                window.ExecuteCommand("positionfromkeys").GetAwaiter().GetResult();
+                Assert.Equal("Position from keys is off.", window.LastMessage);
+                window.ExecuteCommand("pfk on").GetAwaiter().GetResult();
+                Assert.Equal("Position from keys is on.", window.LastMessage);
                 int galleryCountBeforeInvalidPreview = Application.Current.Windows.OfType<GalleryWindow>().Count();
                 window.ExecuteCommand("fs p").GetAwaiter().GetResult();
                 Assert.Equal("A workspace name is required for a filmstrip preview.", window.LastMessage);
@@ -691,6 +697,7 @@ public class CommandPaletteExecutionTests
                     File.Delete(macroPath);
                 if (tagForCleanup != null)
                     TagManager.Instance.DestroyTag(tagForCleanup);
+                window?.ExecuteCommand("pfk off").GetAwaiter().GetResult();
                 window?.Close();
                 if (navigationImagesDirectory != null && Directory.Exists(navigationImagesDirectory))
                     Directory.Delete(navigationImagesDirectory, recursive: true);

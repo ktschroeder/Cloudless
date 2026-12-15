@@ -61,6 +61,9 @@ internal static class CommandSyntaxCatalog
     private static readonly CommandToken InputDisplayRoot = CommandToken.Literal("command", "showinput", "si");
     private static readonly CommandToken InputDisplayOn = CommandToken.Literal("mode", "on");
     private static readonly CommandToken InputDisplayOff = CommandToken.Literal("mode", "off");
+    private static readonly CommandToken PositionFromKeysRoot = CommandToken.Literal("command", "positionfromkeys", "pfk");
+    private static readonly CommandToken PositionFromKeysValue = CommandToken.LiteralOptions(
+        "state", "on/off", new LiteralValue("on"), new LiteralValue("off"));
     private static readonly CommandToken MouseModeRoot = CommandToken.Literal("command", "mousemode", "mm");
     private static readonly CommandToken MouseModeValue = CommandToken.ArgumentWithAliases(
         "mode",
@@ -830,6 +833,12 @@ internal static class CommandSyntaxCatalog
             new CommandForm("input-display-off", "Hide the global keyboard and mouse input display.", InputDisplayRoot, InputDisplayOff)
         };
 
+        var positionFromKeysForms = new[]
+        {
+            new CommandForm("position-from-keys-query", "Show whether directional-key window movement is enabled.", PositionFromKeysRoot),
+            new CommandForm("position-from-keys-set", "Enable or disable directional-key window movement.", PositionFromKeysRoot, PositionFromKeysValue)
+        };
+
         var reverseImageSearchForms = new[]
         {
             new CommandForm("reverse-image-search", "Search Google using the current image.", ReverseSearchRoot),
@@ -1038,6 +1047,10 @@ internal static class CommandSyntaxCatalog
                 "input-display",
                 "Usage: showinput|si [on|off]",
                 inputDisplayForms),
+            new CommandDefinition(
+                "position-from-keys",
+                "Usage: positionfromkeys|pfk [on|off]",
+                positionFromKeysForms),
             new CommandDefinition(
                 "reverse-image-search",
                 "Usage: ris [service] (google, bing, yandex, tineye, or saucenao)",

@@ -33,6 +33,7 @@ namespace Cloudless.ReferenceData
                     new ReferenceItem("'allow overlap' | 'ao'", "Opt this window out of collision avoidance with other opted-in windows, and bounds of display."),
                     new ReferenceItem("help | h", "Open command palette reference window"),
                     new ReferenceItem("showinput | si [on|off]", "Toggle or explicitly control a click-through desktop overlay showing keyboard and left/center/right mouse input."),
+                    new ReferenceItem("positionfromkeys | pfk [on|off]", "Show or set whether unmodified WASD and arrow keys move the focused window; initial presses move 1 pixel and held repeats move 20 pixels."),
                     new ReferenceItem("mousemode | mm [mode or index]", "Set the mouse mode. Modes: normal, mouseexploration, selection, mousepaging, arrangement, annotation, spotlight, magnifier. Indexes 1-8 follow that order."),
                     new ReferenceItem("m all / others / sel / thispage", "Minimize all windows, all other windows, selected windows, or all windows on the currently shown page"),
                     new ReferenceItem("um all / others / sel / thispage", "Unminimize all windows, all other windows, selected windows, or all windows on the currently shown page"),

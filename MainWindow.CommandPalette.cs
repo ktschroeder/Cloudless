@@ -1414,6 +1414,21 @@ namespace Cloudless
                 return true;
             }
 
+            if (parsed.DefinitionId == "position-from-keys")
+            {
+                if (parsed.Operation == "position-from-keys-query")
+                {
+                    Message($"Position from keys is {(_positionFromKeysEnabled ? "on" : "off")}.");
+                }
+                else
+                {
+                    _positionFromKeysEnabled = parsed.GetArgument("state") == "on";
+                    Message($"Position from keys is {(_positionFromKeysEnabled ? "on" : "off")}.");
+                }
+
+                return true;
+            }
+
             if (parsed.DefinitionId == "reverse-image-search")
             {
                 await ReverseImageSearch(currentlyDisplayedImagePath, parsed.GetArgument("service") ?? "g");

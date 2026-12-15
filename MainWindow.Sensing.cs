@@ -1014,11 +1014,11 @@ namespace Cloudless
                 Mouse.Capture(null);
         }
 
-        public async Task SimulateKeyEvent(Key key, bool shift, bool control, bool alt)
+        public async Task SimulateKeyEvent(Key key, bool shift, bool control, bool alt, bool isRepeat = false)
         {
             bool markEndOfDuplication = control && !alt && !_duplicating && key == Key.D;
 
-            await ProcessKeyEvent(key, shift, control, alt);
+            await ProcessKeyEvent(key, shift, control, alt, isRepeat);
 
             if (markEndOfDuplication)
                 _duplicating = true;
@@ -1031,7 +1031,7 @@ namespace Cloudless
             bool alt = (modifiers & ModifierKeys.Alt) != 0;
             bool shift = (modifiers & ModifierKeys.Shift) != 0;
 
-            await SimulateKeyEvent(e.Key, shift, control, alt);
+            await SimulateKeyEvent(e.Key, shift, control, alt, e.IsRepeat);
         }
 
         private async void Window_KeyDown(object sender, KeyEventArgs e)
@@ -1059,7 +1059,7 @@ namespace Cloudless
                 key = e.SystemKey;
             }
 
-            await ProcessKeyEvent(key, shift, control, alt);
+            await ProcessKeyEvent(key, shift, control, alt, e.IsRepeat);
 
             if (markEndOfDuplication)
                 _duplicating = false;
@@ -1068,6 +1068,37 @@ namespace Cloudless
         }
 
         private bool _duplicating = false;  // TODO fix better; this is a band-aid for odd issue where hotkey D is recorded twice when duplicating specifically an open GIF.
+        private static bool _positionFromKeysEnabled;
+
+        internal static Vector? GetPositionFromKeysDelta(Key key) => key switch
+        {
+            Key.Left or Key.A => new Vector(-1, 0),
+            Key.Right or Key.D => new Vector(1, 0),
+            Key.Up or Key.W => new Vector(0, -1),
+            Key.Down or Key.S => new Vector(0, 1),
+            _ => null
+        };
+
+        internal static int GetKeyboardNudgeMultiplier(bool isRepeat) => isRepeat ? 20 : 1;
+
+        private void NudgeWindowFromKey(int dx, int dy, bool isRepeat)
+        {
+            if (MainWindow.LayoutLocked)
+            {
+                NotifyLayoutLockRestriction();
+                return;
+            }
+
+            int multiplier = GetKeyboardNudgeMultiplier(isRepeat);
+            try
+            {
+                NudgeWindow(dx * multiplier, dy * multiplier);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Nudge error: {ex.Message}");
+            }
+        }
 
         private static bool IsNumberKey(Key key) =>
             (key >= Key.D0 && key <= Key.D9) || (key >= Key.NumPad0 && key <= Key.NumPad9);
@@ -1087,7 +1118,7 @@ namespace Cloudless
             _ => key
         };
 
-        private async Task ProcessKeyEvent(Key key, bool shift, bool control, bool alt)
+        private async Task ProcessKeyEvent(Key key, bool shift, bool control, bool alt, bool isRepeat)
         {
             key = NormalizeNumberKey(key);
 
@@ -1105,14 +1136,9 @@ namespace Cloudless
                 return;
             }
 
-            // Ctrl+Alt+Shift + Arrow -> nudge window by 1 device-independent pixel
+            // Ctrl+Alt+Shift + Arrow -> nudge window by one pixel, or faster while held
             if (control && alt && shift && (key == Key.Left || key == Key.Right || key == Key.Up || key == Key.Down))
             {
-                if (MainWindow.LayoutLocked)
-                {
-                    NotifyLayoutLockRestriction();
-                    return;
-                }
                 int dx = 0, dy = 0;
                 switch (key)
                 {
@@ -1122,15 +1148,13 @@ namespace Cloudless
                     case Key.Down: dy = 1; break;
                 }
 
-                try
-                {
-                    NudgeWindow(dx, dy);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Nudge error: {ex.Message}");
-                }
+                NudgeWindowFromKey(dx, dy, isRepeat);
+                return;
+            }
 
+            if (_positionFromKeysEnabled && !shift && !control && !alt && GetPositionFromKeysDelta(key) is Vector directionDelta)
+            {
+                NudgeWindowFromKey((int)directionDelta.X, (int)directionDelta.Y, isRepeat);
                 return;
             }
 

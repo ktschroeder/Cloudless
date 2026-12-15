@@ -112,4 +112,29 @@ public sealed class MouseModeRadialWindowTests
 
         Assert.Null(selected);
     }
+
+    [Theory]
+    [InlineData(Key.Left, -1, 0)]
+    [InlineData(Key.A, -1, 0)]
+    [InlineData(Key.Right, 1, 0)]
+    [InlineData(Key.D, 1, 0)]
+    [InlineData(Key.Up, 0, -1)]
+    [InlineData(Key.W, 0, -1)]
+    [InlineData(Key.Down, 0, 1)]
+    [InlineData(Key.S, 0, 1)]
+    public void PositionFromKeysMapsWASDAndArrowKeys(Key key, int expectedX, int expectedY)
+    {
+        Vector? delta = MainWindow.GetPositionFromKeysDelta(key);
+
+        Assert.True(delta.HasValue);
+        Assert.Equal(new Vector(expectedX, expectedY), delta.Value);
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 20)]
+    public void KeyboardNudgeMultiplierIncreasesWhileHeld(bool isRepeat, int expected)
+    {
+        Assert.Equal(expected, MainWindow.GetKeyboardNudgeMultiplier(isRepeat));
+    }
 }
