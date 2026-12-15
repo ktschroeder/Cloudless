@@ -57,7 +57,7 @@ namespace Cloudless.ReferenceData
                 {
                     new ReferenceItem("Left-click and drag", "Draw/erase an annotation on the window."),
                     new ReferenceItem("Ctrl + left-click and drag", "Draw a straight line segment; add Shift to constrain it horizontally or vertically."),
-                    new ReferenceItem("Long-hold right-click", "Open annotation controls window to choose a color or size, use the eraser, clear annotations, or close the controls."),
+                    new ReferenceItem("Hold right-click + press left-click", "Open annotation controls window to choose a color or size, use the eraser, etc."),
                     new ReferenceItem("Ctrl Z", "Undo the last annotation action (draw/erase/clear)."),
                     new ReferenceItem("Ctrl Shift Z", "Redo the most recently undone annotation action (draw/erase/clear)."),
                 }, "Draw directly over the window. Annotations remain visible while using other mouse modes, but are lost once a window is closed."),
