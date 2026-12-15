@@ -13,6 +13,8 @@ internal sealed class AnnotationControlWindow : Window
     private readonly MainWindow _owner;
     private readonly AnnotationOverlayWindow _overlay;
     private readonly Button _eraserButton;
+    private readonly Button _undoButton;
+    private readonly Button _redoButton;
     private readonly Dictionary<Color, Button> _colorButtons = new();
     private readonly Ellipse _sizePreview;
     private Color _selectedColor;
@@ -23,7 +25,7 @@ internal sealed class AnnotationControlWindow : Window
         Owner = owner;
         _overlay = overlay;
         Title = "Annotations";
-        Width = 290;
+        Width = 380;
         SizeToContent = SizeToContent.Height;
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
@@ -60,10 +62,13 @@ internal sealed class AnnotationControlWindow : Window
         _selectedColor = _overlay.StrokeColor;
         WrapPanel colors = new() { Margin = new Thickness(0, 0, 0, 10) };
         AddColorButton(colors, Colors.Red);
-        AddColorButton(colors, Colors.DodgerBlue);
-        AddColorButton(colors, Colors.LimeGreen);
+        AddColorButton(colors, Colors.Orange);
         AddColorButton(colors, Colors.Yellow);
-        AddColorButton(colors, Colors.Magenta);
+        AddColorButton(colors, Colors.Green);
+        AddColorButton(colors, Colors.Blue);
+        AddColorButton(colors, Colors.Purple);
+        AddColorButton(colors, Colors.HotPink);
+        AddColorButton(colors, Colors.SaddleBrown);
         AddColorButton(colors, Colors.White);
         AddColorButton(colors, Colors.Black);
         UpdateColorButtonSelection();
@@ -160,14 +165,28 @@ internal sealed class AnnotationControlWindow : Window
         panel.Children.Add(sizeHeader);
         panel.Children.Add(size);
 
-        StackPanel actions = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        Grid actions = new();
+        actions.ColumnDefinitions.Add(new ColumnDefinition());
+        actions.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        StackPanel editActions = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
+        _undoButton = new() { Content = "Undo", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 8, 0), Width = 60 };
+        _undoButton.SetResourceReference(FrameworkElement.StyleProperty, "CloudlessButton");
+        _undoButton.Click += (_, _) => UndoAnnotation();
+        _redoButton = new() { Content = "Redo", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 8, 0), Width = 60 };
+        _redoButton.SetResourceReference(FrameworkElement.StyleProperty, "CloudlessButton");
+        _redoButton.Click += (_, _) => RedoAnnotation();
         Button clearButton = new() { Content = "Clear", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 8, 0), Width = 60 };
         clearButton.SetResourceReference(FrameworkElement.StyleProperty, "CloudlessButton");
         clearButton.Click += (_, _) => _overlay.ClearAnnotations();
         Button closeButton = new() { Content = "Close", Padding = new Thickness(10, 5, 10, 5), Width = 50 };
         closeButton.SetResourceReference(FrameworkElement.StyleProperty, "CloudlessPrimaryButton");
         closeButton.Click += (_, _) => Close();
-        actions.Children.Add(clearButton);
+        editActions.Children.Add(_undoButton);
+        editActions.Children.Add(_redoButton);
+        editActions.Children.Add(clearButton);
+        actions.Children.Add(editActions);
+        Grid.SetColumn(closeButton, 1);
+        closeButton.HorizontalAlignment = HorizontalAlignment.Right;
         actions.Children.Add(closeButton);
         panel.Children.Add(actions);
         windowContent.Children.Add(panel);
@@ -189,6 +208,9 @@ internal sealed class AnnotationControlWindow : Window
         contentRoot.Children.Add(windowBorder);
         Content = contentRoot;
         KeyDown += AnnotationControlWindow_KeyDown;
+        _overlay.HistoryAvailabilityChanged += Overlay_HistoryAvailabilityChanged;
+        Closed += (_, _) => _overlay.HistoryAvailabilityChanged -= Overlay_HistoryAvailabilityChanged;
+        RefreshHistoryButtons();
     }
 
     private void AnnotationControlWindow_KeyDown(object sender, KeyEventArgs e)
@@ -196,16 +218,36 @@ internal sealed class AnnotationControlWindow : Window
         ModifierKeys modifiers = Keyboard.Modifiers;
         if (e.Key == Key.Z && (modifiers & ModifierKeys.Control) != 0 && (modifiers & ModifierKeys.Alt) == 0)
         {
-            bool succeeded = (modifiers & ModifierKeys.Shift) != 0 ? _overlay.Redo() : _overlay.Undo();
-            if (!succeeded)
-                _owner.Message((modifiers & ModifierKeys.Shift) != 0
-                    ? "Nothing to redo in annotation history."
-                    : "Nothing to undo in annotation history.");
+            if ((modifiers & ModifierKeys.Shift) != 0)
+                RedoAnnotation();
+            else
+                UndoAnnotation();
+
             e.Handled = true;
             return;
         }
 
         WindowHelper.HandleKeyDown(this, e);
+    }
+
+    private void UndoAnnotation()
+    {
+        if (!_overlay.Undo())
+            _owner.Message("Nothing to undo in annotation history.");
+    }
+
+    private void RedoAnnotation()
+    {
+        if (!_overlay.Redo())
+            _owner.Message("Nothing to redo in annotation history.");
+    }
+
+    private void Overlay_HistoryAvailabilityChanged(object? sender, EventArgs e) => RefreshHistoryButtons();
+
+    private void RefreshHistoryButtons()
+    {
+        _undoButton.IsEnabled = _overlay.CanUndo;
+        _redoButton.IsEnabled = _overlay.CanRedo;
     }
 
     private static bool IsWithinSliderThumb(DependencyObject? source, Slider slider)

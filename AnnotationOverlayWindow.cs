@@ -83,9 +83,12 @@ internal sealed class AnnotationOverlayWindow : Window
     }
 
     internal bool IsEraseMode => _eraseMode;
+    internal bool CanUndo => _undoHistory.Count > 0;
+    internal bool CanRedo => _redoHistory.Count > 0;
     internal Cursor AnnotationCursor => _eraseMode ? EraserCursor : Cursors.Pen;
     internal Color StrokeColor => _strokeBrush is SolidColorBrush solidBrush ? solidBrush.Color : Colors.Red;
     internal double StrokeSize => _strokeSize;
+    internal event EventHandler? HistoryAvailabilityChanged;
 
     internal void SetAnnotationMode(bool enabled)
     {
@@ -234,6 +237,7 @@ internal sealed class AnnotationOverlayWindow : Window
         HistoryAction action = _undoHistory.Pop();
         ApplyHistoryAction(action, undo: true);
         _redoHistory.Push(action);
+        HistoryAvailabilityChanged?.Invoke(this, EventArgs.Empty);
         UpdateVisibility();
         return true;
     }
@@ -247,6 +251,7 @@ internal sealed class AnnotationOverlayWindow : Window
         HistoryAction action = _redoHistory.Pop();
         ApplyHistoryAction(action, undo: false);
         _undoHistory.Push(action);
+        HistoryAvailabilityChanged?.Invoke(this, EventArgs.Empty);
         UpdateVisibility();
         return true;
     }
@@ -273,6 +278,7 @@ internal sealed class AnnotationOverlayWindow : Window
 
         _undoHistory.Push(action);
         _redoHistory.Clear();
+        HistoryAvailabilityChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void ApplyHistoryAction(HistoryAction action, bool undo)

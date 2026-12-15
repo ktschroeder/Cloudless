@@ -82,7 +82,7 @@ public sealed class AnnotationControlWindowTests
                 owner = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
                 owner.Show();
                 overlay = new AnnotationOverlayWindow(owner);
-                overlay.SetColor(Colors.LimeGreen);
+                overlay.SetColor(Colors.Green);
                 overlay.SetStrokeSize(12);
                 controls = new AnnotationControlWindow(owner, overlay);
                 controls.Show();
@@ -94,17 +94,21 @@ public sealed class AnnotationControlWindowTests
                 var preview = (Ellipse)typeof(AnnotationControlWindow)
                     .GetField("_sizePreview", BindingFlags.Instance | BindingFlags.NonPublic)!
                     .GetValue(controls)!;
-                var initialIndicator = Assert.IsType<TextBlock>(colorButtons[Colors.LimeGreen].Content);
+                var initialIndicator = Assert.IsType<TextBlock>(colorButtons[Colors.Green].Content);
+                Assert.Contains(Colors.Orange, colorButtons.Keys);
+                Assert.Contains(Colors.Purple, colorButtons.Keys);
+                Assert.Contains(Colors.HotPink, colorButtons.Keys);
+                Assert.Contains(Colors.SaddleBrown, colorButtons.Keys);
                 Assert.Equal(Visibility.Visible, initialIndicator.Visibility);
                 Assert.Equal(12, preview.Width);
-                Assert.Equal(Colors.LimeGreen, Assert.IsType<SolidColorBrush>(preview.Fill).Color);
+                Assert.Equal(Colors.Green, Assert.IsType<SolidColorBrush>(preview.Fill).Color);
 
-                colorButtons[Colors.Yellow].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, colorButtons[Colors.Yellow]));
+                colorButtons[Colors.HotPink].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, colorButtons[Colors.HotPink]));
 
-                Assert.Equal(Colors.Yellow, overlay.StrokeColor);
-                Assert.Equal(Colors.Yellow, Assert.IsType<SolidColorBrush>(preview.Fill).Color);
+                Assert.Equal(Colors.HotPink, overlay.StrokeColor);
+                Assert.Equal(Colors.HotPink, Assert.IsType<SolidColorBrush>(preview.Fill).Color);
                 Assert.Equal(Visibility.Collapsed, initialIndicator.Visibility);
-                Assert.Equal(Visibility.Visible, Assert.IsType<TextBlock>(colorButtons[Colors.Yellow].Content).Visibility);
+                Assert.Equal(Visibility.Visible, Assert.IsType<TextBlock>(colorButtons[Colors.HotPink].Content).Visibility);
 
                 var sizeSlider = FindVisualChildren<Slider>(controls).Single();
                 sizeSlider.Value = 24;
@@ -112,6 +116,79 @@ public sealed class AnnotationControlWindowTests
                 Assert.Equal(24, overlay.StrokeSize);
                 Assert.Equal(24, preview.Width);
                 Assert.Equal(24, preview.Height);
+            }
+            finally
+            {
+                controls?.Close();
+                overlay?.Close();
+                owner?.Close();
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
+            }
+        });
+    }
+
+    [Fact]
+    public void UndoRedoButtonsTrackHistoryAndApplyTheirActions()
+    {
+        RunOnStaThread(() =>
+        {
+            ResetWpfApplicationSingletonForTestIsolation();
+            App.SuppressStartupForUiTests = true;
+            var app = new App();
+            app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ThemeManager.ApplyThemeGlobalResources("Dark");
+
+            MainWindow? owner = null;
+            AnnotationOverlayWindow? overlay = null;
+            AnnotationControlWindow? controls = null;
+            try
+            {
+                owner = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                owner.Show();
+                overlay = new AnnotationOverlayWindow(owner);
+                overlay.SetAnnotationMode(true);
+                controls = new AnnotationControlWindow(owner, overlay);
+                controls.Show();
+                controls.UpdateLayout();
+
+                var undoButton = FindVisualChildren<Button>(controls).Single(button => button.Content?.ToString() == "Undo");
+                var redoButton = FindVisualChildren<Button>(controls).Single(button => button.Content?.ToString() == "Redo");
+                var clearButton = FindVisualChildren<Button>(controls).Single(button => button.Content?.ToString() == "Clear");
+                var closeButton = FindVisualChildren<Button>(controls).Single(button => button.Content?.ToString() == "Close");
+                var editActions = Assert.IsType<StackPanel>(VisualTreeHelper.GetParent(undoButton));
+                Assert.Same(editActions, VisualTreeHelper.GetParent(redoButton));
+                Assert.Same(editActions, VisualTreeHelper.GetParent(clearButton));
+                Assert.Equal(HorizontalAlignment.Left, editActions.HorizontalAlignment);
+                Assert.Equal(1, Grid.GetColumn(closeButton));
+                Assert.Equal(HorizontalAlignment.Right, closeButton.HorizontalAlignment);
+                var strokes = (System.Collections.ICollection)typeof(AnnotationOverlayWindow)
+                    .GetField("_strokes", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .GetValue(overlay)!;
+                Assert.False(undoButton.IsEnabled);
+                Assert.False(redoButton.IsEnabled);
+
+                overlay.BeginAnnotationInput(new Point(10, 10));
+                overlay.ContinueAnnotationInput(new Point(20, 20));
+                overlay.EndAnnotationInput();
+
+                Assert.Equal(1, strokes.Count);
+                Assert.True(undoButton.IsEnabled);
+                Assert.False(redoButton.IsEnabled);
+
+                undoButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, undoButton));
+
+                Assert.Equal(0, strokes.Count);
+                Assert.False(undoButton.IsEnabled);
+                Assert.True(redoButton.IsEnabled);
+
+                redoButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, redoButton));
+
+                Assert.Equal(1, strokes.Count);
+                Assert.True(undoButton.IsEnabled);
+                Assert.False(redoButton.IsEnabled);
             }
             finally
             {
