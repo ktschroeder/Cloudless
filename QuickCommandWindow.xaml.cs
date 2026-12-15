@@ -2,6 +2,7 @@
 using Microsoft.Win32.SafeHandles;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -9,19 +10,68 @@ namespace Cloudless
 {
     public partial class QuickCommandWindow : Window
     {
+        private const int WmNcHitTest = 0x0084;
+        private const int HtTransparent = -1;
         private MainWindow _mw;
         private int _page = 1;
         private static int LastQuickCommandPage = 1; // global across windows
+        private HwndSource? _hitTestSource;
         public QuickCommandWindow(MainWindow mw)
         {
             InitializeComponent();
             SecondaryWindowOpacity.Apply(this);
+
+            SourceInitialized += (_, _) =>
+            {
+                _hitTestSource = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
+                _hitTestSource?.AddHook(WindowProc);
+            };
+            Closed += (_, _) =>
+            {
+                _hitTestSource?.RemoveHook(WindowProc);
+                _hitTestSource = null;
+            };
 
             _mw = mw;
             _page = LastQuickCommandPage;
             UpdateTabSelectionVisuals();
             UpdateQuickLabels();
         }
+
+        internal bool IsInteractiveHitTestTarget(Point screenPosition)
+        {
+            if (ActualWidth <= 0 || ActualHeight <= 0)
+                return false;
+
+            Point point = PointFromScreen(screenPosition);
+            if (!new Rect(0, 0, ActualWidth, ActualHeight).Contains(point))
+                return false;
+
+            HitTestResult? hit = VisualTreeHelper.HitTest(this, point);
+            for (DependencyObject? current = hit?.VisualHit; current != null; current = VisualTreeHelper.GetParent(current))
+            {
+                if (current is Button)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private IntPtr WindowProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (handled || message != WmNcHitTest)
+                return IntPtr.Zero;
+
+            long packedPoint = lParam.ToInt64();
+            int screenX = unchecked((short)(packedPoint & 0xFFFF));
+            int screenY = unchecked((short)((packedPoint >> 16) & 0xFFFF));
+            if (IsInteractiveHitTestTarget(new Point(screenX, screenY)))
+                return IntPtr.Zero;
+
+            handled = true;
+            return new IntPtr(HtTransparent);
+        }
+
         private string? GetCommand(int globalCommandIndex)
         {
             _mw.LoadUserCommands();
