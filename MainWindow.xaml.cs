@@ -1167,6 +1167,7 @@ namespace Cloudless
             this.BookmarksMenu = bookmarkMenu; // reassign field
             // Apply full-width items panel to recent submenu as well
             bookmarkMenu.ItemsPanel = (ItemsPanelTemplate)FindResource("FullWidthItemsPanelTemplate");
+            bookmarkMenu.Items.Add(new MenuItem { Header = "Loading bookmarks...", IsEnabled = false });
             cm.Items.Add(bookmarkMenu);
 
 

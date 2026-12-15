@@ -196,6 +196,8 @@ public sealed class ContextMenuUiTests
                 Assert.False(emptyRevealItem.IsEnabled);
                 Assert.False(Assert.Single(emptyMoreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Set Desktop Wallpaper").IsEnabled);
                 Assert.False(Assert.Single(emptyMoreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Rotate Image").IsEnabled);
+                var emptyBookmarksMenu = Assert.Single(emptyContextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Bookmarks");
+                Assert.Equal("Loading bookmarks...", Assert.Single(emptyBookmarksMenu.Items.OfType<MenuItem>()).Header);
                 emptyContextMenu.IsOpen = false;
                 emptyWindow.Close();
                 emptyWindow = null;
