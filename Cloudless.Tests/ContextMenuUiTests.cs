@@ -233,11 +233,27 @@ public sealed class ContextMenuUiTests
 
                 var moreMenu = Assert.Single(contextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "More...");
                 var moreItemHeaders = moreMenu.Items.OfType<MenuItem>().Select(item => item.Header?.ToString()).ToArray();
+                var comicModeItem = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Comic Mode");
+                var alwaysOnTopItem = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Always on Top");
+                var alwaysOnBottomItem = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Always on Bottom");
                 var revealItem = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Reveal Current Media in File Explorer");
                 var audioTrackMenu = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Audio Track");
                 var subtitleTrackMenu = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Subtitle Track");
                 var commonWorkspaceCommandsMenu = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Common workspace commands");
-                Assert.Contains("Toggle Comic Mode", moreItemHeaders);
+                Assert.Contains("Comic Mode", moreItemHeaders);
+                Assert.True(comicModeItem.IsCheckable);
+                Assert.Equal(GetPrivateField<bool>(imageWindow, "isComicMode"), comicModeItem.IsChecked);
+                Assert.True(alwaysOnTopItem.IsCheckable);
+                Assert.Equal(imageWindow.Topmost, alwaysOnTopItem.IsChecked);
+                Assert.True(alwaysOnBottomItem.IsCheckable);
+                Assert.Equal(imageWindow.Bottommost, alwaysOnBottomItem.IsChecked);
+                bool originalTopmostChecked = alwaysOnTopItem.IsChecked;
+                alwaysOnTopItem.IsChecked = true;
+                alwaysOnTopItem.ApplyTemplate();
+                var checkmark = Assert.IsType<System.Windows.Shapes.Path>(
+                    alwaysOnTopItem.Template.FindName("CheckMark", alwaysOnTopItem));
+                Assert.Equal(System.Windows.Visibility.Visible, checkmark.Visibility);
+                alwaysOnTopItem.IsChecked = originalTopmostChecked;
                 Assert.Contains("Reveal Current Media in File Explorer", moreItemHeaders);
                 Assert.True(revealItem.IsEnabled);
                 Assert.Equal(

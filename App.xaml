@@ -205,12 +205,13 @@
                             <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="20"/>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
 
                                     <ContentPresenter Grid.Column="0" x:Name="Icon" ContentSource="Icon" VerticalAlignment="Center" Margin="0,0,8,0" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                                    <Path Grid.Column="0" x:Name="CheckMark" Data="M 1,6 L 4,9 L 11,1" Stroke="{TemplateBinding Foreground}" StrokeThickness="2" Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
                                     <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
 
                                     <!-- Submenu arrow -->
@@ -243,6 +244,9 @@
                             </Trigger>
                             <Trigger Property="HasItems" Value="True">
                                 <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

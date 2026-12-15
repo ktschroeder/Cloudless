@@ -1229,11 +1229,20 @@ namespace Cloudless
             moreMenu.Items.Add(sendToPageMenu);
 
             var alwaysOnTopItem = new MenuItem { Header = "Always on Top", IsCheckable = true };
-            alwaysOnTopItem.Click += (_, _) => ToggleAlwaysOnTop();
-            moreMenu.Items.Add(alwaysOnTopItem);
-
             var alwaysOnBottomItem = new MenuItem { Header = "Always on Bottom", IsCheckable = true };
-            alwaysOnBottomItem.Click += (_, _) => ToggleAlwaysOnBottom();
+            alwaysOnTopItem.Click += (_, _) =>
+            {
+                ToggleAlwaysOnTop();
+                alwaysOnTopItem.IsChecked = Topmost;
+                alwaysOnBottomItem.IsChecked = Bottommost;
+            };
+            alwaysOnBottomItem.Click += (_, _) =>
+            {
+                ToggleAlwaysOnBottom();
+                alwaysOnTopItem.IsChecked = Topmost;
+                alwaysOnBottomItem.IsChecked = Bottommost;
+            };
+            moreMenu.Items.Add(alwaysOnTopItem);
             moreMenu.Items.Add(alwaysOnBottomItem);
 
             var slideshowMenu = new MenuItem { Header = "Slideshow" };
@@ -1266,7 +1275,7 @@ namespace Cloudless
 
             moreMenu.Items.Add(CreateFullWidthSeparator());
 
-            var comicModeItem = new MenuItem { Header = "Toggle Comic Mode" };
+            var comicModeItem = new MenuItem { Header = "Comic Mode", IsCheckable = true };
             comicModeItem.Click += MoreToggleComicMode_Click;
             moreMenu.Items.Add(comicModeItem);
 
@@ -1346,6 +1355,7 @@ namespace Cloudless
                 originalWallpaperItem.IsEnabled = hasImageMedia;
                 viewWallpaperItem.IsEnabled = hasImageMedia;
                 rotateMenu.IsEnabled = hasImageMedia;
+                comicModeItem.IsChecked = isComicMode;
                 alwaysOnTopItem.IsChecked = Topmost;
                 alwaysOnBottomItem.IsChecked = Bottommost;
                 bool slideshowRunning = SlideshowManager.IsRunning;
@@ -1370,7 +1380,12 @@ namespace Cloudless
             _ = UpdateContextMenuState(isStartUp: true);
         }
 
-        private void MoreToggleComicMode_Click(object sender, RoutedEventArgs e) => ToggleComicMode();
+        private void MoreToggleComicMode_Click(object sender, RoutedEventArgs e)
+        {
+            ToggleComicMode();
+            if (sender is MenuItem item)
+                item.IsChecked = isComicMode;
+        }
 
         private MenuItem CreatePageTargetMenu(string header, Func<string, Task> sendToPage)
         {
@@ -1494,7 +1509,7 @@ namespace Cloudless
                 CloudlessMouseMode.Magnifier => "Magnifier",
                 _ => mode.ToString()
             };
-            item.Header = $"{(isSelected ? "✓ " : "  ")}{modeName}";
+            item.Header = modeName;
             item.IsChecked = isSelected;
         }
 

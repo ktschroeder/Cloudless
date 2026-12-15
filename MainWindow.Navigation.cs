@@ -409,7 +409,7 @@ namespace Cloudless
             bool isSelected = track.Id == currentTrackId;
             var item = new MenuItem
             {
-                Header = $"{(isSelected ? "✓ " : "  ")}{trackName}",
+                Header = trackName,
                 IsCheckable = true,
                 IsChecked = isSelected,
                 Tag = track.Id
