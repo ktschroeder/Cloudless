@@ -1316,6 +1316,7 @@ namespace Cloudless
             cm.Opened += (_, _) =>
             {
                 imageInfoItem.IsEnabled = !string.IsNullOrEmpty(currentlyDisplayedImagePath);
+                revealMediaItem.IsEnabled = !string.IsNullOrEmpty(currentlyDisplayedImagePath);
                 bool hasImageMedia = ImageDisplay.Source is BitmapSource &&
                     !string.IsNullOrEmpty(currentlyDisplayedImagePath) &&
                     VideoHost.Content is not Cloudless.PluginBase.IVideoPlayer;

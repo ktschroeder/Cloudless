@@ -192,6 +192,8 @@ public sealed class ContextMenuUiTests
                 Assert.Equal(9, emptyZoomMenu.Items.Count);
                 Assert.False(emptyZoomMenu.IsEnabled);
                 var emptyMoreMenu = Assert.Single(emptyContextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "More...");
+                var emptyRevealItem = Assert.Single(emptyMoreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Reveal Current Media in File Explorer");
+                Assert.False(emptyRevealItem.IsEnabled);
                 Assert.False(Assert.Single(emptyMoreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Set Desktop Wallpaper").IsEnabled);
                 Assert.False(Assert.Single(emptyMoreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Rotate Image").IsEnabled);
                 emptyContextMenu.IsOpen = false;
@@ -226,10 +228,12 @@ public sealed class ContextMenuUiTests
 
                 var moreMenu = Assert.Single(contextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "More...");
                 var moreItemHeaders = moreMenu.Items.OfType<MenuItem>().Select(item => item.Header?.ToString()).ToArray();
+                var revealItem = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Reveal Current Media in File Explorer");
                 var audioTrackMenu = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Audio Track");
                 var subtitleTrackMenu = Assert.Single(moreMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Subtitle Track");
                 Assert.Contains("Toggle Comic Mode", moreItemHeaders);
                 Assert.Contains("Reveal Current Media in File Explorer", moreItemHeaders);
+                Assert.True(revealItem.IsEnabled);
                 Assert.Contains("Set Dimensions", moreItemHeaders);
                 Assert.Contains("Audio Track", moreItemHeaders);
                 Assert.Contains("Subtitle Track", moreItemHeaders);
