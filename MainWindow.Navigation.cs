@@ -262,9 +262,15 @@ namespace Cloudless
             cprWindow.Show();
             return cprWindow;
         }
-        private async Task ToggleFullscreen()
+        private async Task ToggleFullscreen(bool allowWhenLayoutLocked = false)
         {
-            if (MainWindow.LayoutLocked) 
+            if (MainWindow.LayoutLocked && !allowWhenLayoutLocked)
+            {
+                NotifyLayoutLockRestriction();
+                return;
+            }
+
+            if (MainWindow.LayoutLocked)
             {
                 ResizeMode = ResizeMode.CanResize;  // temporarily allow resizing to enable fullscreen toggle, else there are a few pixels left open on all sides upon maximizing.
             }

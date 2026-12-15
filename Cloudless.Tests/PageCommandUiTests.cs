@@ -1002,16 +1002,32 @@ public sealed class PageCommandUiTests
             var app = CreateApplication();
             var originalLayoutLocked = MainWindow.LayoutLocked;
             MainWindow? window = null;
+            MainWindow? secondWindow = null;
             try
             {
                 MainWindow.LayoutLocked = false;
                 window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
                 window.Show();
+                secondWindow = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                secondWindow.Show();
+                window.Activate();
 
                 window.SimulateKeyEvent(System.Windows.Input.Key.F, shift: false, control: true, alt: true).GetAwaiter().GetResult();
 
                 Assert.True(MainWindow.LayoutLocked);
                 Assert.Equal(ResizeMode.NoResize, window.ResizeMode);
+                window.SimulateKeyEvent(System.Windows.Input.Key.F11, shift: false, control: false, alt: false).GetAwaiter().GetResult();
+                Assert.Equal(WindowState.Normal, window.WindowState);
+                Assert.False(window.Topmost);
+                window.ExecuteCommand("aot on").GetAwaiter().GetResult();
+                Assert.False(window.Topmost);
+
+                int firstWindowZOrder = GetWindowZOrder(window);
+                int secondWindowZOrder = GetWindowZOrder(secondWindow);
+                secondWindow.Activate();
+                Assert.Equal(firstWindowZOrder < secondWindowZOrder, GetWindowZOrder(window) < GetWindowZOrder(secondWindow));
+                window.Activate();
+                Assert.Equal(firstWindowZOrder < secondWindowZOrder, GetWindowZOrder(window) < GetWindowZOrder(secondWindow));
 
                 var restrictionMessageMethod = typeof(MainWindow).GetMethod("NotifyLayoutLockRestriction", BindingFlags.Instance | BindingFlags.NonPublic);
                 Assert.NotNull(restrictionMessageMethod);
@@ -1022,6 +1038,10 @@ public sealed class PageCommandUiTests
 
                 Assert.False(MainWindow.LayoutLocked);
                 Assert.Equal(ResizeMode.CanResize, window.ResizeMode);
+                window.SimulateKeyEvent(System.Windows.Input.Key.F11, shift: false, control: false, alt: false).GetAwaiter().GetResult();
+                Assert.Equal(WindowState.Maximized, window.WindowState);
+                window.SimulateKeyEvent(System.Windows.Input.Key.F11, shift: false, control: false, alt: false).GetAwaiter().GetResult();
+                Assert.Equal(WindowState.Normal, window.WindowState);
             }
             finally
             {
@@ -1041,6 +1061,14 @@ public sealed class PageCommandUiTests
         if (pageIndex != Cloudless.Properties.Settings.Default.CurrentPage)
             window.Hide();
         return window;
+    }
+
+    private static int GetWindowZOrder(MainWindow window)
+    {
+        var method = typeof(MainWindow).GetMethod("GetZOrderForCurrentProcessWindows", BindingFlags.Static | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("The window Z-order method was not found.");
+        var zOrder = (Dictionary<IntPtr, int>)method.Invoke(null, null)!;
+        return zOrder[window.WindowHandle];
     }
 
     private static MainWindow CreateMarqueeWindow(double left, double top)

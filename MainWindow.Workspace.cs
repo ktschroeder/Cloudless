@@ -1135,7 +1135,7 @@ namespace Cloudless
                     await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Input);
                 }
 
-                await ToggleFullscreen();
+                await ToggleFullscreen(allowWhenLayoutLocked: true);
                 await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Render);
                 await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Input);
             }

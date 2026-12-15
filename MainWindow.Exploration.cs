@@ -1479,6 +1479,12 @@ namespace Cloudless
         public bool SendWindowToBackInProgress = false;
         public void SendWindowToBack()
         {
+            if (LayoutLocked)
+            {
+                NotifyLayoutLockRestriction();
+                return;
+            }
+
             SendWindowToBackInProgress = true;
             IntPtr hwnd = new WindowInteropHelper(this).Handle;
             // SWP_NOACTIVATE is removed here because we WANT it to handle the focus change 
@@ -1489,8 +1495,14 @@ namespace Cloudless
 
         private void MainWindow_Activated(object sender, EventArgs e)
         {
-            if (Bottommost)
+            if (Bottommost && !LayoutLocked)
                 SendWindowToBack();
+
+            if (LayoutLocked)
+                RestoreLockedWindowZOrder(this);
+
+            if (overlayWindow?.IsVisible == true)
+                overlayWindow.EnsureZOrderAboveOwner(this);
 
             // Ensure video controls window stays on top if it's currently visible
             if (_videoControlsVisible && _videoControlsWindow != null)
@@ -1515,6 +1527,11 @@ namespace Cloudless
         internal static void ApplyLayoutLockState(bool isLocked)
         {
             LayoutLocked = isLocked;
+            if (isLocked)
+                CaptureLockedWindowZOrder();
+            else
+                LockedWindowZOrder.Clear();
+
             if (Application.Current == null)
                 return;
 
@@ -1522,6 +1539,57 @@ namespace Cloudless
                 window.ResizeMode = isLocked && window.WindowState != WindowState.Maximized
                     ? ResizeMode.NoResize
                     : ResizeMode.CanResize;
+        }
+
+        private static void CaptureLockedWindowZOrder()
+        {
+            LockedWindowZOrder.Clear();
+            if (Application.Current == null)
+                return;
+
+            Dictionary<IntPtr, int> zOrder = GetZOrderForCurrentProcessWindows();
+            foreach (MainWindow window in Application.Current.Windows.OfType<MainWindow>()
+                         .Select(window => (Window: window, Handle: new WindowInteropHelper(window).Handle))
+                         .Where(item => item.Handle != IntPtr.Zero && zOrder.ContainsKey(item.Handle))
+                         .OrderBy(item => zOrder[item.Handle])
+                         .Select(item => item.Window))
+            {
+                LockedWindowZOrder.Add(new WeakReference<MainWindow>(window));
+            }
+        }
+
+        private static void RestoreLockedWindowZOrder(MainWindow activatedWindow)
+        {
+            LockedWindowZOrder.RemoveAll(reference => !reference.TryGetTarget(out _));
+            List<MainWindow> orderedWindows = LockedWindowZOrder
+                .Select(reference => reference.TryGetTarget(out MainWindow? window) ? window : null)
+                .Where(window => window != null)
+                .Cast<MainWindow>()
+                .ToList();
+
+            int currentIndex = orderedWindows.IndexOf(activatedWindow);
+            if (currentIndex < 0)
+            {
+                CaptureLockedWindowZOrder();
+                return;
+            }
+
+            MainWindow? precedingWindow = orderedWindows
+                .Take(currentIndex)
+                .LastOrDefault(window => window.Topmost == activatedWindow.Topmost);
+            if (precedingWindow == null)
+                return;
+
+            IntPtr windowHandle = new WindowInteropHelper(activatedWindow).Handle;
+            IntPtr precedingHandle = new WindowInteropHelper(precedingWindow).Handle;
+            if (windowHandle != IntPtr.Zero && precedingHandle != IntPtr.Zero)
+                SetWindowPos(windowHandle, precedingHandle, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+        }
+
+        private static void RemoveFromLockedWindowZOrder(MainWindow window)
+        {
+            LockedWindowZOrder.RemoveAll(reference =>
+                !reference.TryGetTarget(out MainWindow? target) || ReferenceEquals(target, window));
         }
 
         // Native structures for Monitor info

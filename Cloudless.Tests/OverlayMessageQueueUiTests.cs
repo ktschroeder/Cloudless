@@ -12,6 +12,55 @@ namespace Cloudless.Tests;
 public sealed class OverlayMessageQueueUiTests
 {
     [Fact]
+    public void MainWindowMessagesRemainAboveTheirAlwaysOnBottomOwner()
+    {
+        RunOnStaThread(() =>
+        {
+            ResetWpfApplicationSingletonForTestIsolation();
+            App.SuppressStartupForUiTests = true;
+            var app = new App();
+            app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ThemeManager.ApplyThemeGlobalResources("Dark");
+
+            var settings = Cloudless.Properties.Settings.Default;
+            string[] originalHistory = settings.SystemMessageHistory?.Cast<string>().ToArray() ?? Array.Empty<string>();
+            bool originalLayoutLocked = MainWindow.LayoutLocked;
+            MainWindow? window = null;
+            try
+            {
+                MainWindow.LayoutLocked = false;
+                window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
+                window.Show();
+                WaitForDispatcherCondition(
+                    () => typeof(MainWindow).GetField("overlayWindow", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(window) is OverlayMessageWindow,
+                    window.Dispatcher,
+                    "the system-message overlay to initialize");
+
+                window.Bottommost = true;
+                window.SendWindowToBack();
+                window.Message("visible above bottommost owner", TimeSpan.FromSeconds(5));
+
+                var overlay = GetField<OverlayMessageWindow>(window, "overlayWindow");
+                Assert.True(overlay.IsVisible);
+                Assert.True(GetWindowZOrder(overlay) < GetWindowZOrder(window));
+            }
+            finally
+            {
+                window?.Close();
+                MainWindow.LayoutLocked = originalLayoutLocked;
+                var restoredHistory = new StringCollection();
+                restoredHistory.AddRange(originalHistory);
+                settings.SystemMessageHistory = restoredHistory;
+                settings.Save();
+                app.Shutdown();
+                App.SuppressStartupForUiTests = false;
+                ResetWpfApplicationSingletonForTestIsolation();
+            }
+        });
+    }
+
+    [Fact]
     public void VisibleMessagesAreDisplayedOneAtATimeAndAdvanceAfterTheirDuration()
     {
         RunOnStaThread(() =>
@@ -87,6 +136,18 @@ public sealed class OverlayMessageQueueUiTests
         check.Stop();
         timeout.Stop();
         Assert.True(completed, $"Timed out waiting for {operation}.");
+    }
+
+    private static T GetField<T>(object instance, string name) =>
+        (T)(instance.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(instance)
+            ?? throw new InvalidOperationException($"Field '{name}' was not found."));
+
+    private static int GetWindowZOrder(Window window)
+    {
+        var method = typeof(MainWindow).GetMethod("GetZOrderForCurrentProcessWindows", BindingFlags.Static | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("The window Z-order method was not found.");
+        var zOrder = (Dictionary<IntPtr, int>)method.Invoke(null, null)!;
+        return zOrder[new System.Windows.Interop.WindowInteropHelper(window).Handle];
     }
 
     private static void RunOnStaThread(Action action)

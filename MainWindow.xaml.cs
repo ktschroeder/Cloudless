@@ -18,9 +18,9 @@ namespace Cloudless
 {
     public partial class MainWindow : Window
     {
-        // When true, user is prevented from moving or resizing windows by any means.
-        // This is a global flag respected by all MainWindow instances.
+        // When true, user layout changes such as moving, resizing, fullscreen toggling, and Z-order changes are locked globally.
         public static bool LayoutLocked = false;
+        private static readonly List<WeakReference<MainWindow>> LockedWindowZOrder = new();
 
         public const string CURRENT_VERSION = "0.16.1.002";
 #if DEBUG
@@ -355,7 +355,11 @@ namespace Cloudless
             _preloadManager = new PreloadManager(Dispatcher);
 
             Closing += (sender, e) => OnClose();
-            Closed += (sender, e) => GlobalMouseModeManager.Unregister(this);
+            Closed += (sender, e) =>
+            {
+                GlobalMouseModeManager.Unregister(this);
+                RemoveFromLockedWindowZOrder(this);
+            };
             GlobalMouseModeManager.Register(this);
 
             // Subscribe to global slideshow events to message this window when slideshow state changes
@@ -719,6 +723,7 @@ namespace Cloudless
                     // Show without activating owner
                     overlayWindow.Show();
                 }
+                overlayWindow.EnsureZOrderAboveOwner(this);
             }
 
             bool mute = Cloudless.Properties.Settings.Default.MuteMessages || windowPageIndex != GetCurrentPageIndex();
@@ -1450,6 +1455,12 @@ namespace Cloudless
 
         private void ToggleAlwaysOnTop()
         {
+            if (LayoutLocked)
+            {
+                NotifyLayoutLockRestriction();
+                return;
+            }
+
             if (Topmost)
                 Topmost = false;
             else
@@ -1463,6 +1474,12 @@ namespace Cloudless
 
         private void ToggleAlwaysOnBottom()
         {
+            if (LayoutLocked)
+            {
+                NotifyLayoutLockRestriction();
+                return;
+            }
+
             if (Bottommost)
                 Bottommost = false;
             else

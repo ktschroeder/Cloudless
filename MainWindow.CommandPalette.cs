@@ -1901,6 +1901,12 @@ namespace Cloudless
 
         private bool ExecuteWindowZOrderCommand(CommandParseResult parsed)
         {
+            if (LayoutLocked && parsed.Operation is "always-on-top-set" or "always-on-bottom-set")
+            {
+                NotifyLayoutLockRestriction();
+                return true;
+            }
+
             switch (parsed.Operation)
             {
                 case "always-on-top-query":
