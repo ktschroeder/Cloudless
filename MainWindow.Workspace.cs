@@ -234,7 +234,7 @@ namespace Cloudless
                     CloudlessWindowState state;
                     if (window.WindowState == WindowState.Minimized)
                     {
-                        state = window.stateUponMinimizing.Clone();
+                        state = window.stateUponMinimizing?.Clone() ?? window.GetWindowState(zOrder);
                         state.IsMinimized = true;
                         state.Topmost = window.Topmost;
                         state.Bottommost = window.Bottommost;
@@ -1007,7 +1007,7 @@ namespace Cloudless
                         provideVlcDetail,
                         LoadingStage.LoadingWindows));
                     await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
-                    var window = await CreateWindowForWorkspace(state, workspace.WorkspaceName, workspace.CurrentPageIndex, directoryFilesByPath);
+                    var window = await CreateWindowForWorkspace(state, workspace.WorkspaceName ?? string.Empty, workspace.CurrentPageIndex, directoryFilesByPath);
                     return (window, state);
                 }
                 finally

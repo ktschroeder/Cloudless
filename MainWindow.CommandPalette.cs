@@ -516,13 +516,12 @@ namespace Cloudless
             //_commandPaletteWindow.AlignToOwner(owner, 7, 7, desiredHeight);
 
             var textBox = GetCommandTextBox();
-            if (textBox != null)
-            {
-                textBox.Text = "";
-                textBox.CaretIndex = textBox.Text.Length;
-            }
+            if (textBox == null || _commandPaletteWindow is not { } commandPaletteWindow)
+                return;
 
-            _commandPaletteWindow.ShowAndFocus(textBox, this);
+            textBox.Text = "";
+            textBox.CaretIndex = textBox.Text.Length;
+            commandPaletteWindow.ShowAndFocus(textBox, this);
 
             LoadCommandHistory();
             CommandHistoryIndex = CommandHistory.Count;
@@ -579,8 +578,13 @@ namespace Cloudless
                 if (shift && key == Key.Back)
                 {
                     var tb = GetCommandTextBox();
+                    if (tb == null)
+                    {
+                        e.Handled = true;
+                        return;
+                    }
                     string t = tb.Text;
-                    if (tb != null && tb.CaretIndex > 0)
+                    if (tb.CaretIndex > 0)
                     {
                         if (alt)
                         {
@@ -621,8 +625,13 @@ namespace Cloudless
                 if (shift && key == Key.Delete)
                 {
                     var tb = GetCommandTextBox();
+                    if (tb == null)
+                    {
+                        e.Handled = true;
+                        return;
+                    }
                     string t = tb.Text;
-                    if (tb != null && tb.CaretIndex < t.Length)
+                    if (tb.CaretIndex < t.Length)
                     {
                         if (alt)
                         {
@@ -710,6 +719,8 @@ namespace Cloudless
             if (e.Key == Key.Escape)
             {
                 var tb = GetCommandTextBox();
+                if (tb == null)
+                    return;
                 tb.Text = "";
                 CloseCommandPalette();
                 e.Handled = true;
@@ -719,6 +730,8 @@ namespace Cloudless
             if (e.Key == Key.Enter)
             {
                 var tb = GetCommandTextBox();
+                if (tb == null)
+                    return;
                 string command = tb.Text.Trim();
                 tb.Text = "";
                 CloseCommandPalette();  // if this is closed after execution of command, we get some sporadic weirdness with unreleased focus in a window that has been sent to a different page.
@@ -773,7 +786,7 @@ namespace Cloudless
         private bool TabScrollCtrl;
         private LinkedList<string> AutocompleteCandidates = new LinkedList<string>();
         private LinkedList<string> AutocompleteCandidatesCtrl = new LinkedList<string>();
-        private string PreviousTabScrollText = null;
+        private string? PreviousTabScrollText;
         private string _commandSuggestionInput = "";
         private int _commandSuggestionCaretIndex = -1;
         private IReadOnlyList<string> _commandSuggestionCandidates = Array.Empty<string>();
@@ -938,7 +951,7 @@ namespace Cloudless
                 return;
             }
 
-            string foundCommandBase = null;
+            string? foundCommandBase = null;
 
             // Check workspace commands first
             foreach (string tcb in WorkspaceAutocompleteCommandBases) 
@@ -1431,6 +1444,12 @@ namespace Cloudless
 
             if (parsed.DefinitionId == "reverse-image-search")
             {
+                if (string.IsNullOrEmpty(currentlyDisplayedImagePath))
+                {
+                    Message("No image is displayed.");
+                    return true;
+                }
+
                 await ReverseImageSearch(currentlyDisplayedImagePath, parsed.GetArgument("service") ?? "g");
                 return true;
             }
@@ -2878,7 +2897,7 @@ namespace Cloudless
                 return;
 
             string Encode(string url) => HttpUtility.UrlEncode(url);
-            string finalUrl = null;
+            string? finalUrl = null;
 
             switch (serviceArg)
             {

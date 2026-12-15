@@ -300,7 +300,9 @@ namespace Cloudless
             _startMouseY = GetCursorScreenY();
             _startWindowTop = win.Top;
             _startWindowHeight = win.Height;
-            ((FrameworkElement)sender).CaptureMouse();
+            if (sender is not FrameworkElement element)
+                return;
+            element.CaptureMouse();
         }
 
         private void Drag_MouseMove(object? sender, System.Windows.Input.MouseEventArgs e)

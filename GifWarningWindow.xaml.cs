@@ -13,7 +13,7 @@ namespace Cloudless
     {
         private string _imagePath;
         private double _fileSizeMB;
-        private readonly string _originalCopyButtonText;
+        private readonly string _originalCopyButtonText = string.Empty;
         private CancellationTokenSource? _copyAnimationCancellationTokenSource;
         public bool Proceed = false;
 
@@ -46,7 +46,8 @@ namespace Cloudless
 
         private void Reveal_Click(object sender, RoutedEventArgs e)
         {
-            (Parent as MainWindow).RevealImageInExplorer(_imagePath);
+            if (Parent is MainWindow mainWindow)
+                mainWindow.RevealImageInExplorer(_imagePath);
         }
     }
 }

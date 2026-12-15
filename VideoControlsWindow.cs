@@ -186,13 +186,9 @@ namespace Cloudless
                     // Determine threshold relative to loop start if present. If a custom loop start is set,
                     // being paused at that start should still be considered "waiting". Only if the position
                     // moves past a small grace window beyond the loop start should we clear waiting.
-                    long loopStartMs = 0;
-                    bool hasLoopStart = false;
-                    try { hasLoopStart = _ownerWindow.VideoLoopStart.HasValue; } catch { hasLoopStart = false; }
-                    if (hasLoopStart)
-                    {
-                        try { loopStartMs = (long)_ownerWindow.VideoLoopStart.Value.TotalMilliseconds; } catch { loopStartMs = 0; }
-                    }
+                    TimeSpan? loopStart = _ownerWindow.VideoLoopStart;
+                    bool hasLoopStart = loopStart.HasValue;
+                    long loopStartMs = loopStart is { } loopStartValue ? (long)loopStartValue.TotalMilliseconds : 0;
 
                     bool movedOffStart;
                     const long graceMs = 250;
@@ -521,7 +517,8 @@ namespace Cloudless
                 }
             }
 
-            PositionMarker(StartMarker, start);
+            if (StartMarker is { } startMarker)
+                PositionMarker(startMarker, start);
 
             TimeSpan? flagTime = _ownerWindow?.VideoFlag;
             var flag = MarkerCanvas?.FindName("FlagMarker") as FrameworkElement;
@@ -806,8 +803,8 @@ namespace Cloudless
                                     }
                                     var key = "LastSlideshowSignalUtc";
                                     DateTime last = DateTime.MinValue;
-                                    if (lastSignalObj.ContainsKey(key))
-                                        last = (DateTime)lastSignalObj[key];
+                                    if (lastSignalObj[key] is DateTime lastSignalTime)
+                                        last = lastSignalTime;
 
                                     if ((now - last).TotalMilliseconds > 500 && SlideshowManager.HasSufficientTimePassedSinceLastTrigger_ConsumeIfYes()) // 500ms debounce
                                     {

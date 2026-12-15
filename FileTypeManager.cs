@@ -69,7 +69,7 @@ namespace Cloudless
 
     public class FileType
     {
-        public string Extension { get; set; }  // pure, e.g. "webm", "png", "jpg", "gif", etc.
+        public string Extension { get; set; } = string.Empty;  // pure, e.g. "webm", "png", "jpg", "gif", etc.
         public bool IsVideo { get; set; }
         public bool MaybeAnimatedNonVideo { get; set; }  // e.g. WEBM, animated GIF, animated PNG, etc.
     }

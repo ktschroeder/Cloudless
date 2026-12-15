@@ -12,7 +12,7 @@ namespace Cloudless
 
         private FilmStripWindow? _filmStripWindow;
         private CommandPaletteWindow? _commandPaletteWindow;
-        private string[] _filmStripImages;
+        private string[] _filmStripImages = Array.Empty<string>();
 
         private void ToggleFilmStrip_Executed(object sender, ExecutedRoutedEventArgs e)
         {
@@ -234,6 +234,11 @@ namespace Cloudless
         // use when populating film strip in a way other than image's directory's files.
         public void NonstandardPopulateFilmStrip(string[] files)
         {
+            OpenFilmStrip();
+            FilmStripWindow? filmStripWindow = _filmStripWindow;
+            if (filmStripWindow == null)
+                return;
+
             NonstandardFilmstrip = true;
             _filmStripImages = files;
             // Any nonstandard (explicit) population overrides retained contents in this window

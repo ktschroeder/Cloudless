@@ -49,7 +49,7 @@ namespace Cloudless
 
             // Apply theme globally once on startup. Windows will apply their per-window theme later.
             var theme = Cloudless.Properties.Settings.Default["Theme"] as string;
-            ThemeManager.ApplyThemeGlobalResources(theme);
+            ThemeManager.ApplyThemeGlobalResources(theme ?? "Light");
             MouseModeRadialManager.Initialize(Dispatcher);
 
             // Initialize TagManager (loads tags from disk)
@@ -159,9 +159,9 @@ namespace Cloudless
 
                     // If there is no designated application MainWindow, prefer to set it so activation
                     // and focus behavior match the tray-created fast-path.
-                    if (Application.Current?.MainWindow == null)
+                    if (Application.Current is { MainWindow: null } app)
                     {
-                        Application.Current.MainWindow = win;
+                        app.MainWindow = win;
                     }
 
                     win.Show();

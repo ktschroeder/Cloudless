@@ -320,7 +320,7 @@ namespace Cloudless
 
                 // Ensure theme application runs on UI thread because it touches Application.Current.Windows
                 var theme = Cloudless.Properties.Settings.Default["Theme"] as string;
-                await Application.Current.Dispatcher.InvokeAsync(() => ThemeManager.ApplyTheme(theme));
+                await Application.Current.Dispatcher.InvokeAsync(() => ThemeManager.ApplyTheme(theme ?? "Light"));
             }
             catch (Exception ex)
             {
@@ -602,7 +602,7 @@ namespace Cloudless
                             _ = PlayVideoWithOptionalResumeAsync(player, uri, postPlayTask, resumePosition);
 
                         }  // TODO else?
-                        ImageBehavior.SetAnimatedSource(ImageDisplay, null);
+                        ImageBehavior.SetAnimatedSource(ImageDisplay, null!);
                         ImageDisplay.Source = null;
                     }
                     catch (Exception ex)
@@ -653,7 +653,7 @@ namespace Cloudless
                             // For static PNGs, clear any previous animated source first, then set the Source.
                             // This avoids a state where AnimatedImage continues to own the visual and
                             // prevents the newly assigned Source from displaying (black screen).
-                            ImageBehavior.SetAnimatedSource(ImageDisplay, null);
+                            ImageBehavior.SetAnimatedSource(ImageDisplay, null!);
                             ImageDisplay.Source = bitmap;  // setting this to the bitmap instead of null enables the window resizing to work properly
                         }
 
@@ -663,7 +663,7 @@ namespace Cloudless
                     {
                         BitmapImage bitmap = await LoadFrozenBitmapAsync(uri);
 
-                        ImageBehavior.SetAnimatedSource(ImageDisplay, null);
+                        ImageBehavior.SetAnimatedSource(ImageDisplay, null!);
                         ImageDisplay.Source = bitmap;
                     }
 
@@ -729,7 +729,7 @@ namespace Cloudless
 
             try
             {
-                ImageBehavior.SetAnimatedSource(ImageDisplay, null);
+                ImageBehavior.SetAnimatedSource(ImageDisplay, null!);
             }
             catch (Exception ex)
             {
@@ -1043,12 +1043,12 @@ namespace Cloudless
         private bool IsSupportedImageFile(string filePath)
         {
             string? extension = Path.GetExtension(filePath)?.ToLower();
-            return supportedFileTypes.Contains(extension);
+            return extension != null && supportedFileTypes.Contains(extension);
         }
         private bool IsSupportedImageUri(Uri uri)
         {
             string? extension = Path.GetExtension(uri.LocalPath)?.ToLower();
-            return supportedFileTypes.Contains(extension);
+            return extension != null && supportedFileTypes.Contains(extension);
         }
         private async void DownloadAndLoadImage(Uri uri)
         {
@@ -1214,7 +1214,7 @@ namespace Cloudless
                     try
                     {
                         // Ask ThumbnailService for a cached/generated thumbnail
-                        BitmapSource src = await ThumbnailService.GetThumbnailAsync(filePath, width, height);
+                        BitmapSource? src = await ThumbnailService.GetThumbnailAsync(filePath, width, height);
                         return new System.Windows.Controls.Image { Source = src };
                     }
                     catch
@@ -1564,7 +1564,8 @@ namespace Cloudless
 
         public Bitmap CreateImageForWallpaper()
         {
-            var img = ImageDisplay.Source as BitmapSource;
+            if (ImageDisplay.Source is not BitmapSource img || imageScaleTransform is not { } scaleTransform || imageTranslateTransform is not { } translateTransform)
+                throw new InvalidOperationException("A displayed bitmap and image transforms are required to create a wallpaper crop.");
 
             // Window dimensions
             double windowWidth = this.ActualWidth;
@@ -1575,24 +1576,15 @@ namespace Cloudless
             double imageHeight = ImageDisplay.ActualHeight;
 
             // Image scale
-            double? scaleX = imageScaleTransform?.ScaleX;
-            double? scaleY = imageScaleTransform?.ScaleY;
+            double scaleX = scaleTransform.ScaleX;
+            double scaleY = scaleTransform.ScaleY;
 
             // Image translation
-            double? translateX = imageTranslateTransform?.X;
-            double? translateY = imageTranslateTransform?.Y;
-            double? imageTrueWidth = null;
-            double? imageTrueHeight = null;
-            double? realScale = null;
-            double? tloX = null;  // Top Left Origin, as opposed to central origin. These values are with respect to coordinates on the original image in original dimensions.
-            double? tloY = null;
-            double? tloWidth = null;
-            double? tloHeight = null;
-            if (ImageDisplay.Source is BitmapSource bitmap)
-            {
-                imageTrueWidth = bitmap.PixelWidth;
-                imageTrueHeight = bitmap.PixelHeight;
-                realScale = imageWidth / (double)imageTrueWidth * (double)scaleX;  // ignores nuance if x and y scales don't match, i.e. stretching
+            double translateX = translateTransform.X;
+            double translateY = translateTransform.Y;
+            double imageTrueWidth = img.PixelWidth;
+            double imageTrueHeight = img.PixelHeight;
+            double realScale = imageWidth / imageTrueWidth * scaleX;  // ignores nuance if x and y scales don't match, i.e. stretching
 
                 if (WindowState == WindowState.Maximized)
                 {
@@ -1602,11 +1594,10 @@ namespace Cloudless
                 }
 
                 // evil graphics math
-                tloX = imageTrueWidth / 2 - (translateX + windowWidth / 2) / realScale;   // TODO enforce: must not be stretched (for now?) and must not have any visible margins
-                tloY = imageTrueHeight / 2 - (translateY + windowHeight / 2) / realScale;
-                tloWidth = windowWidth / realScale;
-                tloHeight = windowHeight / realScale;
-            }
+            double tloX = imageTrueWidth / 2 - (translateX + windowWidth / 2) / realScale;   // TODO enforce: must not be stretched (for now?) and must not have any visible margins
+            double tloY = imageTrueHeight / 2 - (translateY + windowHeight / 2) / realScale;
+            double tloWidth = windowWidth / realScale;
+            double tloHeight = windowHeight / realScale;
 
             // define the crop area (X, Y, Width, Height in pixels)
             Int32Rect cropRect = new Int32Rect((int)tloX, (int)tloY, (int)tloWidth, (int)tloHeight);
@@ -1630,7 +1621,7 @@ namespace Cloudless
             });
         }
 
-        private async Task<string> ImgBB(string path)  // docs https://api.imgbb.com/
+        private async Task<string?> ImgBB(string path)  // docs https://api.imgbb.com/
         {
             try
             {
@@ -1652,10 +1643,10 @@ namespace Cloudless
 
                 var jsonString = await response.Content.ReadAsStringAsync();
                 var result = JsonSerializer.Deserialize<ImgBBResponse>(jsonString);
+                if (result?.success != true || string.IsNullOrWhiteSpace(result.data?.url))
+                    throw new InvalidDataException("ImgBB returned an incomplete upload response.");
 
-                string finalUrl = result.data.url;
-
-                return finalUrl;
+                return result.data.url;
             }
             catch (Exception ex)
             {
@@ -1736,17 +1727,17 @@ namespace Cloudless
 
     public class Data
     {
-        public string id { get; set; }
-        public string title { get; set; }
-        public string url_viewer { get; set; }
-        public string url { get; set; }
-        public string display_url { get; set; }
+        public string? id { get; set; }
+        public string? title { get; set; }
+        public string? url_viewer { get; set; }
+        public string? url { get; set; }
+        public string? display_url { get; set; }
         public int width { get; set; }
         public int height { get; set; }
         public int size { get; set; }
         public int time { get; set; }
         public int expiration { get; set; }
-        public string delete_url { get; set; }
+        public string? delete_url { get; set; }
     }
 
     public class GitHubRelease

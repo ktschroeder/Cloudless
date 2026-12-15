@@ -79,12 +79,12 @@ namespace Cloudless
                 return null;
             return _mw.UserCommands[globalCommandIndex - 1];
         }
-        private async void QuickButtonClick(object sender, RoutedEventArgs e)
+        private async void QuickButtonClick(object? sender, RoutedEventArgs e)
         {
-            var button = sender as Button;
-            var textBlock = button.Content as TextBlock;
-            string buttonName = textBlock.Name;
-            int idx = int.Parse(buttonName[buttonName.Length - 1].ToString()); // 1..8
+            if (sender is not Button { Content: TextBlock { Name: { Length: > 0 } buttonName } })
+                return;
+            if (!int.TryParse(buttonName[^1].ToString(), out int idx))
+                return;
 
             int globalIndex = (_page - 1) * 8 + idx; // 1..24
             await _mw.RunUserCommand(globalIndex - 1);

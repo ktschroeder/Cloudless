@@ -8,7 +8,7 @@ namespace Cloudless.Diagnostics
 {
     internal class LeakInfo
     {
-        public WeakReference<object> WeakRef { get; set; }
+        public required WeakReference<object> WeakRef { get; init; }
         public string Tag { get; set; } = string.Empty;
         public DateTime Created { get; set; }
         public DateTime? ClosedAt { get; set; }

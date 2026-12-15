@@ -144,9 +144,9 @@ namespace Cloudless
 
         private async void Workspace_Load_Click(object sender, RoutedEventArgs e)
         {
-            if (Owner is MainWindow mw)
+            if (Owner is MainWindow mw && PreviewWorkspace is { } workspaceName)
             {
-                await mw.LoadWorkspace(PreviewWorkspace);
+                await mw.LoadWorkspace(workspaceName);
             }
             Close();
         }
@@ -163,14 +163,14 @@ namespace Cloudless
 
         private async void Workspace_Merge_Click(object sender, RoutedEventArgs e)
         {
-            if (Owner is MainWindow mw)
+            if (Owner is MainWindow mw && PreviewWorkspace is { } workspaceName)
             {
-                await mw.LoadWorkspace(PreviewWorkspace, merge: true);
+                await mw.LoadWorkspace(workspaceName, merge: true);
             }
         }
 
         private bool OpenFileDialogIsOpen = false;  // Without managing anything, WPF weirdly receives a click event on an image thumb when double clicking a file in the OpenFileDialog. This guards against that.
-        private DispatcherTimer _workspacePreviewClicked;
+        private DispatcherTimer? _workspacePreviewClicked;
         private async void Workspace_Preview_Click(object sender, RoutedEventArgs e)
         {
             if (Owner is MainWindow mw)

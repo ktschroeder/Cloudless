@@ -219,7 +219,7 @@ namespace Cloudless
             try
             {
                 var dir = System.IO.Path.GetDirectoryName(_diagLogPath);
-                if (!System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);
+                if (!string.IsNullOrEmpty(dir) && !System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);
                 System.IO.File.AppendAllText(_diagLogPath, DateTime.Now.ToString("o") + " " + msg + "\n");
             }
             catch (Exception ex)
@@ -410,7 +410,7 @@ namespace Cloudless
                             return;
 
                         // Ensure overlay canvas exists; if not, create and insert as first child
-                        Canvas overlay = FindCanvasInVisualTree(border);
+                        Canvas? overlay = FindCanvasInVisualTree(border);
                         if (overlay == null)
                         {
                             var existingChild = border.Child;
@@ -545,7 +545,7 @@ namespace Cloudless
                 if (cm.PlacementTarget is FrameworkElement fe && !string.IsNullOrEmpty(fe.Name))
                     return fe.Name;
                 if (cm.PlacementTarget != null)
-                    return cm.PlacementTarget.ToString();
+                    return cm.PlacementTarget.ToString() ?? "(unknown)";
                 return "(unknown)";
             }
             catch { return "(error)"; }

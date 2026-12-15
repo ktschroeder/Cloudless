@@ -75,8 +75,8 @@ namespace Cloudless
             }
             catch (Exception e)
             {
-                if (Owner != null)
-                    (Owner as MainWindow).Message($"Error while getting image info: {e.Message}");
+                if (Owner is MainWindow mainWindow)
+                    mainWindow.Message($"Error while getting image info: {e.Message}");
             }
             
             FormatText.Text = $"{fileInfo.Extension.ToUpperInvariant().TrimStart('.')}";
@@ -117,7 +117,8 @@ namespace Cloudless
 
         private void Reveal_Click(object sender, RoutedEventArgs e)
         {
-            (Owner as MainWindow).RevealImageInExplorer(_imagePath);
+            if (Owner is MainWindow mainWindow)
+                mainWindow.RevealImageInExplorer(_imagePath);
         }
     }
 }

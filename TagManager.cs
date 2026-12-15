@@ -117,8 +117,8 @@ namespace Cloudless
             try
             {
                 // Ensure directory exists
-                string dir = Path.GetDirectoryName(_tagsFilePath);
-                if (!Directory.Exists(dir))
+                string? dir = Path.GetDirectoryName(_tagsFilePath);
+                if (dir != null && !Directory.Exists(dir))
                     Directory.CreateDirectory(dir);
 
                 // Build output data structure

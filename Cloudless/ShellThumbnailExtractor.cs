@@ -44,7 +44,7 @@ namespace Cloudless
             {
                 var size = new SIZE { cx = Math.Max(1, maxWidth), cy = Math.Max(1, maxHeight) };
                 Guid iid = new Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b");
-                IShellItemImageFactory factory = null;
+                IShellItemImageFactory? factory = null;
                 try
                 {
                     SHCreateItemFromParsingName(sourcePath, IntPtr.Zero, iid, out factory);

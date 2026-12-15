@@ -12,7 +12,7 @@ namespace Cloudless
         {
             await OpenImage();
         }
-        private void MinimizeWindow(CloudlessWindowState stateFromWorkspaceLoad = null)
+        private void MinimizeWindow(CloudlessWindowState? stateFromWorkspaceLoad = null)
         {
             if (stateFromWorkspaceLoad != null)
             {
@@ -46,7 +46,7 @@ namespace Cloudless
                 var previousSortOrder = Cloudless.Properties.Settings.Default.ImageDirectorySortOrder;
                 PersistConfigurationSettings(configWindow);
 
-                ThemeManager.ApplyTheme(Cloudless.Properties.Settings.Default["Theme"] as string);
+                ThemeManager.ApplyTheme(Cloudless.Properties.Settings.Default["Theme"] as string ?? "Light");
 
                 if (!previousSortOrder.Equals(configWindow.SelectedSortOrder))
                 {
@@ -447,7 +447,12 @@ namespace Cloudless
 
         private void OpenMessageHistory()
         {
-            var historyWindow = new MessageHistoryWindow(overlayManager);
+            if (overlayManager == null)
+                PrepareOverlayWindow();
+            if (overlayManager is not { } manager)
+                return;
+
+            var historyWindow = new MessageHistoryWindow(manager);
             historyWindow.Owner = this;
             historyWindow.WindowStartupLocation = WindowStartupLocation.CenterOwner;
             historyWindow.Show();

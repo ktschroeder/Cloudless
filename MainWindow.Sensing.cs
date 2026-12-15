@@ -1704,6 +1704,9 @@ namespace Cloudless
                     return;
                 }
 
+                if (bookmarkManager == null)
+                    return;
+
                 bool isCurrentBookmarked = bookmarkManager.IsBookmarked(currentlyDisplayedImagePath);
 
                 if (shift)
@@ -1748,7 +1751,7 @@ namespace Cloudless
             {
                 if (control)
                     ToggleComicMode();
-                else
+                else if (!string.IsNullOrEmpty(currentlyDisplayedImagePath))
                     RevealImageInExplorer(currentlyDisplayedImagePath);
                 return;
             }
@@ -2697,7 +2700,8 @@ namespace Cloudless
 
             if (msg == WM_WINDOWPOSCHANGING)
             {
-                WINDOWPOS wp = (WINDOWPOS)Marshal.PtrToStructure(lParam, typeof(WINDOWPOS));
+                if (Marshal.PtrToStructure(lParam, typeof(WINDOWPOS)) is not WINDOWPOS wp)
+                    return IntPtr.Zero;
                 bool needsWriteBack = false;
 
                 if (Bottommost && !SendWindowToBackInProgress)

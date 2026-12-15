@@ -15,11 +15,11 @@ namespace Cloudless.ReferenceData
     public class ReferenceTab
     {
         public string Header { get; set; }
-        public string Description { get; set; }
+        public string? Description { get; set; }
         public List<ReferenceItem> Items { get; set; }
-        public string Footer { get; set; }
+        public string? Footer { get; set; }
 
-        public ReferenceTab(string header, List<ReferenceItem> items, string description = null, string footer = null)
+        public ReferenceTab(string header, List<ReferenceItem> items, string? description = null, string? footer = null)
         {
             Header = header;
             Items = items;

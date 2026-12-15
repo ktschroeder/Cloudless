@@ -67,7 +67,7 @@ namespace Cloudless
                         GetLatestPluginAssemblyPath(
                             Path.Combine(MainWindow.pluginsFilesPath, p.Item1),
                             p.Item2))
-                    .Where(p => p != null)!;
+                    .OfType<string>();
 
                 return pluginPaths.SelectMany(pluginPath =>
                 {
@@ -192,8 +192,7 @@ namespace Cloudless
             {
                 if (typeof(IPlugin).IsAssignableFrom(type) && !type.IsAbstract && !type.IsInterface && !type.ContainsGenericParameters)
                 {
-                    IPlugin result = Activator.CreateInstance(type) as IPlugin;
-                    if (result != null)
+                    if (Activator.CreateInstance(type) is IPlugin result)
                     {
                         count++;
                         yield return result;
@@ -276,6 +275,9 @@ namespace Cloudless
                 var manifestPath = Path.Combine(extractedPluginDir, "manifest.json");
                 var json = File.ReadAllText(manifestPath);
                 var manifest = JsonSerializer.Deserialize<PluginManifest>(json);
+                if (manifest == null || string.IsNullOrWhiteSpace(manifest.Name) ||
+                    string.IsNullOrWhiteSpace(manifest.PluginVersion) || string.IsNullOrWhiteSpace(manifest.MinAppVersion))
+                    throw new InvalidDataException("Plugin manifest is missing required fields.");
 
                 string version = manifest.PluginVersion;
                 var versionDir = Path.Combine(pluginRootDir, version);
@@ -351,8 +353,8 @@ namespace Cloudless
 
     public class PluginManifest
     {
-        public string Name { get; set; }
-        public string PluginVersion { get; set; }
-        public string MinAppVersion { get; set; }
+        public string? Name { get; set; }
+        public string? PluginVersion { get; set; }
+        public string? MinAppVersion { get; set; }
     }
 }

@@ -51,10 +51,10 @@ namespace Cloudless
 
                 ApplyDisplayMode(true);
                 UpdateLayout();
-                if (!isCropMode && !isComicMode && ImageDisplay.Source is BitmapSource)
+                if (!isCropMode && !isComicMode && ImageDisplay.Source is BitmapSource && imageScaleTransform is { } scaleTransform)
                 {
-                    imageScaleTransform.ScaleX = explorationEntryScale.X;
-                    imageScaleTransform.ScaleY = explorationEntryScale.Y;
+                    scaleTransform.ScaleX = explorationEntryScale.X;
+                    scaleTransform.ScaleY = explorationEntryScale.Y;
                 }
             }
 
@@ -1493,7 +1493,7 @@ namespace Cloudless
             SendWindowToBackInProgress = false;
         }
 
-        private void MainWindow_Activated(object sender, EventArgs e)
+        private void MainWindow_Activated(object? sender, EventArgs e)
         {
             if (Bottommost && !LayoutLocked)
                 SendWindowToBack();

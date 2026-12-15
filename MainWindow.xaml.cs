@@ -379,8 +379,8 @@ namespace Cloudless
             this.KeyDown += Window_KeyDown;
 
             this.Activated += MainWindow_Activated;
-            this.GotFocus += MainWindow_Activated;
-            this.GotKeyboardFocus += MainWindow_Activated;
+            this.GotFocus += (_, _) => MainWindow_Activated(this, EventArgs.Empty);
+            this.GotKeyboardFocus += (_, _) => MainWindow_Activated(this, EventArgs.Empty);
             // Auto video controls: initialize timer and subscribe to enter/leave
             InitializeAutoVideoControls();
             this.MouseEnter += (s, e) => 
@@ -475,7 +475,7 @@ namespace Cloudless
 
             _ = UpdateContextMenuState(isStartUp: true);
 
-            if ((Path.GetExtension(initialImageToLoad) ?? "").ToLower().Equals(".cloudless"))
+            if (initialImageToLoad != null && (Path.GetExtension(initialImageToLoad) ?? "").ToLower().Equals(".cloudless"))
             {
                 await ExecuteCloudlessFile(initialImageToLoad);
             }
@@ -614,7 +614,9 @@ namespace Cloudless
             {
                 imageTrueWidth = bitmap.PixelWidth;
                 imageTrueHeight = bitmap.PixelHeight;
-                realScale = imageWidth / (double)imageTrueWidth * (double)scaleX;  // ignores nuance if x and y scales don't match, i.e. stretching
+                if (!imageTrueWidth.HasValue || !scaleX.HasValue)
+                    return;
+                realScale = imageWidth / imageTrueWidth.Value * scaleX.Value;  // ignores nuance if x and y scales don't match, i.e. stretching
 
                 if (WindowState == WindowState.Maximized)
                 {
