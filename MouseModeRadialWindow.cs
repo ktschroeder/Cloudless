@@ -19,12 +19,19 @@ namespace Cloudless
 {
     internal sealed class MouseModeRadialWindow : Window
     {
+        private const int SmXVirtualScreen = 76;
+        private const int SmYVirtualScreen = 77;
+        private const int SmCxVirtualScreen = 78;
+        private const int SmCyVirtualScreen = 79;
         private const double RadialInnerRadius = 48;
         private const double RadialDeadZone = RadialInnerRadius;
         private const double RadialOuterRadius = 142;
+        private const double RadialSectorHalfAngle = 22.5;
+        private const double RadialOuterGapHalfAngle = 1.5;
+        private static readonly double RadialInnerGapHalfAngle = Math.Asin(
+            RadialOuterRadius / RadialInnerRadius * Math.Sin(RadialOuterGapHalfAngle * Math.PI / 180)) * 180 / Math.PI;
         private readonly record struct PixelOffset(int X, int Y);
         private readonly record struct ModeContentOffsets(PixelOffset Icon, PixelOffset Label);
-        private const double WindowMargin = 12;
         private static readonly IReadOnlyDictionary<CloudlessMouseMode, ModeContentOffsets> ContentOffsets = new Dictionary<CloudlessMouseMode, ModeContentOffsets>
         {
             [CloudlessMouseMode.Normal] = new(new PixelOffset(10, 0), new PixelOffset(0, 0)),
@@ -36,7 +43,7 @@ namespace Cloudless
             [CloudlessMouseMode.Spotlight] = new(new PixelOffset(10, 5), new PixelOffset(10, 5)),
             [CloudlessMouseMode.Magnifier] = new(new PixelOffset(-10, 3), new PixelOffset(-10, 5))
         };
-        private readonly Point _preparedCenterPosition;
+        private Point _centerPosition;
         private Point _anchorScreenPosition;
         private CloudlessMouseMode _currentMode;
         private readonly Dictionary<CloudlessMouseMode, ShapePath> _choices = new();
@@ -48,17 +55,25 @@ namespace Cloudless
         private ShapeLine? _cursorLine;
         private ShapeEllipse? _cursorMarker;
         private CloudlessMouseMode? _highlightedMode;
+        private readonly int _virtualScreenLeft;
+        private readonly int _virtualScreenTop;
+        private readonly int _virtualScreenWidth;
+        private readonly int _virtualScreenHeight;
 
         internal MouseModeRadialWindow()
         {
             _currentMode = GlobalMouseModeManager.CurrentMode;
             _isDarkTheme = string.Equals(Properties.Settings.Default["Theme"] as string, "Dark", System.StringComparison.OrdinalIgnoreCase);
             SecondaryWindowOpacity.Apply(this);
-            Width = RadialOuterRadius * 2 + WindowMargin * 2;
+            _virtualScreenLeft = GetSystemMetrics(SmXVirtualScreen);
+            _virtualScreenTop = GetSystemMetrics(SmYVirtualScreen);
+            _virtualScreenWidth = Math.Max(1, GetSystemMetrics(SmCxVirtualScreen));
+            _virtualScreenHeight = Math.Max(1, GetSystemMetrics(SmCyVirtualScreen));
+            Width = RadialOuterRadius * 2;
             Height = Width;
-            _preparedCenterPosition = new Point(Width / 2, Height / 2);
-            Left = SystemParameters.VirtualScreenLeft - Width - WindowMargin;
-            Top = SystemParameters.VirtualScreenTop - Height - WindowMargin;
+            _centerPosition = new Point(Width / 2, Height / 2);
+            Left = _virtualScreenLeft - Width;
+            Top = _virtualScreenTop - Height;
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             AllowsTransparency = true;
@@ -79,17 +94,16 @@ namespace Cloudless
             SecondaryWindowOpacity.Apply(this);
             _anchorScreenPosition = anchorScreenPosition;
             _lastScreenPosition = null;
-            double dpiScale = WindowPositioning.GetDpiScale(new WindowInteropHelper(owner).Handle);
-            double widthPixels = Width * dpiScale;
-            double heightPixels = Height * dpiScale;
-            new WindowInteropHelper(this).EnsureHandle();
-            WindowPositioning.SetPhysicalBounds(
-                this,
-                anchorScreenPosition.X - widthPixels / 2,
-                anchorScreenPosition.Y - heightPixels / 2,
-                widthPixels,
-                heightPixels);
+            IntPtr hwnd = new WindowInteropHelper(this).EnsureHandle();
+            WindowPositioning.SetPhysicalBounds(this, _virtualScreenLeft, _virtualScreenTop, _virtualScreenWidth, _virtualScreenHeight);
+            double dpiScale = WindowPositioning.GetDpiScale(hwnd);
+            WindowPositioning.SetPhysicalBounds(this, _virtualScreenLeft, _virtualScreenTop, _virtualScreenWidth, _virtualScreenHeight);
+            _centerPosition = new Point(
+                (anchorScreenPosition.X - _virtualScreenLeft) / dpiScale,
+                (anchorScreenPosition.Y - _virtualScreenTop) / dpiScale);
             SetCurrentMode(currentMode);
+            ResetSelector();
+            InitializeSelector();
             UpdateTheme(Properties.Settings.Default["Theme"] as string);
             Show();
             WindowPositioning.BringToTopWithoutActivation(this);
@@ -166,13 +180,7 @@ namespace Cloudless
             if (_cursorLine == null)
                 return;
 
-            _choices.Clear();
-            _choiceIcons.Clear();
-            _choiceLabels.Clear();
-            _cursorLine = null;
-            _cursorMarker = null;
-            _selectorCanvas = null;
-            _highlightedMode = null;
+            ResetSelector();
             InitializeSelector();
             if (IsVisible && _lastScreenPosition.HasValue)
                 UpdateHighlight(_lastScreenPosition.Value);
@@ -205,7 +213,18 @@ namespace Cloudless
             if (_selectorCanvas != null)
                 return;
 
-            Content = CreateContent(_preparedCenterPosition);
+            Content = CreateContent(_centerPosition);
+        }
+
+        private void ResetSelector()
+        {
+            _choices.Clear();
+            _choiceIcons.Clear();
+            _choiceLabels.Clear();
+            _cursorLine = null;
+            _cursorMarker = null;
+            _selectorCanvas = null;
+            _highlightedMode = null;
         }
 
         private Canvas CreateContent(Point centerPosition)
@@ -221,7 +240,7 @@ namespace Cloudless
             for (int sector = 0; sector < 8; sector++)
             {
                 double centerAngle = sector * 45;
-                ShapePath path = CreateSectorPath(centerPosition.X, centerPosition.Y, centerAngle - 22.5 + 1.5, centerAngle + 22.5 - 1.5);
+                ShapePath path = CreateSectorPath(centerPosition.X, centerPosition.Y, centerAngle);
                 path.Fill = new SolidColorBrush(_isDarkTheme
                     ? Color.FromArgb(220, 35, 35, 35)
                     : Color.FromArgb(225, 250, 250, 250));
@@ -295,12 +314,16 @@ namespace Cloudless
             return canvas;
         }
 
-        private static ShapePath CreateSectorPath(double centerX, double centerY, double startAngle, double endAngle)
+        private static ShapePath CreateSectorPath(double centerX, double centerY, double centerAngle)
         {
-            Point outerStart = GetPoint(centerX, centerY, RadialOuterRadius, startAngle);
-            Point outerEnd = GetPoint(centerX, centerY, RadialOuterRadius, endAngle);
-            Point innerEnd = GetPoint(centerX, centerY, RadialInnerRadius, endAngle);
-            Point innerStart = GetPoint(centerX, centerY, RadialInnerRadius, startAngle);
+            double outerStartAngle = centerAngle - RadialSectorHalfAngle + RadialOuterGapHalfAngle;
+            double outerEndAngle = centerAngle + RadialSectorHalfAngle - RadialOuterGapHalfAngle;
+            double innerStartAngle = centerAngle - RadialSectorHalfAngle + RadialInnerGapHalfAngle;
+            double innerEndAngle = centerAngle + RadialSectorHalfAngle - RadialInnerGapHalfAngle;
+            Point outerStart = GetPoint(centerX, centerY, RadialOuterRadius, outerStartAngle);
+            Point outerEnd = GetPoint(centerX, centerY, RadialOuterRadius, outerEndAngle);
+            Point innerEnd = GetPoint(centerX, centerY, RadialInnerRadius, innerEndAngle);
+            Point innerStart = GetPoint(centerX, centerY, RadialInnerRadius, innerStartAngle);
 
             PathFigure figure = new() { StartPoint = outerStart, IsClosed = true };
             figure.Segments.Add(new ArcSegment(outerEnd, new Size(RadialOuterRadius, RadialOuterRadius), 0, false, SweepDirection.Clockwise, true));
@@ -516,6 +539,9 @@ namespace Cloudless
         private const int IDC_SCROLLALL = 32654;
         private const int IDC_PEN = 32631;
         private const uint DI_NORMAL = 0x0003;
+
+        [DllImport("user32.dll")]
+        private static extern int GetSystemMetrics(int index);
 
         [DllImport("user32.dll", EntryPoint = "LoadCursorW", SetLastError = true)]
         private static extern IntPtr LoadCursor(IntPtr instance, IntPtr cursorName);

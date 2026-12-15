@@ -1,5 +1,8 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Reflection;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using Xunit;
 
 namespace Cloudless.Tests;
@@ -136,5 +139,26 @@ public sealed class MouseModeRadialWindowTests
     public void KeyboardNudgeMultiplierIncreasesWhileHeld(bool isRepeat, int expected)
     {
         Assert.Equal(expected, MainWindow.GetKeyboardNudgeMultiplier(isRepeat));
+    }
+
+    [Fact]
+    public void AdjacentRadialSectorBordersAreParallelAcrossEachGap()
+    {
+        MethodInfo createSectorPath = typeof(MouseModeRadialWindow).GetMethod(
+            "CreateSectorPath",
+            BindingFlags.NonPublic | BindingFlags.Static)!;
+        var firstSector = (Path)createSectorPath.Invoke(null, new object[] { 0d, 0d, 0d })!;
+        var adjacentSector = (Path)createSectorPath.Invoke(null, new object[] { 0d, 0d, 45d })!;
+        var firstFigure = Assert.Single(((PathGeometry)firstSector.Data).Figures);
+        var adjacentFigure = Assert.Single(((PathGeometry)adjacentSector.Data).Figures);
+
+        Point firstOuter = ((ArcSegment)firstFigure.Segments[0]).Point;
+        Point firstInner = ((LineSegment)firstFigure.Segments[1]).Point;
+        Point adjacentOuter = adjacentFigure.StartPoint;
+        Point adjacentInner = ((ArcSegment)adjacentFigure.Segments[2]).Point;
+        Vector firstBorder = firstOuter - firstInner;
+        Vector adjacentBorder = adjacentOuter - adjacentInner;
+
+        Assert.InRange(Math.Abs(firstBorder.X * adjacentBorder.Y - firstBorder.Y * adjacentBorder.X), 0, 1e-8);
     }
 }
