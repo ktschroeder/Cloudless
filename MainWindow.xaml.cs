@@ -22,7 +22,7 @@ namespace Cloudless
         // This is a global flag respected by all MainWindow instances.
         public static bool LayoutLocked = false;
 
-        public const string CURRENT_VERSION = "0.16.1";
+        public const string CURRENT_VERSION = "0.16.1.002";
 #if DEBUG
         public const bool LOCAL_DEV = true;  // never gets hit TODO
 #else
@@ -1193,6 +1193,10 @@ namespace Cloudless
             var duplicateWindowItem = new MenuItem { Header = "Duplicate Window" };
             duplicateWindowItem.Click += DuplicateWindow_Click;
             cm.Items.Add(duplicateWindowItem);
+
+            var newWindowItem = new MenuItem { Header = "New Window" };
+            newWindowItem.Click += NewWindow_Click;
+            cm.Items.Add(newWindowItem);
 
             var zenItem = new MenuItem { Header = "Zen" };
             zenItem.Click += Zen_Click;

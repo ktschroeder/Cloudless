@@ -227,6 +227,9 @@ public sealed class ContextMenuUiTests
                 var zoomMenu = GetZoomMenu(contextMenu);
                 Assert.Equal(9, zoomMenu.Items.Count);
                 Assert.True(zoomMenu.IsEnabled);
+                var duplicateWindowItem = Assert.Single(contextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "Duplicate Window");
+                var newWindowItem = Assert.Single(contextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "New Window");
+                Assert.Equal(contextMenu.Items.IndexOf(duplicateWindowItem) + 1, contextMenu.Items.IndexOf(newWindowItem));
 
                 var moreMenu = Assert.Single(contextMenu.Items.OfType<MenuItem>(), item => item.Header?.ToString() == "More...");
                 var moreItemHeaders = moreMenu.Items.OfType<MenuItem>().Select(item => item.Header?.ToString()).ToArray();
@@ -259,6 +262,14 @@ public sealed class ContextMenuUiTests
                     imageWindow.Dispatcher,
                     "the 150% zoom preset to apply");
                 contextMenu.IsOpen = false;
+
+                var existingWindows = Application.Current.Windows.OfType<MainWindow>().ToHashSet();
+                newWindowItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, newWindowItem));
+                WaitForDispatcherCondition(
+                    () => Application.Current.Windows.OfType<MainWindow>().Any(window => !existingWindows.Contains(window) && window.IsVisible),
+                    imageWindow.Dispatcher,
+                    "the New Window context-menu command to open a window");
+                Assert.Single(Application.Current.Windows.OfType<MainWindow>().Where(window => !existingWindows.Contains(window) && window.IsVisible));
             }
             finally
             {

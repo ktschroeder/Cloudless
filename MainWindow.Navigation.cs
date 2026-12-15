@@ -175,6 +175,16 @@ namespace Cloudless
         {
             await DuplicateWindow();
         }
+
+        private void NewWindow_Click(object sender, RoutedEventArgs e) => OpenNewWindow();
+
+        private void OpenNewWindow()
+        {
+            var newWindow = new MainWindow("");
+            newWindow.Show();
+            newWindow.Activate();
+        }
+
         private async Task DuplicateWindow()
         {
             var state = GetWindowState(GetZOrderForCurrentProcessWindows());

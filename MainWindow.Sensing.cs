@@ -1348,9 +1348,7 @@ namespace Cloudless
             {
                 if (control && !alt)
                 {
-                    var newWin = new MainWindow("");
-                    newWin.Show();
-                    newWin.Activate();
+                    OpenNewWindow();
                     return;
                 }
             }
