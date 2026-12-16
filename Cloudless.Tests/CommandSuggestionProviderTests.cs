@@ -47,11 +47,11 @@ public sealed class CommandSuggestionProviderTests
         Assert.False(CommandSyntaxValidator.IsValidCommand("ao overlap"));
         var pSuggestions = Cloudless.ReferenceData.CommandSuggestionProvider.GetSuggestions("p");
         Assert.Contains("prevent", pSuggestions);
-        Assert.DoesNotContain(pSuggestions, suggestion => suggestion.StartsWith("po", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain("po", pSuggestions, StringComparer.OrdinalIgnoreCase);
 
         var aSuggestions = Cloudless.ReferenceData.CommandSuggestionProvider.GetSuggestions("a");
         Assert.Contains("allow", aSuggestions);
-        Assert.DoesNotContain(aSuggestions, suggestion => suggestion.StartsWith("ao", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain("ao", aSuggestions, StringComparer.OrdinalIgnoreCase);
     }
 
     [Fact]

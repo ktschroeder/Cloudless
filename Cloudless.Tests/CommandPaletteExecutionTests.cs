@@ -59,6 +59,8 @@ public class CommandPaletteExecutionTests
                 Assert.Equal("Position from keys is off.", window.LastMessage);
                 window.ExecuteCommand("pfk on").GetAwaiter().GetResult();
                 Assert.Equal("Position from keys is on.", window.LastMessage);
+                window.ExecuteCommand("pfk off").GetAwaiter().GetResult();
+                Assert.Equal("Position from keys is off.", window.LastMessage);
                 int galleryCountBeforeInvalidPreview = Application.Current.Windows.OfType<GalleryWindow>().Count();
                 window.ExecuteCommand("fs p").GetAwaiter().GetResult();
                 Assert.Equal("A workspace name is required for a filmstrip preview.", window.LastMessage);
@@ -791,22 +793,13 @@ public class CommandPaletteExecutionTests
         int expectedWidth,
         int expectedHeight)
     {
-        var presentationSource = System.Windows.PresentationSource.FromVisual(window)
-            ?? throw new InvalidOperationException("The test window has no presentation source.");
-        var keyEvent = new System.Windows.Input.KeyEventArgs(
-            System.Windows.Input.Keyboard.PrimaryDevice,
-            presentationSource,
-            Environment.TickCount,
-            key)
-        {
-            RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent
-        };
         var previousSynchronizationContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(
+            new System.Windows.Threading.DispatcherSynchronizationContext(window.Dispatcher));
         try
         {
-            SynchronizationContext.SetSynchronizationContext(
-                new System.Windows.Threading.DispatcherSynchronizationContext(window.Dispatcher));
-            window.RaiseEvent(keyEvent);
+            var navigationTask = window.SimulateKeyEvent(key, shift: false, control: false, alt: false);
+            WaitForDispatcherTask(navigationTask, window.Dispatcher, $"process the {key} navigation key");
         }
         finally
         {
@@ -846,7 +839,11 @@ public class CommandPaletteExecutionTests
         checkTimer.Stop();
         timeoutTimer.Stop();
 
-        Assert.True(completed, $"The {key} key did not navigate to '{expectedPath}'.");
+        string? actualPath = imagePathField.GetValue(window) as string;
+        var actualBitmap = imageDisplay.Source as System.Windows.Media.Imaging.BitmapSource;
+        Assert.True(completed,
+            $"The {key} key did not navigate to '{expectedPath}'. Current path: '{actualPath}', image size: " +
+            $"'{actualBitmap?.PixelWidth}x{actualBitmap?.PixelHeight}', expected size: '{expectedWidth}x{expectedHeight}'.");
     }
 
     private static void AssertImageDimensions(System.Windows.Controls.Image imageDisplay, int expectedWidth, int expectedHeight)

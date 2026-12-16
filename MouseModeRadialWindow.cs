@@ -27,9 +27,8 @@ namespace Cloudless
         private const double RadialDeadZone = RadialInnerRadius;
         private const double RadialOuterRadius = 142;
         private const double RadialSectorHalfAngle = 22.5;
-        private const double RadialOuterGapHalfAngle = 1.5;
-        private static readonly double RadialInnerGapHalfAngle = Math.Asin(
-            RadialOuterRadius / RadialInnerRadius * Math.Sin(RadialOuterGapHalfAngle * Math.PI / 180)) * 180 / Math.PI;
+        private const double RadialGapHalfAngle = 1.5;
+        private static readonly double RadialGapHalfWidth = RadialOuterRadius * Math.Sin(RadialGapHalfAngle * Math.PI / 180);
         private readonly record struct PixelOffset(int X, int Y);
         private readonly record struct ModeContentOffsets(PixelOffset Icon, PixelOffset Label);
         private static readonly IReadOnlyDictionary<CloudlessMouseMode, ModeContentOffsets> ContentOffsets = new Dictionary<CloudlessMouseMode, ModeContentOffsets>
@@ -316,14 +315,12 @@ namespace Cloudless
 
         private static ShapePath CreateSectorPath(double centerX, double centerY, double centerAngle)
         {
-            double outerStartAngle = centerAngle - RadialSectorHalfAngle + RadialOuterGapHalfAngle;
-            double outerEndAngle = centerAngle + RadialSectorHalfAngle - RadialOuterGapHalfAngle;
-            double innerStartAngle = centerAngle - RadialSectorHalfAngle + RadialInnerGapHalfAngle;
-            double innerEndAngle = centerAngle + RadialSectorHalfAngle - RadialInnerGapHalfAngle;
-            Point outerStart = GetPoint(centerX, centerY, RadialOuterRadius, outerStartAngle);
-            Point outerEnd = GetPoint(centerX, centerY, RadialOuterRadius, outerEndAngle);
-            Point innerEnd = GetPoint(centerX, centerY, RadialInnerRadius, innerEndAngle);
-            Point innerStart = GetPoint(centerX, centerY, RadialInnerRadius, innerStartAngle);
+            double startAngle = centerAngle - RadialSectorHalfAngle;
+            double endAngle = centerAngle + RadialSectorHalfAngle;
+            Point outerStart = GetSectorBoundaryPoint(centerX, centerY, RadialOuterRadius, startAngle, -RadialGapHalfWidth);
+            Point outerEnd = GetSectorBoundaryPoint(centerX, centerY, RadialOuterRadius, endAngle, RadialGapHalfWidth);
+            Point innerEnd = GetSectorBoundaryPoint(centerX, centerY, RadialInnerRadius, endAngle, RadialGapHalfWidth);
+            Point innerStart = GetSectorBoundaryPoint(centerX, centerY, RadialInnerRadius, startAngle, -RadialGapHalfWidth);
 
             PathFigure figure = new() { StartPoint = outerStart, IsClosed = true };
             figure.Segments.Add(new ArcSegment(outerEnd, new Size(RadialOuterRadius, RadialOuterRadius), 0, false, SweepDirection.Clockwise, true));
@@ -332,6 +329,15 @@ namespace Cloudless
             PathGeometry geometry = new();
             geometry.Figures.Add(figure);
             return new ShapePath { Data = geometry };
+        }
+
+        private static Point GetSectorBoundaryPoint(double centerX, double centerY, double radius, double angle, double offset)
+        {
+            double radians = angle * Math.PI / 180;
+            double alongBoundary = Math.Sqrt(radius * radius - offset * offset);
+            return new Point(
+                centerX + Math.Cos(radians) * alongBoundary - Math.Sin(radians) * offset,
+                centerY + Math.Sin(radians) * alongBoundary + Math.Cos(radians) * offset);
         }
 
         private static Point GetPoint(double centerX, double centerY, double radius, double angle)

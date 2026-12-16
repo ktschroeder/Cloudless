@@ -25,6 +25,7 @@ public sealed class NonstandardFilmstripNavigationUiTests
 
             var settings = Cloudless.Properties.Settings.Default;
             int originalCurrentPage = settings.CurrentPage;
+            bool originalResizeOnOpen = settings.ResizeWindowToNewImageWhenOpeningThroughApp;
             string[] originalHistory = settings.CommandHistory?.Cast<string>().ToArray() ?? Array.Empty<string>();
             string recentFilesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cloudless", "recent_files.json");
             byte[]? originalRecentFiles = File.Exists(recentFilesPath) ? File.ReadAllBytes(recentFilesPath) : null;
@@ -34,6 +35,7 @@ public sealed class NonstandardFilmstripNavigationUiTests
             try
             {
                 settings.CurrentPage = 1;
+                settings.ResizeWindowToNewImageWhenOpeningThroughApp = false;
                 window = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
                 window.Show();
 
@@ -68,6 +70,7 @@ public sealed class NonstandardFilmstripNavigationUiTests
                 foreach (Window openWindow in app.Windows.OfType<Window>().ToArray())
                     openWindow.Close();
                 settings.CurrentPage = originalCurrentPage;
+                settings.ResizeWindowToNewImageWhenOpeningThroughApp = originalResizeOnOpen;
                 var restoredHistory = new System.Collections.Specialized.StringCollection();
                 restoredHistory.AddRange(originalHistory);
                 settings.CommandHistory = restoredHistory;

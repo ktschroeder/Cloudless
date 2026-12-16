@@ -109,7 +109,6 @@ namespace Cloudless
             Application.Current.Resources["PrimaryButtonHoverBackgroundColor"] = primaryBtnHover;
             Application.Current.Resources["PrimaryButtonPressedBackgroundColor"] = primaryBtnPressed;
 
-            // Create new brush instances with Freeze set to false to allow updates
             var windowBgBrush = new SolidColorBrush(windowBg);
             var secondaryBgBrush = new SolidColorBrush(secondaryBg);
             var primaryFgBrush = new SolidColorBrush(primaryFg);
@@ -189,6 +188,7 @@ namespace Cloudless
             {
                 throw;
             }
+
         }
 
         private static SolidColorBrush CreateThemeBrush(bool isDarkTheme, Color darkColor, Color lightColor)

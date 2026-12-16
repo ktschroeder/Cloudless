@@ -63,13 +63,20 @@ namespace Cloudless
         }
 
         private bool _isResizing = false;
-        private static readonly Brush CurrentImageIndicatorBrush = new SolidColorBrush(Color.FromRgb(255, 196, 0));
+        private static readonly Brush CurrentImageIndicatorBrush = CreateCurrentImageIndicatorBrush();
         private double _startMouseY = 0;
         private double _startWindowTop = 0;
         private double _startWindowHeight = 0;
         private ScrollViewer? _dragScrollViewer;
         private readonly FilmStripHorizontalDragGesture _horizontalDragGesture = new(
             SystemParameters.MinimumHorizontalDragDistance);
+
+        private static Brush CreateCurrentImageIndicatorBrush()
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(255, 196, 0));
+            brush.Freeze();
+            return brush;
+        }
 
         private void UpdateCheckboxesFromSettings()
         {

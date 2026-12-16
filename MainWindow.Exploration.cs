@@ -1527,18 +1527,18 @@ namespace Cloudless
         internal static void ApplyLayoutLockState(bool isLocked)
         {
             LayoutLocked = isLocked;
+            if (Application.Current != null)
+            {
+                foreach (MainWindow window in Application.Current.Windows.OfType<MainWindow>())
+                    window.ResizeMode = isLocked && window.WindowState != WindowState.Maximized
+                        ? ResizeMode.NoResize
+                        : ResizeMode.CanResize;
+            }
+
             if (isLocked)
                 CaptureLockedWindowZOrder();
             else
                 LockedWindowZOrder.Clear();
-
-            if (Application.Current == null)
-                return;
-
-            foreach (MainWindow window in Application.Current.Windows.OfType<MainWindow>())
-                window.ResizeMode = isLocked && window.WindowState != WindowState.Maximized
-                    ? ResizeMode.NoResize
-                    : ResizeMode.CanResize;
         }
 
         private static void CaptureLockedWindowZOrder()
@@ -1574,16 +1574,22 @@ namespace Cloudless
                 return;
             }
 
+            IntPtr windowHandle = new WindowInteropHelper(activatedWindow).Handle;
+            if (windowHandle == IntPtr.Zero)
+                return;
+
             MainWindow? precedingWindow = orderedWindows
                 .Take(currentIndex)
                 .LastOrDefault(window => window.Topmost == activatedWindow.Topmost);
-            if (precedingWindow == null)
+            if (precedingWindow != null)
+            {
+                IntPtr precedingHandle = new WindowInteropHelper(precedingWindow).Handle;
+                if (precedingHandle != IntPtr.Zero)
+                    SetWindowPos(windowHandle, precedingHandle, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
                 return;
+            }
 
-            IntPtr windowHandle = new WindowInteropHelper(activatedWindow).Handle;
-            IntPtr precedingHandle = new WindowInteropHelper(precedingWindow).Handle;
-            if (windowHandle != IntPtr.Zero && precedingHandle != IntPtr.Zero)
-                SetWindowPos(windowHandle, precedingHandle, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+            SetWindowPos(windowHandle, IntPtr.Zero, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
         }
 
         private static void RemoveFromLockedWindowZOrder(MainWindow window)

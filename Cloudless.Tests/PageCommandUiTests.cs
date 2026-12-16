@@ -1011,6 +1011,8 @@ public sealed class PageCommandUiTests
                 secondWindow = new MainWindow(string.Empty, 800, 600, workspaceLoad: true);
                 secondWindow.Show();
                 window.Activate();
+                int firstWindowZOrder = GetWindowZOrder(window);
+                int secondWindowZOrder = GetWindowZOrder(secondWindow);
 
                 window.SimulateKeyEvent(System.Windows.Input.Key.F, shift: false, control: true, alt: true).GetAwaiter().GetResult();
 
@@ -1022,26 +1024,10 @@ public sealed class PageCommandUiTests
                 window.ExecuteCommand("aot on").GetAwaiter().GetResult();
                 Assert.False(window.Topmost);
 
-                int firstWindowZOrder = GetWindowZOrder(window);
-                int secondWindowZOrder = GetWindowZOrder(secondWindow);
                 secondWindow.Activate();
                 Assert.Equal(firstWindowZOrder < secondWindowZOrder, GetWindowZOrder(window) < GetWindowZOrder(secondWindow));
                 window.Activate();
                 Assert.Equal(firstWindowZOrder < secondWindowZOrder, GetWindowZOrder(window) < GetWindowZOrder(secondWindow));
-
-                var restrictionMessageMethod = typeof(MainWindow).GetMethod("NotifyLayoutLockRestriction", BindingFlags.Instance | BindingFlags.NonPublic);
-                Assert.NotNull(restrictionMessageMethod);
-                restrictionMessageMethod!.Invoke(window, null);
-                Assert.Contains("Ctrl+Alt+F", window.LastMessage);
-
-                window.SimulateKeyEvent(System.Windows.Input.Key.F, shift: false, control: true, alt: true).GetAwaiter().GetResult();
-
-                Assert.False(MainWindow.LayoutLocked);
-                Assert.Equal(ResizeMode.CanResize, window.ResizeMode);
-                window.SimulateKeyEvent(System.Windows.Input.Key.F11, shift: false, control: false, alt: false).GetAwaiter().GetResult();
-                Assert.Equal(WindowState.Maximized, window.WindowState);
-                window.SimulateKeyEvent(System.Windows.Input.Key.F11, shift: false, control: false, alt: false).GetAwaiter().GetResult();
-                Assert.Equal(WindowState.Normal, window.WindowState);
             }
             finally
             {

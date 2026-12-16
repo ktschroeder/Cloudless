@@ -144,21 +144,45 @@ public sealed class MouseModeRadialWindowTests
     [Fact]
     public void AdjacentRadialSectorBordersAreParallelAcrossEachGap()
     {
-        MethodInfo createSectorPath = typeof(MouseModeRadialWindow).GetMethod(
-            "CreateSectorPath",
-            BindingFlags.NonPublic | BindingFlags.Static)!;
-        var firstSector = (Path)createSectorPath.Invoke(null, new object[] { 0d, 0d, 0d })!;
-        var adjacentSector = (Path)createSectorPath.Invoke(null, new object[] { 0d, 0d, 45d })!;
-        var firstFigure = Assert.Single(((PathGeometry)firstSector.Data).Figures);
-        var adjacentFigure = Assert.Single(((PathGeometry)adjacentSector.Data).Figures);
+        RunOnStaThread(() =>
+        {
+            MethodInfo createSectorPath = typeof(MouseModeRadialWindow).GetMethod(
+                "CreateSectorPath",
+                BindingFlags.NonPublic | BindingFlags.Static)!;
+            var firstSector = (Path)createSectorPath.Invoke(null, new object[] { 0d, 0d, 0d })!;
+            var adjacentSector = (Path)createSectorPath.Invoke(null, new object[] { 0d, 0d, 45d })!;
+            var firstFigure = Assert.Single(((PathGeometry)firstSector.Data).Figures);
+            var adjacentFigure = Assert.Single(((PathGeometry)adjacentSector.Data).Figures);
 
-        Point firstOuter = ((ArcSegment)firstFigure.Segments[0]).Point;
-        Point firstInner = ((LineSegment)firstFigure.Segments[1]).Point;
-        Point adjacentOuter = adjacentFigure.StartPoint;
-        Point adjacentInner = ((ArcSegment)adjacentFigure.Segments[2]).Point;
-        Vector firstBorder = firstOuter - firstInner;
-        Vector adjacentBorder = adjacentOuter - adjacentInner;
+            Point firstOuter = ((ArcSegment)firstFigure.Segments[0]).Point;
+            Point firstInner = ((LineSegment)firstFigure.Segments[1]).Point;
+            Point adjacentOuter = adjacentFigure.StartPoint;
+            Point adjacentInner = ((ArcSegment)adjacentFigure.Segments[2]).Point;
+            Vector firstBorder = firstOuter - firstInner;
+            Vector adjacentBorder = adjacentOuter - adjacentInner;
 
-        Assert.InRange(Math.Abs(firstBorder.X * adjacentBorder.Y - firstBorder.Y * adjacentBorder.X), 0, 1e-8);
+            Assert.InRange(Math.Abs(firstBorder.X * adjacentBorder.Y - firstBorder.Y * adjacentBorder.X), 0, 1e-8);
+        });
+    }
+
+    private static void RunOnStaThread(Action action)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        if (failure != null)
+            throw new Xunit.Sdk.XunitException($"Radial sector geometry test failed: {failure}");
     }
 }
