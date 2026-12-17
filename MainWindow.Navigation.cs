@@ -203,7 +203,7 @@ namespace Cloudless
             }
 
             await duplicateWindow.ApplyWindowState(state);
-            await duplicateWindow.PostProcessLoadedWindow(state, isDuplicating: true);
+            duplicateWindow.PostProcessLoadedWindow(state, isDuplicating: true);
             await duplicateWindow.RestoreVideoPanZoomAfterLayout(state);
         }
         private void About_Click(object sender, RoutedEventArgs e)
@@ -264,7 +264,7 @@ namespace Cloudless
             cprWindow.Show();
             return cprWindow;
         }
-        private async Task ToggleFullscreen(bool allowWhenLayoutLocked = false)
+        private void ToggleFullscreen(bool allowWhenLayoutLocked = false)
         {
             if (MainWindow.LayoutLocked && !allowWhenLayoutLocked)
             {
@@ -277,7 +277,7 @@ namespace Cloudless
                 ResizeMode = ResizeMode.CanResize;  // temporarily allow resizing to enable fullscreen toggle, else there are a few pixels left open on all sides upon maximizing.
             }
 
-            await ToggleCropMode(false);
+            ToggleCropMode(false);
             if (WindowState == WindowState.Normal)
             {
                 WindowStyle = WindowStyle.None;
@@ -336,7 +336,7 @@ namespace Cloudless
             await UpdateZoomMenuHeaderAsync();
 
             await UpdateRecentFilesMenu(isStartUp);
-            await UpdateBookmarksMenuState();
+            UpdateBookmarksMenuState();
         }
 
         private async Task UpdateZoomMenuHeaderAsync()

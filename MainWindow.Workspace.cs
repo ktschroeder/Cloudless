@@ -532,7 +532,7 @@ namespace Cloudless
             }
         }
 
-        public async Task<bool> PreviewWorkspace(string workspaceName = "")
+        public bool PreviewWorkspace(string workspaceName = "")
         {
             // TODO adjust gallery window to account for isMinimized: add a graphic or something. Maybe reduced opacity thumb with a mini banner label.
 
@@ -1135,7 +1135,7 @@ namespace Cloudless
                     await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Input);
                 }
 
-                await ToggleFullscreen(allowWhenLayoutLocked: true);
+                ToggleFullscreen(allowWhenLayoutLocked: true);
                 await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Render);
                 await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Input);
             }
@@ -1158,7 +1158,7 @@ namespace Cloudless
                     if (imageScaleTransform == null || imageTranslateTransform == null) throw new NullReferenceException();
 
                     // This essentially applies cropping
-                    await ToggleCropMode(true, true);
+                    ToggleCropMode(true, true);
                     ImageDisplay.Width = state.RenderWidth;
                     ImageDisplay.Height = state.RenderHeight;
 
@@ -1188,7 +1188,7 @@ namespace Cloudless
             videoPlayer.PanVideoBy(state.PanX, state.PanY, constrainToBounds: false);
         }
 
-        public async Task PostProcessLoadedWindow(CloudlessWindowState state, string? workspaceName = null, int startingPageIndex = 1, bool isDuplicating = false)
+        public void PostProcessLoadedWindow(CloudlessWindowState state, string? workspaceName = null, int startingPageIndex = 1, bool isDuplicating = false)
         {
             Show();
 
@@ -1213,7 +1213,7 @@ namespace Cloudless
             if (Bottommost)
                 SendWindowToBack();
 
-            await ToggleCropMode(setTo: false, silent: true);
+            ToggleCropMode(setTo: false, silent: true);
 
             imageOriginalWorkspaceName = workspaceName;
             SetVideoLoopMode(state.LoopMode ?? VideoLoopMode.Loop);
@@ -1318,7 +1318,7 @@ namespace Cloudless
                 if (!isDuplicating)
                     SendWindowToPage(state.PageIndex);
 
-                await ToggleCropMode(setTo: false, silent: true);
+                ToggleCropMode(setTo: false, silent: true);
 
                 imageOriginalWorkspaceName = workspaceName;
                 SetVideoLoopMode(state.LoopMode ?? VideoLoopMode.Loop);

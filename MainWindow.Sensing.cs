@@ -557,7 +557,7 @@ namespace Cloudless
         }
 
         // MouseMove: Handle Dragging with Axis Constraining
-        private async void Window_MouseMove(object sender, MouseEventArgs e)
+        private void Window_MouseMove(object sender, MouseEventArgs e)
         {
             ShowCursorIfHidden();
             RefreshGlobalMouseModeCursor();
@@ -730,7 +730,7 @@ namespace Cloudless
             {
                 // Handle dragging window out of fullscreen
                 Point cursorPosition = e.GetPosition(this);
-                await ToggleFullscreen();
+                ToggleFullscreen();
                 SetWindowDragging(true);  // this will then hit the below if-block
 
                 // TODO center window on cursor
@@ -884,7 +884,7 @@ namespace Cloudless
 
             if (e.ChangedButton == MouseButton.Middle && e.ButtonState == MouseButtonState.Released)
             {
-                await MiddleClickUp();
+                MiddleClickUp();
                 return;
             }
 
@@ -1322,7 +1322,7 @@ namespace Cloudless
 
             if (key == Key.F11)
             {
-                await ToggleFullscreen();
+                ToggleFullscreen();
                 return;
             }
 
@@ -1642,12 +1642,12 @@ namespace Cloudless
                 if (control)
                 {
                     // Ctrl+Q: Enter selection mode for crop-to-selection
-                    await EnterSelectionMode();
+                    EnterSelectionMode();
                 }
                 else if (WindowState != WindowState.Maximized)
                 {
                     // Q: Toggle crop mode
-                    await ToggleCropMode();
+                    ToggleCropMode();
                 }
                 return;
             }
@@ -2270,13 +2270,14 @@ namespace Cloudless
             return SystemParameters.PrimaryScreenHeight;
         }
 
-        private async void Window_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        private void Window_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton == MouseButton.Left)
             {
-                await ToggleFullscreen();
+                ToggleFullscreen();
             }
         }
+
         private async void Window_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
             if (_suppressNextMagnifierResizeRightClick)
@@ -2432,7 +2433,7 @@ namespace Cloudless
             OpenMouseModeRadialWindow();
         }
 
-        private async Task MiddleClickUp()
+        private void MiddleClickUp()
         {
             if (_middleClickCancelled)
             {
@@ -2459,7 +2460,7 @@ namespace Cloudless
             {
                 _middleClickDoubleClickTimer.Stop();
                 CloseQuickCommandWindow();
-                await ToggleCropMode();
+                ToggleCropMode();
                 return;
             }
 

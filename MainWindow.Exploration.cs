@@ -889,7 +889,7 @@ namespace Cloudless
         }
 
         bool _currentImageEverCropped = false;
-        private async Task ToggleCropMode(bool? setTo = null, bool silent = false)
+        private void ToggleCropMode(bool? setTo = null, bool silent = false)
         {
             if ((setTo == true || (setTo == null && isCropMode == false)) && !_currentImageEverCropped && !isExplorationMode)
             {

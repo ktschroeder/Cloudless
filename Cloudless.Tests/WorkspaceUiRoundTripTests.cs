@@ -249,7 +249,7 @@ public sealed class WorkspaceUiRoundTripTests
     {
         var originalWidth = window.Width;
         var image = GetImageDisplay(window);
-        window.EnterSelectionMode().GetAwaiter().GetResult();
+        window.EnterSelectionMode();
         window.UpdateLayout();
         image.UpdateLayout();
         var bounds = image.TransformToAncestor(window).TransformBounds(new Rect(0, 0, image.ActualWidth, image.ActualHeight));

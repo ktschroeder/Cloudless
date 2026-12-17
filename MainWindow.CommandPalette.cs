@@ -2166,7 +2166,7 @@ namespace Cloudless
                     RenameWorkspace(new[] { parsed.GetArgument("oldName") ?? string.Empty, parsed.GetArgument("newName") ?? string.Empty });
                     return true;
                 case "workspace-preview":
-                    await PreviewWorkspace(workspaceName.Trim());
+                    PreviewWorkspace(workspaceName.Trim());
                     return true;
                 case "workspace-origin":
                     RevealWorkspaceName();

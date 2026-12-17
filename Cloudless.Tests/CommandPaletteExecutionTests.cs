@@ -649,7 +649,7 @@ public class CommandPaletteExecutionTests
 
                 var windowWidthBeforeCrop = window.Width;
                 var windowHeightBeforeCrop = window.Height;
-                window.EnterSelectionMode().GetAwaiter().GetResult();
+                window.EnterSelectionMode();
                 var imageBounds = imageDisplay.TransformToAncestor(window).TransformBounds(
                     new System.Windows.Rect(0, 0, imageDisplay.ActualWidth, imageDisplay.ActualHeight));
                 var selectionStart = new System.Windows.Point(

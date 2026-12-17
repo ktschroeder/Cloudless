@@ -20,7 +20,7 @@ namespace Cloudless
         /// <summary>
         /// Enters selection mode for crop-to-selection. Called when user presses Ctrl+Q.
         /// </summary>
-        public async Task EnterSelectionMode()
+        public void EnterSelectionMode()
         {
             if (isDrawingSelection)
             {
@@ -55,7 +55,7 @@ namespace Cloudless
             // Enter crop mode if not already
             if (!isCropMode)
             {
-                await ToggleCropMode(true, silent: true);
+                ToggleCropMode(true, silent: true);
             }
 
             isDrawingSelection = true;
@@ -124,7 +124,7 @@ namespace Cloudless
 
             if (selectionOverContent)
             {
-                await ApplyCropToSelection(windowSelectionRect);
+                ApplyCropToSelection(windowSelectionRect);
                 Message("Crop applied to selection");
             }
             else
@@ -214,37 +214,7 @@ namespace Cloudless
                 out result);
         }
 
-        /// <summary>
-        /// Applies the crop based on the selection rectangle.
-        /// </summary>
-        private async Task ApplyCropToSelection(SelectionRectangle selection)
-        {
-            if (!selection.IsValid)
-                return;
-
-            if (imageScaleTransform == null || imageTranslateTransform == null)
-                return;
-
-            // Ensure we're in crop mode
-            if (!isCropMode)
-            {
-                await ToggleCropMode(true, silent: true);
-            }
-
-            // Apply the crop parameters exactly as they are calculated
-            ImageDisplay.Width = selection.CropRenderWidth;
-            ImageDisplay.Height = selection.CropRenderHeight;
-            imageTranslateTransform.X = selection.CropPanX;
-            imageTranslateTransform.Y = selection.CropPanY;
-            _hasCroppedViewport = true;
-
-            // Update crop mode info to lock in these values so SizeChanged doesn't override them
-            UpdateCropModeInfo();
-
-            Message($"Crop applied: render {selection.CropRenderWidth}x{selection.CropRenderHeight}, pan ({selection.CropPanX}, {selection.CropPanY})");
-        }
-
-        private async Task ApplyCropToSelection(Rect selection)
+        private void ApplyCropToSelection(Rect selection)
         {
             if (imageScaleTransform == null || imageTranslateTransform == null)
                 return;
@@ -252,7 +222,7 @@ namespace Cloudless
             // Ensure we're in crop mode
             if (!isCropMode)
             {
-                await ToggleCropMode(true, silent: true);
+                ToggleCropMode(true, silent: true);
             }
 
             this.Left += selection.Left;
@@ -261,7 +231,7 @@ namespace Cloudless
             this.Top += selection.Top;
             this.Height = selection.Height;
 
-            await ToggleCropMode(false, silent: true);
+            ToggleCropMode(false, silent: true);
             _hasCroppedViewport = true;
 
             // Apply the crop parameters exactly as they are calculated

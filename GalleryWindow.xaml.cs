@@ -155,7 +155,7 @@ namespace Cloudless
             Close();
         }
 
-        private async void FilmstripButton_Click(object sender, RoutedEventArgs e)
+        private void FilmstripButton_Click(object sender, RoutedEventArgs e)
         {
             if (Owner is MainWindow mw)
             {
@@ -180,7 +180,7 @@ namespace Cloudless
             if (Owner is MainWindow mw)
             {
                 OpenFileDialogIsOpen = true;
-                string? workspaceName = await mw.SelectWorkspaceFileToPreview();
+                string? workspaceName = mw.SelectWorkspaceFileToPreview();
 
                 OpenFileDialogIsOpen = false;
                 // This timer is a workaround for the WPF bug where WPF can receive a click event on an image thumbnail when double-clicking a file in the Windows OpenFileDialog. The timer ensures that the click event is ignored for a short period after the OpenFileDialog is closed.

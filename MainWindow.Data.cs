@@ -97,7 +97,7 @@ namespace Cloudless
                 _openDialogInProgress = false;
             }
         }
-        public async Task<string?> SelectWorkspaceFileToPreview()
+        public string? SelectWorkspaceFileToPreview()
         {
             string filter = "Image files (*.cloudless)|*.cloudless";
             OpenFileDialog openFileDialog = new OpenFileDialog
@@ -1435,7 +1435,7 @@ namespace Cloudless
             await UpdateBookmarksMenu();
         }
 
-        private async Task UpdateBookmarksMenuState()
+        private void UpdateBookmarksMenuState()
         {
             // Quick update of just the bookmark button state (whether it says bookmark or unbookmark)
             if (bookmarkManager == null || BookmarksMenu == null)
@@ -1655,7 +1655,7 @@ namespace Cloudless
             }
         }
 
-        public async void ToggleMute(bool? setTo = null)
+        public void ToggleMute(bool? setTo = null)
         {
             if (string.IsNullOrEmpty(currentlyDisplayedImagePath))
             {
