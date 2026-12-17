@@ -192,13 +192,17 @@ public sealed class CropModeTests
     private static void InvokeCropMode(MainWindow window, bool enabled)
     {
         var method = typeof(MainWindow).GetMethod("ToggleCropMode", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        ((Task)method.Invoke(window, new object?[] { (bool?)enabled, true })!).GetAwaiter().GetResult();
+        object? result = method.Invoke(window, new object?[] { (bool?)enabled, true });
+        if (result is Task task)
+            task.GetAwaiter().GetResult();
     }
 
     private static void InvokeZoom(MainWindow window, Point origin, double delta)
     {
         var method = typeof(MainWindow).GetMethod("Zoom", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        ((Task)method.Invoke(window, new object?[] { origin, (double?)delta, null })!).GetAwaiter().GetResult();
+        object? result = method.Invoke(window, new object?[] { origin, (double?)delta, null });
+        if (result is Task task)
+            task.GetAwaiter().GetResult();
     }
 
     private static void InvokePan(MainWindow window, Vector delta)

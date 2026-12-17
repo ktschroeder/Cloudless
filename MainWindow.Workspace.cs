@@ -1300,7 +1300,7 @@ namespace Cloudless
         public async Task PostProcessLoadedWindowDeferred(CloudlessWindowState state, string? workspaceName = null, int startingPageIndex = 1, bool isDuplicating = false)
         {
             // All WPF operations must be marshaled back to the UI thread via Dispatcher
-            await Dispatcher.InvokeAsync(async () =>
+            await Dispatcher.InvokeAsync(() =>
             {
                 if (state.PageIndex == startingPageIndex)
                 {

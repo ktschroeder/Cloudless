@@ -27,7 +27,6 @@ namespace Cloudless
         private List<GradientStopContext> gradientStopContexts = new List<GradientStopContext>();
         private int magicLayersCreated = 0;
         private const int CONCURRENT_ZEN_LAYERS = 4;
-        private int shootingStarCount = 0;
 
         private void InitializeZenMode()
         {
@@ -74,7 +73,6 @@ namespace Cloudless
                 }
             };
             _shootingStarTimer.Start();
-            shootingStarCount = 0;
         }
 
         private void Zen(bool includeInfoText)

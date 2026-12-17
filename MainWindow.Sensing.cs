@@ -1258,7 +1258,7 @@ namespace Cloudless
                     newWindow.WorkspaceLoadInProgress = true;
 
                     // Schedule async restoration on dispatcher to ensure proper order
-                    newWindow.Dispatcher.BeginInvoke(async () =>
+                    await newWindow.Dispatcher.BeginInvoke(async () =>
                     {
                         try
                         {

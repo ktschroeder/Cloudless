@@ -13,7 +13,6 @@ namespace Cloudless
         private static List<int>? _slideshowPages = null;
         private static int _slideshowCurrentPageIndex = 0;
         private static Action? _onSlideshowTick = null;
-        private static Action? _onSlideshowStopped = null;
         private static bool _slideshowShuffle = false;
         public static bool IsPaused { get; private set; }
         public static bool UseTriggers = false;
@@ -24,7 +23,6 @@ namespace Cloudless
         private static int _slideshowPreviousPage = -1;
         private static readonly Random _rng = new Random();
         // Guard against rapid duplicate triggers: store the last trigger time in ms
-        private static long _lastTriggerTickMs = 0;
         private static long _lastTriggerTimeMs = long.MinValue;
         private static long _nextTransitionTickMs;
         // Reentrancy guard for OnTimerTick (non-zero while a tick is in progress).

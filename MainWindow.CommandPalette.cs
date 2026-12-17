@@ -35,7 +35,6 @@ namespace Cloudless
         private bool _isVideoSynced = false;
         public bool IsVideoSyncWaiting = false;
         private EventHandler<Cloudless.PluginBase.VideoTimeChangedEventArgs>? _syncTimeChangedHandler = null;
-        private bool _pluginLoopTemporarilyDisabledForSync = false;
         // Number of times the trigger must be hit before the slideshow progresses (e.g., 1 = single hit, 3 = must loop 3 times)
         public int SlideshowTriggerCount = 0;
         // Current count of how many times the trigger has been hit
@@ -1485,14 +1484,14 @@ namespace Cloudless
             if (parsed.DefinitionId == "filmstrip")
             {
                 if (parsed.Operation == "filmstrip-tag-query")
-                    return await HandleTagFilmstrip(parsed.GetArgument("query")!);
+                    return HandleTagFilmstrip(parsed.GetArgument("query")!);
                 return ExecuteFilmstripCommand(parsed);
             }
 
             if (parsed.DefinitionId == "gallery")
             {
                 if (parsed.Operation == "gallery-tag-query")
-                    return await HandleTagGallery(parsed.GetArgument("query")!);
+                    return HandleTagGallery(parsed.GetArgument("query")!);
                 if (parsed.Operation == "gallery-directory")
                     return HandleGalleryDirectory(null);
                 if (parsed.Operation == "gallery-directory-path")

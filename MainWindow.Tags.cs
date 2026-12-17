@@ -221,7 +221,7 @@ namespace Cloudless
             return true;
         }
 
-        private async System.Threading.Tasks.Task<bool> HandleTagFilmstrip(string args)
+        private bool HandleTagFilmstrip(string args)
         {
             if (string.IsNullOrWhiteSpace(args))
             {
@@ -377,7 +377,7 @@ namespace Cloudless
             return true;
         }
 
-        private async System.Threading.Tasks.Task<bool> HandleTagGallery(string args)
+        private bool HandleTagGallery(string args)
         {
             if (string.IsNullOrWhiteSpace(args))
             {

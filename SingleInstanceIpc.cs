@@ -46,7 +46,7 @@ namespace Cloudless
                         {
                             foreach (Action<string> h in handlers.GetInvocationList())
                             {
-                                Task.Run(() =>
+                                _ = Task.Run(() =>  // fire and forget for concurrency benefits and exception isolation
                                 {
                                     h(message);
                                 });

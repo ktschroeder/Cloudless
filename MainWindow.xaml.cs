@@ -34,7 +34,6 @@ namespace Cloudless
         #region Fields
 
         private static readonly Mutex recentFilesMutex = new(false, "CloudlessRecentFilesMutex");
-        private static int leakReportScheduled;
         private static readonly string recentFilesPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "Cloudless",

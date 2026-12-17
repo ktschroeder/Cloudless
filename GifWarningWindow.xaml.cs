@@ -13,8 +13,6 @@ namespace Cloudless
     {
         private string _imagePath;
         private double _fileSizeMB;
-        private readonly string _originalCopyButtonText = string.Empty;
-        private CancellationTokenSource? _copyAnimationCancellationTokenSource;
         public bool Proceed = false;
 
         public GifWarningWindow(string imagePath, double fileSizeMB)
