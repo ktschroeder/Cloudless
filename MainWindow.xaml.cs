@@ -22,7 +22,7 @@ namespace Cloudless
         public static bool LayoutLocked = false;
         private static readonly List<WeakReference<MainWindow>> LockedWindowZOrder = new();
 
-        public const string CURRENT_VERSION = "0.16.1.002";
+        public const string CURRENT_VERSION = "0.16.2";
 #if DEBUG
         public const bool LOCAL_DEV = true;  // never gets hit TODO
 #else
