@@ -714,7 +714,7 @@ namespace Cloudless
                 {
                     overlayWindow.Owner = this;
                 }
-                catch (InvalidOperationException ex)
+                catch (InvalidOperationException)
                 {
                     // tried to set owner to a closed window
                     return;
@@ -777,7 +777,8 @@ namespace Cloudless
 
         public void SetStartup(bool enable)
         {
-            if (LOCAL_DEV)
+            bool isLocalDevelopment = LOCAL_DEV;
+            if (isLocalDevelopment)
                 return;
 
             try

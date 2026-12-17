@@ -300,7 +300,7 @@ public sealed class ContextMenuUiTests
                     () => Application.Current.Windows.OfType<MainWindow>().Any(window => !existingWindows.Contains(window) && window.IsVisible),
                     imageWindow.Dispatcher,
                     "the New Window context-menu command to open a window");
-                Assert.Single(Application.Current.Windows.OfType<MainWindow>().Where(window => !existingWindows.Contains(window) && window.IsVisible));
+                Assert.Single(Application.Current.Windows.OfType<MainWindow>(), window => !existingWindows.Contains(window) && window.IsVisible);
             }
             finally
             {

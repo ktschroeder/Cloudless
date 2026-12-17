@@ -1648,12 +1648,11 @@ namespace Cloudless
 
                 return result.data.url;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 Message($"Error in RIS: Ensure your ImgBB key is valid");
                 return null;
             }
-            return null;
         }
 
         public async void ToggleMute(bool? setTo = null)

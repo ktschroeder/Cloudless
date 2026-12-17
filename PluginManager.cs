@@ -34,7 +34,8 @@ namespace Cloudless
 
         public static IEnumerable<IPlugin> GetPlugins()  // TODO make useful
         {
-            if (MainWindow.LOCAL_DEV)
+            bool isLocalDevelopment = MainWindow.LOCAL_DEV;
+            if (isLocalDevelopment)
             {
                 string[] pluginPaths = new string[]
                 {
@@ -134,7 +135,7 @@ namespace Cloudless
                 var plugin = plugins.FirstOrDefault(p => p.SupportsFileTypes.Contains(fileType, StringComparer.OrdinalIgnoreCase));
                 return plugin;
             }
-            catch (Exception e)
+            catch (Exception)
             {
                 return null;  // TODO probably should log this exception in system messages in case of some issue other than missing plugin
             }
@@ -148,7 +149,7 @@ namespace Cloudless
                 var plugin = plugins.FirstOrDefault(p => string.Equals(p.Name, pluginName, StringComparison.OrdinalIgnoreCase));
                 return plugin;
             }
-            catch (Exception e)
+            catch (Exception)
             {
                 return null;  // TODO probably should log this exception in system messages in case of some issue other than missing plugin
             }

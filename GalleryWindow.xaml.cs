@@ -5,8 +5,10 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Media3D;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Path = System.IO.Path;
@@ -89,6 +91,8 @@ namespace Cloudless
         private bool _updatingSortOrderSelection;
         private bool _galleryInitialized;
         private GalleryItem[] _defaultGalleryItems = Array.Empty<GalleryItem>();
+        private ScrollViewer? _dragScrollViewer;
+        private readonly GalleryVerticalDragGesture _verticalDragGesture = new(SystemParameters.MinimumVerticalDragDistance);
 
         public ObservableCollection<GalleryItem> GalleryImages { get; } = new();
         public string? PreviewWorkspace;
@@ -493,6 +497,7 @@ namespace Cloudless
                     ViewImageDetailsForSelection,
                     SendSelectionToFilmstripAsync,
                     SortGalleryAsync,
+                    () => _sessionSortOrder,
                     EditTagsForSelection,
                     () => EditBookmarksForSelection(add: true),
                     () => EditBookmarksForSelection(add: false));
@@ -540,6 +545,7 @@ namespace Cloudless
 
         private Task SortGalleryAsync(MediaSortOrder sortOrder)
         {
+            _sessionSortOrder = sortOrder;
             GalleryItem[] sortedItems = MediaFileSorter.Sort(_defaultGalleryItems, item => item.FilePath, sortOrder);
             GalleryImages.Clear();
             foreach (GalleryItem item in sortedItems)
@@ -574,6 +580,66 @@ namespace Cloudless
                 _sessionSortOrder = sortOrder;
                 _ = SortGalleryAsync(sortOrder);
             }
+        }
+
+        private void GalleryScrollViewer_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is not ScrollViewer scrollViewer || e.ChangedButton != MouseButton.Left)
+                return;
+
+            if (IsScrollBarInput(e.OriginalSource as DependencyObject))
+            {
+                _dragScrollViewer = null;
+                return;
+            }
+
+            _dragScrollViewer = scrollViewer;
+            _verticalDragGesture.Begin(e.GetPosition(scrollViewer), scrollViewer.VerticalOffset);
+        }
+
+        private static bool IsScrollBarInput(DependencyObject? source)
+        {
+            while (source != null)
+            {
+                if (source is ScrollBar)
+                    return true;
+                if (source is not Visual && source is not Visual3D)
+                    return false;
+
+                source = VisualTreeHelper.GetParent(source);
+            }
+
+            return false;
+        }
+
+        private void GalleryScrollViewer_PreviewMouseMove(object sender, MouseEventArgs e)
+        {
+            if (_dragScrollViewer is not { } scrollViewer || e.LeftButton != MouseButtonState.Pressed)
+                return;
+
+            bool wasDragging = _verticalDragGesture.IsDragging;
+            if (_verticalDragGesture.TryUpdate(e.GetPosition(scrollViewer), leftButtonPressed: true, out double targetOffset))
+            {
+                if (!wasDragging)
+                    Mouse.Capture(scrollViewer);
+                scrollViewer.ScrollToVerticalOffset(targetOffset);
+                e.Handled = true;
+            }
+        }
+
+        private void GalleryScrollViewer_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_dragScrollViewer == null)
+                return;
+
+            if (_verticalDragGesture.Complete())
+            {
+                e.Handled = true;
+                if (Mouse.Captured == _dragScrollViewer)
+                    Mouse.Capture(null);
+            }
+
+            _dragScrollViewer = null;
         }
 
         private string[] GetSelectedFilePaths()

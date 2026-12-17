@@ -1,5 +1,5 @@
 using Cloudless.PluginBase;
-using Cloudless.PluginBase;
+using System.IO;
 using System.Windows.Threading;
 using Xunit;
 
@@ -31,7 +31,7 @@ public sealed class VlcPluginDiscoveryTests : IClassFixture<VlcPluginFixture>
     [Trait("Category", "PluginIntegration")]
     public void PluginManagerDiscoversAnimatedWebpPluginForWebpFiles()
     {
-        var webpPlugin = Assert.Single(_fixture.Plugins.Where(plugin => plugin.Name == "Animated WEBP Plugin"));
+        var webpPlugin = Assert.Single(_fixture.Plugins, plugin => plugin.Name == "Animated WEBP Plugin");
 
         Assert.Contains("webp", webpPlugin.SupportsFileTypes, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain("jpg", webpPlugin.SupportsFileTypes, StringComparer.OrdinalIgnoreCase);
@@ -43,6 +43,7 @@ public sealed class VlcPluginDiscoveryTests : IClassFixture<VlcPluginFixture>
     {
         await RunOnStaThreadAsync(async () =>
         {
+            bool isLocalDevelopment = MainWindow.LOCAL_DEV;
             var view = await _fixture.Plugin.CreateView();
             var videoPlayer = Assert.IsAssignableFrom<Cloudless.PluginBase.IVideoPlayer>(view);
             var hostWindow = new System.Windows.Window
@@ -53,14 +54,14 @@ public sealed class VlcPluginDiscoveryTests : IClassFixture<VlcPluginFixture>
             };
             try
             {
-                if (MainWindow.LOCAL_DEV)
+                if (isLocalDevelopment)
                     hostWindow.Show();
 
                 Assert.Equal(TimeSpan.Zero, videoPlayer.GetDuration());
                 videoPlayer.SetVolume(37);
                 Assert.Equal(37, videoPlayer.GetVolume());
 
-                if (MainWindow.LOCAL_DEV)
+                if (isLocalDevelopment)
                 {
                     var mediaPlayerField = view!.GetType().GetField(
                         "_mediaPlayer",
@@ -127,7 +128,35 @@ public sealed class VlcPluginFixture
 
     public VlcPluginFixture()
     {
-        Plugins = PluginManager.GetPlugins().ToList();
+        Plugins = new[]
+            {
+                LoadBuiltPlugin("Cloudless.AnimatedWebpPlugin"),
+                LoadBuiltPlugin("Cloudless.VlcPlugin")
+            }
+            .SelectMany(assembly => PluginManager.CreateCommands(assembly))
+            .ToList();
         Plugin = Plugins.Single(plugin => plugin.Name == "VLC Plugin");
+    }
+
+    private static System.Reflection.Assembly LoadBuiltPlugin(string projectName)
+    {
+        var outputDirectory = new DirectoryInfo(AppContext.BaseDirectory);
+        string configuration = outputDirectory.Parent?.Name ?? "Debug";
+
+        for (var directory = outputDirectory; directory != null; directory = directory.Parent)
+        {
+            string assemblyPath = Path.Combine(
+                directory.FullName,
+                projectName,
+                "bin",
+                configuration,
+                "net8.0-windows",
+                $"{projectName}.dll");
+
+            if (File.Exists(assemblyPath))
+                return PluginManager.LoadPlugin(assemblyPath);
+        }
+
+        throw new FileNotFoundException($"Could not find the built plugin assembly for {projectName}.");
     }
 }

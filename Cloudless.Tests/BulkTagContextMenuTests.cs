@@ -32,6 +32,7 @@ public sealed class BulkTagContextMenuTests
                 var pageTargets = new List<string>();
                 var actionCalls = new List<string>();
                 var sortOrders = new List<MediaSortOrder>();
+                MediaSortOrder currentSortOrder = MediaSortOrder.Filename;
                 var menu = BulkTagContextMenu.Create(
                     () => selectAllCalls++,
                     () => clearSelectionCalls++,
@@ -57,6 +58,7 @@ public sealed class BulkTagContextMenuTests
                         sortOrders.Add(sortOrder);
                         return Task.CompletedTask;
                     },
+                    () => currentSortOrder,
                     () => actionCalls.Add("edit tags"),
                     () => actionCalls.Add("add bookmarks"),
                     () => actionCalls.Add("remove bookmarks"));
@@ -111,6 +113,16 @@ public sealed class BulkTagContextMenuTests
                 Assert.Equal(
                     new[] { "Default", "Default (desc)", "Filename", "Filename (desc)", "Filetype", "Filetype (desc)", "CreatedOn", "CreatedOn (desc)", "ModifiedOn", "ModifiedOn (desc)", "Size", "Size (desc)" },
                     sortItems.Select(item => item.Header?.ToString()));
+                Assert.All(sortItems, item => Assert.True(item.IsCheckable));
+                sortMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent, sortMenu));
+                Assert.Equal(new[] { MediaSortOrder.Filename }, sortItems
+                    .Where(item => item.IsChecked)
+                    .Select(item => Assert.IsType<MediaSortOrder>(item.Tag)));
+                currentSortOrder = MediaSortOrder.SizeDescending;
+                sortMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent, sortMenu));
+                Assert.Equal(new[] { MediaSortOrder.SizeDescending }, sortItems
+                    .Where(item => item.IsChecked)
+                    .Select(item => Assert.IsType<MediaSortOrder>(item.Tag)));
                 foreach (var sortItem in sortItems)
                     sortItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, sortItem));
                 Assert.Equal(Enum.GetValues<MediaSortOrder>(), sortOrders);

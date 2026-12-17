@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace Cloudless
@@ -7,6 +8,21 @@ namespace Cloudless
     public partial class App : Application
     {
         internal static bool SuppressStartupForUiTests { get; set; }
+
+        static App()
+        {
+            EventManager.RegisterClassHandler(
+                typeof(FrameworkElement),
+                Keyboard.PreviewGotKeyboardFocusEvent,
+                new KeyboardFocusChangedEventHandler(RemoveFocusVisual),
+                handledEventsToo: true);
+        }
+
+        private static void RemoveFocusVisual(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (e.NewFocus is FrameworkElement element)
+                element.FocusVisualStyle = null;
+        }
 
         private const string MutexName = "Cloudless.SingleInstance";
         private Mutex? _mutex;

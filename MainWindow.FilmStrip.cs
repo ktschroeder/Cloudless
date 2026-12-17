@@ -243,7 +243,7 @@ namespace Cloudless
             _filmStripImages = files;
             // Any nonstandard (explicit) population overrides retained contents in this window
             ClearFilmstripRetainCheckbox();
-            _ = _filmStripWindow.PopulateAsync(
+            _ = _filmStripWindow?.PopulateAsync(
                 _filmStripImages,
                 currentImageIndex,
                 _preloadManager,

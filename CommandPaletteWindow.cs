@@ -53,8 +53,6 @@ namespace Cloudless
                 Owner = owner;
                 SetBinding(TopmostProperty, new Binding(nameof(Topmost)) { Source = owner });
             }
-            
-            const double margin = 1.0; // inner margin around film strip; palette will use desired offsets
 
             double heightToUse = contentHeight ?? this.ActualHeight;
             if (owner.WindowState == WindowState.Maximized)

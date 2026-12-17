@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -95,7 +96,13 @@ public static class WindowHelper
     private static bool IsControlClicked(Window window, MouseButtonEventArgs e)
     {
         var hit = VisualTreeHelper.HitTest(window, e.GetPosition(window));
-        return hit?.VisualHit is Button || hit?.VisualHit is ComboBox ||
-               hit?.VisualHit is CheckBox || hit?.VisualHit is TextBox;
+        for (DependencyObject? visual = hit?.VisualHit; visual != null; visual = VisualTreeHelper.GetParent(visual))
+        {
+            if (visual is Button || visual is ComboBox || visual is CheckBox || visual is TextBox ||
+                visual is ScrollBar || visual is Thumb)
+                return true;
+        }
+
+        return false;
     }
 }

@@ -11,6 +11,48 @@ namespace Cloudless.Tests;
 public sealed class GalleryWindowSelectionUiTests
 {
     [Fact]
+    public void GalleryScrollViewerScrollsVerticallyAcrossItsContent()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            GalleryWindow? gallery = null;
+            try
+            {
+                gallery = new GalleryWindow(Array.Empty<string>())
+                {
+                    SizeToContent = SizeToContent.Manual,
+                    Width = 420,
+                    Height = 300
+                };
+                var scrollViewer = GetField<ScrollViewer>(gallery, "GalleryScrollViewer");
+                scrollViewer.Content = new Border { Height = 1200 };
+                gallery.Show();
+                gallery.UpdateLayout();
+
+                Assert.True(scrollViewer.ScrollableHeight > 100);
+
+                scrollViewer.ScrollToVerticalOffset(100);
+                gallery.UpdateLayout();
+                Assert.Equal(100, scrollViewer.VerticalOffset, 1);
+
+                scrollViewer.ScrollToVerticalOffset(double.MaxValue);
+                gallery.UpdateLayout();
+                Assert.Equal(scrollViewer.ScrollableHeight, scrollViewer.VerticalOffset, 1);
+
+                scrollViewer.ScrollToVerticalOffset(double.MinValue);
+                gallery.UpdateLayout();
+                Assert.Equal(0, scrollViewer.VerticalOffset, 1);
+            }
+            finally
+            {
+                gallery?.Close();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
     public void ClickSelectionSupportsShiftRangesAndControlToggles()
     {
         RunOnStaThread(() =>
@@ -30,6 +72,32 @@ public sealed class GalleryWindowSelectionUiTests
 
                 AssertSelectedIndices(items, 1, 3);
                 Assert.Equal("2 selected", GetField<TextBlock>(gallery, "SelectionCountText").Text);
+            }
+            finally
+            {
+                gallery?.Close();
+                ShutdownApplication(app);
+            }
+        });
+    }
+
+    [Fact]
+    public void SortOrderDropdownContainsEverySortOrder()
+    {
+        RunOnStaThread(() =>
+        {
+            var app = CreateApplication();
+            GalleryWindow? gallery = null;
+            try
+            {
+                gallery = new GalleryWindow(new[] { "image.jpg" });
+                var sortOrderComboBox = GetField<ComboBox>(gallery, "SortOrderComboBox");
+                string[] sortOrders = sortOrderComboBox.Items
+                    .OfType<ComboBoxItem>()
+                    .Select(item => Assert.IsType<string>(item.Tag))
+                    .ToArray();
+
+                Assert.Equal(Enum.GetNames<MediaSortOrder>(), sortOrders);
             }
             finally
             {

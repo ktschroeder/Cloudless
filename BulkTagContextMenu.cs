@@ -14,6 +14,7 @@ internal static class BulkTagContextMenu
         Action viewImageDetails,
         Func<Task> sendSelectionToFilmstrip,
         Func<MediaSortOrder, Task> sortItems,
+        Func<MediaSortOrder> getCurrentSortOrder,
         Action editTags,
         Action addBookmarks,
         Action removeBookmarks)
@@ -67,18 +68,29 @@ internal static class BulkTagContextMenu
         menu.Items.Add(sendToFilmstripItem);
 
         var sortItem = new MenuItem { Header = "Sort" };
-        sortItem.Items.Add(CreateSortItem("Default", MediaSortOrder.Default, sortItems));
-        sortItem.Items.Add(CreateSortItem("Default (desc)", MediaSortOrder.DefaultDescending, sortItems));
-        sortItem.Items.Add(CreateSortItem("Filename", MediaSortOrder.Filename, sortItems));
-        sortItem.Items.Add(CreateSortItem("Filename (desc)", MediaSortOrder.FilenameDescending, sortItems));
-        sortItem.Items.Add(CreateSortItem("Filetype", MediaSortOrder.Filetype, sortItems));
-        sortItem.Items.Add(CreateSortItem("Filetype (desc)", MediaSortOrder.FiletypeDescending, sortItems));
-        sortItem.Items.Add(CreateSortItem("CreatedOn", MediaSortOrder.CreatedOn, sortItems));
-        sortItem.Items.Add(CreateSortItem("CreatedOn (desc)", MediaSortOrder.CreatedOnDescending, sortItems));
-        sortItem.Items.Add(CreateSortItem("ModifiedOn", MediaSortOrder.ModifiedOn, sortItems));
-        sortItem.Items.Add(CreateSortItem("ModifiedOn (desc)", MediaSortOrder.ModifiedOnDescending, sortItems));
-        sortItem.Items.Add(CreateSortItem("Size", MediaSortOrder.Size, sortItems));
-        sortItem.Items.Add(CreateSortItem("Size (desc)", MediaSortOrder.SizeDescending, sortItems));
+        var sortOptions = new[]
+        {
+            CreateSortItem("Default", MediaSortOrder.Default, sortItems),
+            CreateSortItem("Default (desc)", MediaSortOrder.DefaultDescending, sortItems),
+            CreateSortItem("Filename", MediaSortOrder.Filename, sortItems),
+            CreateSortItem("Filename (desc)", MediaSortOrder.FilenameDescending, sortItems),
+            CreateSortItem("Filetype", MediaSortOrder.Filetype, sortItems),
+            CreateSortItem("Filetype (desc)", MediaSortOrder.FiletypeDescending, sortItems),
+            CreateSortItem("CreatedOn", MediaSortOrder.CreatedOn, sortItems),
+            CreateSortItem("CreatedOn (desc)", MediaSortOrder.CreatedOnDescending, sortItems),
+            CreateSortItem("ModifiedOn", MediaSortOrder.ModifiedOn, sortItems),
+            CreateSortItem("ModifiedOn (desc)", MediaSortOrder.ModifiedOnDescending, sortItems),
+            CreateSortItem("Size", MediaSortOrder.Size, sortItems),
+            CreateSortItem("Size (desc)", MediaSortOrder.SizeDescending, sortItems)
+        };
+        foreach (MenuItem sortOption in sortOptions)
+            sortItem.Items.Add(sortOption);
+        sortItem.SubmenuOpened += (_, _) =>
+        {
+            MediaSortOrder currentSortOrder = getCurrentSortOrder();
+            foreach (MenuItem sortOption in sortOptions)
+                sortOption.IsChecked = Equals(sortOption.Tag, currentSortOrder);
+        };
         menu.Items.Add(sortItem);
 
         var openActionsSeparator = new MenuItem
@@ -126,7 +138,7 @@ internal static class BulkTagContextMenu
 
     private static MenuItem CreateSortItem(string header, MediaSortOrder sortOrder, Func<MediaSortOrder, Task> sortItems)
     {
-        var item = new MenuItem { Header = header };
+        var item = new MenuItem { Header = header, IsCheckable = true, Tag = sortOrder };
         item.Click += async (_, _) => await sortItems(sortOrder);
         return item;
     }

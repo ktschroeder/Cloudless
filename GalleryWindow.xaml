@@ -59,8 +59,14 @@
                             <ComboBoxItem Content="Default (reverse)" Tag="DefaultDescending"/>
                             <ComboBoxItem Content="Filename (ascending)" Tag="Filename"/>
                             <ComboBoxItem Content="Filename (descending)" Tag="FilenameDescending"/>
-                            <ComboBoxItem Content="Modified (ascending)" Tag="ModifiedOn"/>
-                            <ComboBoxItem Content="Modified (descending)" Tag="ModifiedOnDescending"/>
+                            <ComboBoxItem Content="Filetype (ascending)" Tag="Filetype"/>
+                            <ComboBoxItem Content="Filetype (descending)" Tag="FiletypeDescending"/>
+                            <ComboBoxItem Content="CreatedOn (ascending)" Tag="CreatedOn"/>
+                            <ComboBoxItem Content="CreatedOn (descending)" Tag="CreatedOnDescending"/>
+                            <ComboBoxItem Content="ModifiedOn (ascending)" Tag="ModifiedOn"/>
+                            <ComboBoxItem Content="ModifiedOn (descending)" Tag="ModifiedOnDescending"/>
+                            <ComboBoxItem Content="Size (ascending)" Tag="Size"/>
+                            <ComboBoxItem Content="Size (descending)" Tag="SizeDescending"/>
                         </ComboBox>
                     </StackPanel>
                     <WrapPanel x:Name="SelectionActionsPanel"
@@ -117,7 +123,11 @@
                 </StackPanel>
 
                 <!-- Scrollable Thumbnail Grid -->
-                <ScrollViewer x:Name="GalleryScrollViewer" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="GalleryScrollViewer"
+                              VerticalScrollBarVisibility="Auto"
+                              PreviewMouseLeftButtonDown="GalleryScrollViewer_PreviewMouseLeftButtonDown"
+                              PreviewMouseMove="GalleryScrollViewer_PreviewMouseMove"
+                              PreviewMouseLeftButtonUp="GalleryScrollViewer_PreviewMouseLeftButtonUp">
                     <ItemsControl x:Name="GalleryItemsControl" ItemsSource="{Binding GalleryImages}">
 
                         <ItemsControl.ItemsPanel>

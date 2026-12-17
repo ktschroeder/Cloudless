@@ -870,13 +870,13 @@ namespace Cloudless
 
                 return true;
             }
-            catch (FileNotFoundException ex)
+            catch (FileNotFoundException)
             {
                 Message("Workspace file not found.");
                 loadingWindow?.Close();
                 return false;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 Message("Unexpected error loading workspace.");
                 loadingWindow?.Close();
@@ -1634,7 +1634,7 @@ namespace Cloudless
             {
                 this.Show();
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException)
             {
                 // tried to show a closed window
                 return;

@@ -174,19 +174,19 @@ public sealed class AnnotationControlWindowTests
                 overlay.ContinueAnnotationInput(new Point(20, 20));
                 overlay.EndAnnotationInput();
 
-                Assert.Equal(1, strokes.Count);
+                Assert.Single((System.Collections.IEnumerable)strokes);
                 Assert.True(undoButton.IsEnabled);
                 Assert.False(redoButton.IsEnabled);
 
                 undoButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, undoButton));
 
-                Assert.Equal(0, strokes.Count);
+                Assert.Empty((System.Collections.IEnumerable)strokes);
                 Assert.False(undoButton.IsEnabled);
                 Assert.True(redoButton.IsEnabled);
 
                 redoButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, redoButton));
 
-                Assert.Equal(1, strokes.Count);
+                Assert.Single((System.Collections.IEnumerable)strokes);
                 Assert.True(undoButton.IsEnabled);
                 Assert.False(redoButton.IsEnabled);
             }

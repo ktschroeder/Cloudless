@@ -26,6 +26,7 @@ namespace Cloudless
         private ToolTip? _activeThumbnailToolTip;
         private readonly HashSet<string> _selectedFiles = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<Border, Border> _selectionIndicators = new();
+        private readonly Dictionary<Border, Border> _thumbnailOutlines = new();
         private readonly List<(string FilePath, System.Windows.Shapes.Path Indicator)> _bookmarkIndicators = new();
         private Func<string, bool>? _isBookmarked;
         private string? _currentImagePath;
@@ -181,7 +182,7 @@ namespace Cloudless
             foreach (var (border, indicator) in _selectionIndicators)
             {
                 bool selected = border.Tag is string path && _selectedFiles.Contains(path);
-                border.SetResourceReference(Border.BorderBrushProperty, selected ? "PrimaryButtonBackgroundBrush" : "AccentBorderBrush");
+                UpdateThumbnailOutline(border);
                 indicator.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
             }
 
@@ -401,7 +402,23 @@ namespace Cloudless
         {
             _currentImagePath = path;
             foreach (Border border in PART_Panel.Children.OfType<Border>())
-                border.BorderBrush = IsCurrentImage(border.Tag as string) ? CurrentImageIndicatorBrush : Brushes.Transparent;
+                UpdateThumbnailOutline(border);
+        }
+
+        private void UpdateThumbnailOutline(Border thumbnail)
+        {
+            if (!_thumbnailOutlines.TryGetValue(thumbnail, out Border? outline) || thumbnail.Tag is not string path)
+                return;
+
+            if (IsCurrentImage(path))
+            {
+                outline.BorderBrush = CurrentImageIndicatorBrush;
+                return;
+            }
+
+            outline.SetResourceReference(
+                Border.BorderBrushProperty,
+                _selectedFiles.Contains(path) ? "PrimaryButtonBackgroundBrush" : "ControlBorderBrush");
         }
 
         private bool IsCurrentImage(string? path) =>
@@ -429,6 +446,7 @@ namespace Cloudless
                 _selectionAnchorIndex = -1;
             }
             _selectionIndicators.Clear();
+            _thumbnailOutlines.Clear();
             _bookmarkIndicators.Clear();
             UpdateSelectionUi();
             if (files == null || files.Length == 0) return;
@@ -442,7 +460,7 @@ namespace Cloudless
 
             double availableHeight = PART_ScrollViewer.ActualHeight;
             if (availableHeight < 40) availableHeight = 90; // default
-            double thumbHeight = Math.Max(48, availableHeight - 12);
+            double thumbHeight = Math.Max(48, availableHeight - 18);
             double thumbWidth = Math.Round(thumbHeight * 1.6);
 
             for (int i = 0; i < files.Length; i++)
@@ -463,12 +481,12 @@ namespace Cloudless
 
                 var border = new Border
                 {
-                    Width = thumbWidth,
-                    Height = thumbHeight,
-                    BorderThickness = new Thickness(3),
-                    BorderBrush = IsCurrentImage(path) ? CurrentImageIndicatorBrush : Brushes.Transparent,
+                    Width = thumbWidth + 6,
+                    Height = thumbHeight + 6,
+                    BorderThickness = new Thickness(0),
+                    BorderBrush = Brushes.Transparent,
                     Margin = new Thickness(6),
-                    Background = new SolidColorBrush(Color.FromArgb(12, 255, 255, 255)),
+                    Background = Brushes.Transparent,
                     CornerRadius = new CornerRadius(6),
                     Tag = path,
                     ToolTip = tooltip
@@ -488,17 +506,23 @@ namespace Cloudless
 
                 var thumbnailGrid = new Grid
                 {
-                    Width = thumbWidth,
-                    Height = thumbHeight
+                    Width = thumbWidth + 6,
+                    Height = thumbHeight + 6
                 };
-                thumbnailGrid.Children.Add(img);
-                thumbnailGrid.Children.Add(new VideoThumbnailOverlay
+                var thumbnailContentGrid = new Grid
                 {
-                    IsVideo = VideoThumbnailOverlay.IsVlcVideoPath(path),
-                    Margin = new Thickness(0, 0, 0, 6)
+                    Width = thumbWidth,
+                    Height = thumbHeight,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                thumbnailContentGrid.Children.Add(img);
+                thumbnailContentGrid.Children.Add(new VideoThumbnailOverlay
+                {
+                    IsVideo = VideoThumbnailOverlay.IsVlcVideoPath(path)
                 });
                 var animatedOverlay = new AnimatedThumbnailOverlay();
-                thumbnailGrid.Children.Add(animatedOverlay);
+                thumbnailContentGrid.Children.Add(animatedOverlay);
                 var bookmarkIndicator = new System.Windows.Shapes.Path
                 {
                     Data = Geometry.Parse("M 0,0 L 22,0 L 0,22 Z"),
@@ -511,8 +535,21 @@ namespace Cloudless
                     Visibility = _isBookmarked?.Invoke(path) == true ? Visibility.Visible : Visibility.Collapsed,
                     IsHitTestVisible = false
                 };
-                thumbnailGrid.Children.Add(bookmarkIndicator);
+                thumbnailContentGrid.Children.Add(bookmarkIndicator);
                 _bookmarkIndicators.Add((path, bookmarkIndicator));
+                var thumbnailOutline = new Border
+                {
+                    Width = thumbWidth + 6,
+                    Height = thumbHeight + 6,
+                    Margin = new Thickness(0),
+                    BorderThickness = new Thickness(3),
+                    BorderBrush = Brushes.Transparent,
+                    Background = Brushes.Transparent,
+                    CornerRadius = new CornerRadius(6),
+                    IsHitTestVisible = false
+                };
+                thumbnailGrid.Children.Add(thumbnailContentGrid);
+                thumbnailGrid.Children.Add(thumbnailOutline);
                 var selectionIndicator = new Border
                 {
                     Width = 28,
@@ -535,7 +572,7 @@ namespace Cloudless
                     StrokeLineJoin = PenLineJoin.Round,
                     Margin = new Thickness(4)
                 };
-                thumbnailGrid.Children.Add(selectionIndicator);
+                thumbnailContentGrid.Children.Add(selectionIndicator);
                 border.Child = thumbnailGrid;
 
                 if (AnimatedImageDetector.IsSupportedAnimatedImagePath(path))
@@ -562,6 +599,7 @@ namespace Cloudless
                     ViewImageDetailsForSelection,
                     () => SendSelectedToFilmstripRequested?.Invoke(SelectedFilePaths) ?? Task.CompletedTask,
                     SortItemsAsync,
+                    () => _sortOrder,
                     RaiseBulkTagEditRequested,
                     () => RaiseBulkBookmarkEditRequested(add: true),
                     () => RaiseBulkBookmarkEditRequested(add: false));
@@ -571,6 +609,8 @@ namespace Cloudless
 
                 PART_Panel.Children.Add(border);
                 _selectionIndicators[border] = selectionIndicator;
+                _thumbnailOutlines[border] = thumbnailOutline;
+                UpdateThumbnailOutline(border);
 
                 // ensure clipping within rounded border
                 border.ClipToBounds = true;
@@ -771,19 +811,28 @@ namespace Cloudless
 
             double availableHeight = PART_ScrollViewer.ActualHeight;
             if (availableHeight < 40) availableHeight = 90;
-            double thumbHeight = Math.Max(48, availableHeight - 12);
+            double thumbHeight = Math.Max(48, availableHeight - 18);
             double thumbWidth = Math.Round(thumbHeight * 1.6);
 
             foreach (var child in PART_Panel.Children)
             {
-                if (child is Border b && b.Child is Grid thumbnailGrid && thumbnailGrid.Children.OfType<Image>().FirstOrDefault() is Image img)
+                if (child is Border b && b.Child is Grid thumbnailGrid &&
+                    thumbnailGrid.Children.OfType<Grid>().FirstOrDefault(grid => grid.Children.OfType<Image>().Any()) is Grid thumbnailContentGrid &&
+                    thumbnailContentGrid.Children.OfType<Image>().FirstOrDefault() is Image img)
                 {
-                    b.Width = thumbWidth;
-                    b.Height = thumbHeight;
-                    thumbnailGrid.Width = thumbWidth;
-                    thumbnailGrid.Height = thumbHeight;
+                    b.Width = thumbWidth + 6;
+                    b.Height = thumbHeight + 6;
+                    thumbnailGrid.Width = thumbWidth + 6;
+                    thumbnailGrid.Height = thumbHeight + 6;
+                    thumbnailContentGrid.Width = thumbWidth;
+                    thumbnailContentGrid.Height = thumbHeight;
                     img.Width = thumbWidth;
                     img.Height = thumbHeight;
+                    if (_thumbnailOutlines.TryGetValue(b, out Border? outline))
+                    {
+                        outline.Width = thumbWidth + 6;
+                        outline.Height = thumbHeight + 6;
+                    }
                 }
             }
 
